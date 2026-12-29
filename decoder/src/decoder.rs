@@ -399,6 +399,16 @@ mod tests {
     }
 
     #[test]
+    fn after_the_end_no_trouble_is_told() {
+        let (mut window, mut decoder, _calls) = opened("silent-wide.mp4");
+        while !matches!(window.hear().unwrap(), Event::End) {}
+        decoder.fail(Trouble::Broken);
+        decoder.out.reader.end(0).unwrap();
+        assert!(matches!(window.hear().unwrap(), Event::End));
+        assert!(decoder.failed, "a jump opens the film again");
+    }
+
+    #[test]
     fn a_film_at_its_end_is_not_watched() {
         let (mut window, mut decoder, _calls) = opened("silent-wide.mp4");
         while !matches!(window.hear().unwrap(), Event::End) {}
