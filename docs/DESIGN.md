@@ -8,7 +8,7 @@ This page says what will be built. Nothing here exists yet, except the measureme
 
 ## What must hold
 
-1. The window never reads a film. A separate process does, and it can reach nothing but that film, the graphics chip and the sound.
+1. The window never reads a film. A separate process does, and it can reach nothing but that film and the graphics chip.
 2. A damaged film can stop that process, never the window.
 3. The place in a film never lies outside the film.
 4. Everything works by mouse, by touch and by keyboard. Each control is at least 44 by 44 pixels.
@@ -20,15 +20,15 @@ This page says what will be built. Nothing here exists yet, except the measureme
 %%{init: {"flowchart": {"nodeSpacing": 48, "rankSpacing": 76}}}%%
 flowchart TB
     FILE["<b>The film</b><br/>opened once, only to read"]:::storage
-    WINDOW["<b>Window</b><br/>GTK 4, controls, subtitles"]:::ingress
+    WINDOW["<b>Window</b><br/>GTK 4, controls, subtitles, sound"]:::ingress
     DECODER["<b>Decoder</b><br/>GStreamer, locked in"]:::security
     CHIP["<b>Graphics chip</b>"]:::control
     SOUND["<b>Sound server</b>"]:::control
     FILE --> WINDOW
     WINDOW -->|"open file, commands"| DECODER
-    DECODER -->|"pictures, times, words"| WINDOW
+    DECODER -->|"pictures, sound, times, words"| WINDOW
     DECODER --> CHIP
-    DECODER --> SOUND
+    WINDOW --> SOUND
     classDef ingress fill:#E8F0FE,stroke:#1D4ED8,stroke-width:2px,color:#0F172A
     classDef control fill:#FEF3E2,stroke:#9A4A00,stroke-width:2px,color:#0F172A
     classDef security fill:#E7F6EC,stroke:#166534,stroke-width:2px,color:#0F172A
@@ -36,8 +36,8 @@ flowchart TB
 ```
 
 Figure 1. How a film reaches the screen - the window opens the file and hands
-it over already open, the decoder reads it and sends back finished pictures,
-and only the window draws.
+it over already open, the decoder reads it and sends back finished pictures and
+sound, and only the window draws and plays them.
 
 ### The data
 
@@ -52,16 +52,18 @@ The window starts one decoder for each film. It gets the film as an open file, s
 | Read the open film | Open any file of the person, or write one |
 | Read the GStreamer plugins and the libraries of the system | Start a program |
 | Use the graphics chip, `/dev/dri/renderD*` | Use the network |
-| Play sound through the sound server | Use the camera, the microphone or the desktop |
-| Talk to its window through one socket | Talk to other programs |
+| Talk to its window through its own sockets | Talk to other programs, the sound server included |
+| | Use the camera, the microphone or the desktop |
 
 Landlock closes the files, and a seccomp filter closes the network and the start of programs. Both are parts of Linux. If the kernel offers no Landlock, the app says so and does not play.
 
-The sound server can also record. How to give the decoder sound without the microphone is open, and must be answered before this part is built.
+The sound server can also record, so the decoder never reaches it. The window plays the sound instead. It gets finished sound and has read no byte of the film.
 
-### The pictures
+### Pictures and sound
 
-The decoder sends each picture through GStreamer's `unixfdsink`, which hands over memory instead of copying it, and the window takes it with `unixfdsrc` and draws it with `gtk4paintablesink`. Handing them over was tried in two processes, with the numbers below. Drawing them was not tried yet. The faster way, where the picture never leaves the graphics chip, did not work in that trial and stays open.
+The decoder sends each picture through GStreamer's `unixfdsink`, which hands over memory instead of copying it, and the window takes it with `unixfdsrc` and draws it with `gtk4paintablesink`. Handing them over was tried in two processes, with the numbers below. Drawing them was not tried yet. The faster way, where the picture never leaves the graphics chip, did not work in that trial, and 0.0.1 does without it.
+
+The sound takes the same way, through a second socket, and the window plays it with `pulsesink`. Both carry the time at which they are due, so they stay together. Two things must still be shown: that this holds after a pause, a jump and a change of speed, and that the first hundredth of a second of sound is not lost at the start.
 
 ### The window
 
@@ -155,12 +157,28 @@ Made on 29 December 2026 on one computer: AMD Ryzen AI 9 HX 370 with Radeon 890M
 | AV1, graphics chip | 19 %, 103 MB | 0 %, 6 MB |
 | H.264, processor | 119 %, 506 MB | 1 %, 6 MB |
 
+### Pictures and sound together
+
+`scripts/together.py` played a film with a white picture and a tone at the start of each second for 8 to 15 seconds. Another process decoded it, and the sound went to the sound server at volume 0. It compares the times at which both are due, not what an ear hears.
+
+| What | Result |
+| :--- | :--- |
+| Picture and sound, from the second beat on | At most 0.5 ms apart, the finest step of the test |
+| The first beat | Up to 12 ms, because the start of the sound was missed |
+| Pictures after the first second | At most 5 ms later than usual |
+| A film whose sound is 80 ms late | 80 ms, so the test notices it |
+
 ### How to repeat it
 
 ```sh
 ffmpeg -f lavfi -i testsrc2=s=3840x2160:r=60:d=8 -c:v libx265 -preset ultrafast -pix_fmt yuv420p film.mkv
 scripts/measure.py film.mkv
 scripts/two-processes.sh film.mkv h265parse vah265dec
+
+ffmpeg -f lavfi -i "color=black:s=1920x1080:r=60:d=20,drawbox=c=white:t=fill:enable='lt(mod(t,1),0.0999)'" \
+  -f lavfi -i "aevalsrc='if(lt(mod(t,1),0.1),0.8*sin(2*PI*1000*t),0)':s=48000:d=20" \
+  -c:v libx264 -pix_fmt yuv420p -c:a flac beat.mkv
+scripts/together.py beat.mkv vah264dec 15
 ```
 
 `GST_PLUGIN_SYSTEM_PATH_1_0` names a folder with links to the plugins that may be used, and `GST_REGISTRY_1_0` a file of its own for their list.
