@@ -5,13 +5,38 @@ use beonux_video::film::Time;
 use beonux_video::Speed;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
-use gtk::{gio, glib};
+use gtk::{gdk, gio, glib};
 
 use super::Window;
 use crate::keys::Deed;
 use crate::player::Player;
+use crate::screen::window_size;
 
 impl Window {
+    /// Take the shape of the film, so that nothing black is beside it. A desktop with tiles
+    /// may give the window another size. Then the film lies in the middle.
+    pub(super) fn fit(&self) {
+        let (width, height) = window_size(self.parts().screen.size(), self.room());
+        self.set_default_size(width, height);
+    }
+
+    /// The size of the screen that the window is on, or of the smallest one as long as the
+    /// desktop has not told which it is.
+    fn room(&self) -> (f32, f32) {
+        let display = WidgetExt::display(self);
+        let here = self.surface();
+        let here = here.and_then(|surface| display.monitor_at_surface(&surface));
+        let all = display.monitors();
+        let all = all.iter::<gdk::Monitor>().flatten();
+        let sizes = here.map_or_else(|| all.collect(), |here| vec![here]);
+        let sizes = sizes.iter().map(|monitor| monitor.geometry());
+        let smallest = sizes.min_by_key(|size| size.width() * size.height());
+        // A desktop without any screen: a small one is as good as any.
+        smallest.map_or((1280.0, 720.0), |size| {
+            (size.width() as f32, size.height() as f32)
+        })
+    }
+
     /// Whether the window keeps the computer awake.
     pub fn is_keeping_awake(&self) -> bool {
         self.imp().awake.get().is_some()

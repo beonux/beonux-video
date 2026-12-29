@@ -232,3 +232,26 @@ pub fn awake() {
     assert!(window.is_keeping_awake());
     until("the end lets it sleep", || !window.is_keeping_awake());
 }
+
+/// Nothing black is above or beside a film, also when another one has another shape.
+pub fn fits() {
+    let window = playing("h264.mp4");
+    let screen = window.screen();
+    until("the shape of the film", || {
+        (screen.width(), screen.height()) == (636, 358)
+    });
+    window.open(&film("turned.mp4"));
+    until("the shape of the other film", || {
+        window.height() > 640 && window.width() < 636
+    });
+}
+
+/// A film is known before the desktop has told on which screen the window is.
+pub fn fits_early() {
+    let window = unseen(setup("en_GB.UTF-8"));
+    window.open(&film("h264.mp4"));
+    until("the film is known", || window.screen().size().0 > 0.0);
+    window.present();
+    until("the window is there", || window.width() > 0);
+    assert_eq!((window.width(), window.height()), (636, 358));
+}

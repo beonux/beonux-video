@@ -287,7 +287,10 @@ impl Window {
         } else {
             None
         };
-        about.inspect(|&(size, turned)| self.parts().screen.set_shape(size, turned));
+        about.inspect(|&(size, turned)| {
+            self.parts().screen.set_shape(size, turned);
+            self.fit();
+        });
         self.change(|player, now| player.hear(news, now));
     }
 

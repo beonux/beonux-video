@@ -23,7 +23,7 @@ mod refuses;
 mod stage;
 
 /// What is tried, and how.
-const TRIES: [(&str, fn()); 30] = [
+const TRIES: [(&str, fn()); 32] = [
     ("an empty window asks for a film", looks::empty),
     (
         "every control has room for a finger",
@@ -43,6 +43,11 @@ const TRIES: [(&str, fn()); 30] = [
         plays::held,
     ),
     ("the keys do what the controls do", plays::keys),
+    ("the window takes the shape of its film", plays::fits),
+    (
+        "the window has the shape of its film from the beginning",
+        plays::fits_early,
+    ),
     ("the computer stays awake while a film plays", plays::awake),
     ("the knobs move the film and the sound", plays::knobs),
     ("every kind of film is shown", plays::kinds),
