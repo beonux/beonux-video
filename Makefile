@@ -59,7 +59,7 @@ doc:
 	@RUSTDOCFLAGS='-D warnings' cargo doc $(CORE) --no-deps --locked
 
 deny:
-	@cargo deny --locked check
+	@cargo deny --locked --workspace check
 
 complexity:
 	@python3 -I scripts/complexity_check.py
