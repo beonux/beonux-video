@@ -284,9 +284,10 @@ impl Decoder {
         .ok()
     }
 
-    /// The file was read, and there is nothing in it to see or to hear.
+    /// The file was read, and there is nothing in it to see or to hear. A song is only heard.
     fn is_empty(&self) -> bool {
-        let plays = gst::StreamType::VIDEO | gst::StreamType::AUDIO;
+        let mut plays = gst::StreamType::AUDIO;
+        plays.set(gst::StreamType::VIDEO, !self.choice.is_song);
         self.streams
             .as_ref()
             .is_some_and(|all| all.iter().all(|one| !one.stream_type().intersects(plays)))
@@ -365,6 +366,17 @@ mod tests {
             matches!(window.hear().unwrap(), Event::End),
             "it says why once"
         );
+    }
+
+    #[test]
+    fn a_film_without_sound_is_no_song() {
+        let (mut window, mut decoder, calls) = decoder("silent-wide.mp4");
+        decoder.choice.is_song = true;
+        decoder.open();
+        while !decoder.failed {
+            assert!(decoder.heed(&calls));
+        }
+        assert_eq!(trouble_of(&mut window), Trouble::Empty);
     }
 
     #[test]
