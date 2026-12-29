@@ -1,7 +1,12 @@
-# This program has no crates but those of Beonux; cargo-deny keeps it so.
+# These are all crates that the owner approved, and what they bring; cargo-deny keeps it so.
 [licenses]
 allow = ["MIT", "Apache-2.0"]
 confidence-threshold = 0.8
+# Both run only while the program is built, and nothing of them is in it.
+exceptions = [
+    { crate = "target-lexicon", allow = ["Apache-2.0 WITH LLVM-exception"] },
+    { crate = "unicode-ident", allow = ["Unicode-3.0"] },
+]
 
 [bans]
 multiple-versions = "deny"
