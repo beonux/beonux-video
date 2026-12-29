@@ -8,7 +8,7 @@ use beonux_common::handover::{Cards, Reader};
 use beonux_video::ask::Trouble;
 use gst::glib;
 use gst::prelude::*;
-use gst::{Pipeline, StreamCollection};
+use gst::{Pipeline, StreamCollection, StreamType};
 
 use crate::parts::{self, is_unreadable, is_wanted};
 use crate::sink::Turns;
@@ -138,13 +138,17 @@ impl Way {
             .current_caps()
     }
 
-    /// The film has these streams, so it is known how many sinks it will have.
-    pub fn expect(&self, streams: &StreamCollection) {
+    /// The film has these streams, so it is known how many sinks it will have. False when it
+    /// has pictures that nothing here can read. A sound like that is only left out.
+    pub fn expect(&self, streams: &StreamCollection) -> bool {
         let wanted = streams
             .iter()
-            .filter(|stream| is_wanted(streams, stream, self.choice))
-            .filter(|stream| !stream.caps().is_some_and(|caps| is_unreadable(&caps)));
-        self.turns.expect(wanted.count());
+            .filter(|stream| is_wanted(streams, stream, self.choice));
+        let (unreadable, readable): (Vec<_>, Vec<_>) =
+            wanted.partition(|stream| stream.caps().is_some_and(|caps| is_unreadable(&caps)));
+        self.turns.expect(readable.len());
+        let is_picture = |stream: &gst::Stream| stream.stream_type().contains(StreamType::VIDEO);
+        !unreadable.iter().any(is_picture)
     }
 
     /// Whether nothing moves any more, although `turn` is not over. `last` belongs to whoever

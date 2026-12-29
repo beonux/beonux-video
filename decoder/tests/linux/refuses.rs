@@ -40,8 +40,12 @@ pub fn half_unknown() {
     let turn = open_file(film, PLACE, &without(AC3)).play().unwrap();
     assert_eq!((turn.pictures.len(), turn.sounds.len()), (50, 0));
     let film = File::open(path("vp9.webm")).unwrap();
-    let turn = open_file(film, PLACE, &without(VP9)).play().unwrap();
-    assert!(turn.pictures.is_empty() && turn.sounds.len() > 50);
+    let why = open_file(film, PLACE, &without(VP9)).play().unwrap_err();
+    assert_eq!(
+        why,
+        Trouble::Unknown,
+        "sound in a black window says nothing"
+    );
 }
 
 pub fn large() {
