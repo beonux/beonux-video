@@ -1,0 +1,6 @@
+target/
+proofs/.lake/
+fuzz/artifacts/
+fuzz/coverage/
+*.swp
+.DS_Store
