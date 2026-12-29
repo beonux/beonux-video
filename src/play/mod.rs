@@ -46,6 +46,13 @@ impl Speed {
             Self::Double => 200,
         }
     }
+
+    /// The speed of these hundredths. Nothing when there is no such speed.
+    #[must_use]
+    pub fn from_percent(percent: u64) -> Option<Self> {
+        let mut all = Self::ALL.into_iter();
+        all.find(|speed| u64::from(speed.percent()) == percent)
+    }
 }
 
 /// The loudest a film can be, in hundredths.

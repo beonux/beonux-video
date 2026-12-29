@@ -22,7 +22,7 @@ def main() -> int:
             continue
         path, most = line.split()
         packages = tomllib.loads((ROOT / path).read_text())["package"]
-        count = sum("source" in p for p in packages)
+        count = sum(p.get("source", "").startswith("registry+") for p in packages)
         print(f"{path}: {count} third-party packages, {most} allowed")
         if count < int(most):
             print(f"  write {count} into dependency-baseline.txt")

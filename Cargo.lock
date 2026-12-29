@@ -3,5 +3,13 @@
 version = 4
 
 [[package]]
+name = "beonux-common"
+version = "0.0.1"
+source = "git+https://github.com/beonux/beonux-common?rev=e429f2f#e429f2f53b4f09eff78c3b8338590d536733dd38"
+
+[[package]]
 name = "beonux-video"
 version = "0.0.1"
+dependencies = [
+ "beonux-common",
+]

@@ -59,7 +59,7 @@
 
 ## Install
 
-There is nothing to install yet. The state of playing works and has no window. [The design](docs/DESIGN.md) says what follows.
+There is nothing to install yet. The state of playing works, and so do the messages between the window and the decoder, but neither of these two exists. [The design](docs/DESIGN.md) says what follows.
 
 ```sh
 git clone --branch feat/v0.0.1 https://github.com/beonux/beonux-video.git
@@ -71,7 +71,7 @@ cargo build --release
 
 ## Requirements
 
-Rust 1.89 or later, Git and Make. The library uses no other crates.
+Rust 1.89 or later, Git and Make. The library uses no crates but [beonux-common](https://github.com/beonux/beonux-common).
 
 ---
 
@@ -128,6 +128,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | Playing | Six speeds, from half to double | Tested without a window |
 | Playing | Say when each picture is due | Tested without a window |
 | Choosing | Volume, muting, sounds and subtitles | Tested without a window |
+| Messages | Hand over the list of sounds and subtitles, the words under the film, and what a person wants | Tested without a window |
 | Films | MP4, MKV, WebM, AVI, MPEG and TS | Tried with GStreamer alone, not built yet |
 | Window | Video Player, the app itself | Not built yet |
 
@@ -152,6 +153,7 @@ See [the comparison](docs/COMPARISON.md) for more projects.
 | Scenario | Result | Environment |
 | :--- | ---: | :--- |
 | Say when a picture is due | 2 ns | Ryzen AI 9 HX 370, 29 December 2026 |
+| Read a film with 60 tracks | 1.1 µs | The same |
 
 See [every step](docs/BENCHMARKS.md).
 
@@ -167,9 +169,13 @@ A jump lands where you asked, or at the nearer end. A pause, a new speed or a cl
 
 Each picture has its time on the clock, at every speed. That time is exact to a thousand millionth of a second. When a real screen shows the picture is not measured yet.
 
+### Messages that trust nobody
+
+A damaged film may take over the process that reads it. So the window takes a list of sounds, a subtitle or a size only when it can be, cuts what is too long, and removes signs that no eye can see. Everything else is refused.
+
 ### Rules with a proof
 
-[Lean](proofs/VideoProofs/) shows on a model that the place never leaves the film, that a film never goes back by itself, that a jump lands where it was asked or at an end, and that a picture is due exactly when the film comes to it. The tests try the same with 10,000 people who press what they like.
+[Lean](proofs/VideoProofs/) shows on a model that the place never leaves the film, that a film never goes back by itself, that a jump lands where it was asked or at an end, and that a picture is due exactly when the film comes to it. A choice of subtitles always comes back from its message. That the messages are read only where they are is proved in [beonux-common](https://github.com/beonux/beonux-common#checks). The tests try the same with 10,000 people who press what they like.
 
 ---
 
