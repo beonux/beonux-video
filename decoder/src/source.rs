@@ -105,6 +105,10 @@ glib::wrapper! {
 
 impl Source {
     /// A source that reads this film.
+    ///
+    /// # Errors
+    ///
+    /// When Linux tells nothing about the open file.
     pub fn new(film: &File, life: &Life) -> std::io::Result<Self> {
         let source: Self = glib::Object::new();
         let size = film.metadata()?.len();
