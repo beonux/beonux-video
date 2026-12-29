@@ -3,6 +3,8 @@
 //!
 //! [`player::Player`] ties the decoder, the sound and the state of the film together and needs
 //! no widget. The rest shows it: the film itself, the controls over it, and the window.
+//!
+//! Audio Player takes [`sound::Sound`], the line with a knob and [`CONTROLS`] from here.
 
 pub mod bar;
 pub mod keys;
@@ -17,3 +19,6 @@ pub mod texts;
 pub mod texture;
 pub mod width;
 pub mod window;
+
+/// The rules of a bar with controls, as both players have it.
+pub const CONTROLS: &str = include_str!("controls.css");

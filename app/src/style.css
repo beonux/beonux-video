@@ -1,31 +1,11 @@
 /* The film lies on black in both themes, so that nothing beside it shines. */
 window.beonux.film { background: #000000; }
 
-/* What floats over the film has a ground of its own, so its text is AAA over any picture. */
-.floating {
-  background: var(--bx-card); color: var(--bx-text);
-  border: 1px solid var(--bx-edge); border-radius: 21px;
-  box-shadow: 0 8px 21px rgba(4,4,12,.3);
-}
-.floating.name { padding: 5px 21px; min-height: 21px; font-weight: 600; }
-.floating.bar { padding: 8px 13px; }
-.clock { font-feature-settings: "tnum"; }
-
-button.round.large { min-width: 55px; min-height: 55px; padding: 0; background: var(--bx-accent); color: var(--bx-ink); }
-button.round.large:hover, button.round.large:active { background: var(--bx-accent); box-shadow: inset 0 0 0 2px var(--bx-ink); }
-
 /* The words of the speed in the place of a symbol. */
 menubutton.speed > button { min-width: 34px; min-height: 34px; padding: 5px; border: none; border-radius: 21px; box-shadow: none; background: none; color: var(--bx-text); font-weight: 600; }
 menubutton.speed > button:hover, menubutton.speed > button:checked { background: var(--bx-raised); }
 menubutton.speed > button:focus-visible { outline: 2px solid var(--bx-text); outline-offset: 2px; }
 menubutton.speed arrow { min-width: 0; min-height: 0; -gtk-icon-size: 0; }
-
-/* A line of 3 with a knob of 13. The whole height of 44 takes a finger. */
-scale { min-height: 44px; padding: 0 8px; }
-scale trough { min-height: 3px; border: none; border-radius: 2px; background: var(--bx-edge); box-shadow: none; outline: none; }
-scale highlight { min-height: 3px; margin: 0; border: none; border-radius: 2px; background: var(--bx-accent); }
-scale slider { min-width: 13px; min-height: 13px; margin: -8px; border: 3px solid var(--bx-accent); border-radius: 50%; background: var(--bx-raised); box-shadow: none; }
-scale:focus-visible slider { outline: 2px solid var(--bx-text); outline-offset: 2px; }
 
 popover.speeds > contents { padding: 5px; border: 1px solid var(--bx-edge); border-radius: 13px; background: var(--bx-card); color: var(--bx-text); box-shadow: 0 8px 21px rgba(4,4,12,.3); }
 popover.speeds button { min-width: 89px; min-height: 34px; padding: 5px 13px; border: none; border-radius: 8px; box-shadow: none; background: none; color: var(--bx-text); }

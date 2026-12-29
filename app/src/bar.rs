@@ -65,13 +65,25 @@ fn row(spacing: i32) -> gtk::Box {
     gtk::Box::new(Orientation::Horizontal, spacing)
 }
 
-/// A line with a knob.
-fn scale(name: &str, most: f64, [step, page]: [f64; 2]) -> gtk::Scale {
+/// A line with a knob, from 0 to `most`.
+#[must_use]
+pub fn scale(name: &str, most: f64, [step, page]: [f64; 2]) -> gtk::Scale {
     let scale = gtk::Scale::with_range(Orientation::Horizontal, 0.0, most, step);
     scale.set_increments(step, page);
     scale.set_draw_value(false);
     scale.update_property(&[Property::Label(name)]);
     scale
+}
+
+/// The symbol and the name of the button beside the volume.
+#[must_use]
+pub fn loudness(volume: u8) -> (&'static str, &'static str) {
+    match volume {
+        0 => ("audio-volume-muted-symbolic", "Sound on"),
+        1..=33 => ("audio-volume-low-symbolic", "Mute"),
+        34..=66 => ("audio-volume-medium-symbolic", "Mute"),
+        _ => ("audio-volume-high-symbolic", "Mute"),
+    }
 }
 
 /// The button that shows the speed, and the list behind it.
@@ -221,12 +233,7 @@ impl Bar {
     }
 
     fn show_volume(&self, volume: u8) {
-        let (symbol, name) = match volume {
-            0 => ("audio-volume-muted-symbolic", "Sound on"),
-            1..=33 => ("audio-volume-low-symbolic", "Mute"),
-            34..=66 => ("audio-volume-medium-symbolic", "Mute"),
-            _ => ("audio-volume-high-symbolic", "Mute"),
-        };
+        let (symbol, name) = loudness(volume);
         self.change(&self.mute, symbol, name);
         self.volume.set_value(volume.into());
     }

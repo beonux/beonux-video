@@ -370,4 +370,7 @@ impl Window {
 }
 
 /// The rules of this window, after those that every window shares.
-pub const STYLE: &str = include_str!("../style.css");
+pub const STYLE: &str = concat!(
+    include_str!("../controls.css"),
+    include_str!("../style.css")
+);

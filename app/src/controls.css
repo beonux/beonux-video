@@ -1,0 +1,20 @@
+/* What the bars of both players share. */
+/* What floats over other things has a ground of its own, so its text is AAA over any of them. */
+.floating {
+  background: var(--bx-card); color: var(--bx-text);
+  border: 1px solid var(--bx-edge); border-radius: 21px;
+  box-shadow: 0 8px 21px rgba(4,4,12,.3);
+}
+.floating.name { padding: 5px 21px; min-height: 21px; font-weight: 600; }
+.floating.bar { padding: 8px 13px; }
+.clock { font-feature-settings: "tnum"; }
+
+button.round.large { min-width: 55px; min-height: 55px; padding: 0; background: var(--bx-accent); color: var(--bx-ink); }
+button.round.large:hover, button.round.large:active { background: var(--bx-accent); box-shadow: inset 0 0 0 2px var(--bx-ink); }
+
+/* A line of 3 with a knob of 13. The whole height of 44 takes a finger. */
+scale { min-height: 44px; padding: 0 8px; }
+scale trough { min-height: 3px; border: none; border-radius: 2px; background: var(--bx-edge); box-shadow: none; outline: none; }
+scale highlight { min-height: 3px; margin: 0; border: none; border-radius: 2px; background: var(--bx-accent); }
+scale slider { min-width: 13px; min-height: 13px; margin: -8px; border: 3px solid var(--bx-accent); border-radius: 50%; background: var(--bx-raised); box-shadow: none; }
+scale:focus-visible slider { outline: 2px solid var(--bx-text); outline-offset: 2px; }
