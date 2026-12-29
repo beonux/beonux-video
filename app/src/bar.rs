@@ -104,6 +104,8 @@ impl Bar {
         let round = |symbol, name: String| button::round(symbol, &name);
         let play = round("media-playback-start-symbolic", language.say("Play"));
         play.add_css_class("large");
+        // Not in the style alone: a rule of the desktop for all buttons would make it an egg.
+        play.set_size_request(55, 55);
         let (speed, speeds) = speeds(&language);
         let label = || gtk::Label::builder().css_classes(["clock"]).build();
         let volume = scale(&language.say("Volume"), 100.0, [5.0, 10.0]);
