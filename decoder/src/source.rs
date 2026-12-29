@@ -16,10 +16,20 @@ use gst_base::prelude::*;
 use gst_base::subclass::prelude::*;
 
 use crate::life::Life;
+use crate::marks;
+
+/// The film, and what is known of it.
+struct Open {
+    film: File,
+    size: u64,
+    /// See [`marks`].
+    name: Option<u64>,
+    life: Life,
+}
 
 #[derive(Default)]
 pub struct Inner {
-    film: OnceLock<(File, u64, Life)>,
+    film: OnceLock<Open>,
 }
 
 #[glib::object_subclass]
@@ -71,7 +81,7 @@ impl BaseSrcImpl for Inner {
     }
 
     fn size(&self) -> Option<u64> {
-        self.film.get().map(|(_, size, _)| *size)
+        self.film.get().map(|open| open.size)
     }
 
     fn fill(
@@ -80,11 +90,12 @@ impl BaseSrcImpl for Inner {
         _length: u32,
         buffer: &mut gst::BufferRef,
     ) -> Result<gst::FlowSuccess, gst::FlowError> {
-        let (film, _, life) = self.film.get().ok_or(gst::FlowError::Error)?;
+        let open = self.film.get().ok_or(gst::FlowError::Error)?;
         let read = {
             let mut into = buffer.map_writable().map_err(|_| gst::FlowError::Error)?;
-            life.wait_for(|| film.read_at(&mut into, offset))
-                .map_err(|_| gst::FlowError::Error)?
+            let read = open.life.wait_for(|| open.film.read_at(&mut into, offset));
+            marks::rename(open.name, offset, &mut into);
+            read.map_err(|_| gst::FlowError::Error)?
         };
         if read == 0 {
             return Err(gst::FlowError::Eos);
@@ -112,10 +123,12 @@ impl Source {
     pub fn new(film: &File, life: &Life) -> std::io::Result<Self> {
         let source: Self = glib::Object::new();
         let size = film.metadata()?.len();
-        let _ = source
-            .imp()
-            .film
-            .set((film.try_clone()?, size, life.clone()));
+        let _ = source.imp().film.set(Open {
+            film: film.try_clone()?,
+            size,
+            name: marks::other_name(film),
+            life: life.clone(),
+        });
         Ok(source)
     }
 }

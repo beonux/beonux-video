@@ -14,26 +14,36 @@ use beonux_common::lock::{lock, Rules};
 use beonux_video::ask::{Trouble, Wish, TROUBLE};
 
 use crate::decoder::{Call, Decoder};
-use crate::pipeline::Out;
+use crate::pipeline::{Choice, Out};
 
 /// The window has at most so many pictures of the graphics card. The decoder needs the others.
 const PICTURES: u8 = 5;
 
-/// What GStreamer and the drivers of the graphics chips read. No file of a person is there.
-const SYSTEM: &[&str] = &[
-    "/usr/lib",
+/// What GStreamer reads. No file of a person is there.
+const SYSTEM: &str = "/usr/lib";
+/// What the drivers of the graphics chips read beside it.
+const GRAPHICS: &[&str] = &[
     "/usr/share/libdrm",
     "/usr/share/drirc.d",
     "/sys/class",
     "/sys/dev/char",
 ];
 
+/// What the window plays.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// Pictures and sound. The graphics chip may help.
+    Film,
+    /// Sound alone. The process reaches no device at all.
+    Song,
+}
+
 /// Lock this process in, open the film and read it until the window is gone.
 ///
 /// # Errors
 ///
 /// When the window did not start this process, or when Linux cannot lock it in.
-pub fn run() -> Result<()> {
+pub fn run(kind: Kind) -> Result<()> {
     let [count, size] = numbers()?;
     let files = received()?;
     let Ok([film, memory, pieces, orders, cards]) = <[OwnedFd; 5]>::try_from(files) else {
@@ -42,7 +52,7 @@ pub fn run() -> Result<()> {
     // GStreamer looks for its parts now, as it may start a program for that. Nothing of the
     // film was read until the lock is closed.
     gst::init().map_err(Error::other)?;
-    let locked = close(&[&film, &memory, &pieces, &orders, &cards]);
+    let locked = close(kind, &[&film, &memory, &pieces, &orders, &cards]);
     let count = u8::try_from(count).map_err(Error::other)?;
     let (reader, orders) = Reader::new([memory, pieces, orders], count, size)?;
     let reader = locked_in(reader, locked)?;
@@ -50,8 +60,13 @@ pub fn run() -> Result<()> {
     let (tell, calls) = channel();
     let heard = tell.clone();
     thread::spawn(move || listen(orders, &heard));
+    let choice = Choice {
+        is_song: kind == Kind::Song,
+        ..Choice::default()
+    };
     let mut decoder = Decoder::new(
         film.into(),
+        choice,
         Out {
             reader,
             cards,
@@ -75,16 +90,21 @@ fn numbers() -> Result<[usize; 2]> {
     Ok([next()?, next()?])
 }
 
-/// Close everything but these files, the parts of GStreamer and the graphics chips.
+/// Close everything but these files, the parts of GStreamer and, for a film, the graphics chips.
 ///
 /// # Errors
 ///
 /// When Linux cannot do it. The process must then read nothing.
-pub fn close(files: &[&OwnedFd]) -> Result<()> {
+pub fn close(kind: Kind, files: &[&OwnedFd]) -> Result<()> {
     let keep: Vec<RawFd> = files.iter().map(|file| file.as_raw_fd()).collect();
-    let mut read: Vec<PathBuf> = SYSTEM.iter().map(PathBuf::from).collect();
-    let (devices, about) = chips(Path::new("/dev/dri"), Path::new("/sys/class/drm"));
-    read.extend(about);
+    let (devices, mut read) = match kind {
+        Kind::Film => chips(Path::new("/dev/dri"), Path::new("/sys/class/drm")),
+        Kind::Song => (Vec::new(), Vec::new()),
+    };
+    if kind == Kind::Film {
+        read.extend(GRAPHICS.iter().map(PathBuf::from));
+    }
+    read.push(SYSTEM.into());
     let read: Vec<&Path> = read.iter().map(PathBuf::as_path).collect();
     let devices: Vec<&Path> = devices.iter().map(PathBuf::as_path).collect();
     lock(&Rules {
@@ -118,14 +138,13 @@ fn locked_in(reader: Reader, locked: Result<()>) -> Result<Reader> {
 fn listen(mut orders: Orders, tell: &Sender<Call>) {
     let mut turn = 0;
     while let Ok(order) = orders.hear() {
-        match order {
-            Order::Turn(new) => turn = new,
-            Order::Note { about, value } => {
-                let wish = Wish::from_note(about, value);
-                let _ = wish.map(|wish| tell.send(Call::Wish(turn, wish)));
-            }
-            // The reader sees to the places itself.
-            Order::Free(_) | Order::FreeCard(_) => {}
+        // The reader sees to the places itself.
+        if let Order::Turn(new) = order {
+            turn = new;
+        }
+        if let Order::Note { about, value } = order {
+            let wish = Wish::from_note(about, value);
+            let _ = wish.map(|wish| tell.send(Call::Wish(turn, wish)));
         }
     }
     let _ = tell.send(Call::Gone);
@@ -166,7 +185,7 @@ mod tests {
     #[test]
     fn a_process_with_two_threads_is_not_locked() {
         assert!(
-            close(&[]).is_err(),
+            close(Kind::Film, &[]).is_err(),
             "a test runs beside the thread that started it"
         );
     }

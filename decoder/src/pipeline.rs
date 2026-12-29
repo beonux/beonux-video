@@ -29,6 +29,8 @@ pub struct Choice {
     pub sound: u32,
     /// Every picture is copied.
     pub copies: bool,
+    /// Only the sound is wanted, as for a song.
+    pub is_song: bool,
 }
 
 /// What GStreamer tells about the way.

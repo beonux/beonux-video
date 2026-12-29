@@ -60,12 +60,12 @@ fn choose(decode: &gst::Element, choice: Choice) {
     });
 }
 
-/// The first pictures and the chosen sound. Nothing else is decoded.
+/// The first pictures, unless it is a song, and the chosen sound. Nothing else is decoded.
 pub fn is_wanted(all: &StreamCollection, stream: &gst::Stream, choice: Choice) -> bool {
     let is = |kind, wanted| {
         stream.stream_type().contains(kind) && number(all, stream, kind) == Some(wanted)
     };
-    is(StreamType::VIDEO, 0) || is(StreamType::AUDIO, choice.sound)
+    !choice.is_song && is(StreamType::VIDEO, 0) || is(StreamType::AUDIO, choice.sound)
 }
 
 /// Give the streams that nobody chose room for a gap in the times of the film. They wait until
