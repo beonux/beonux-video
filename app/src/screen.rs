@@ -68,10 +68,30 @@ impl Default for Screen {
     }
 }
 
-/// The largest width and height of the shape `size` inside `room`.
+/// The largest width and height of the shape `size` inside `room`. What would leave less than
+/// a point free fills it: a window has whole points, and a film seldom fits them.
 fn fitted(size: (f32, f32), room: (f32, f32)) -> (f32, f32) {
     let factor = (room.0 / size.0).min(room.1 / size.1);
-    (size.0 * factor, size.1 * factor)
+    let whole = |side: f32, room: f32| if room - side < 1.0 { room } else { side };
+    (
+        whole(size.0 * factor, room.0),
+        whole(size.1 * factor, room.1),
+    )
+}
+
+/// A window takes this part of each side of the screen at most, and so the golden share of
+/// the whole screen.
+const SHARE: f32 = 0.786;
+/// The controls and the space beside them.
+const CONTROLS: f32 = 636.0;
+
+/// The size of a window that a film of this size fills, on a screen of this size. The film is
+/// as large as it is, but not larger than there is room, and as wide as the controls.
+pub fn window_size(film: (f32, f32), screen: (f32, f32)) -> (i32, i32) {
+    let most = (screen.0 / film.0).min(screen.1 / film.1) * SHARE;
+    let factor = (CONTROLS / film.0).max(1.0).min(most);
+    let side = |side: f32| (side * factor).round() as i32;
+    (side(film.0), side(film.1))
 }
 
 impl Screen {
@@ -81,6 +101,11 @@ impl Screen {
         imp.size.set((width.max(1) as f32, height.max(1) as f32));
         imp.turned.set(turned % 4);
         self.queue_draw();
+    }
+
+    /// The size of the film as a person sees it.
+    pub fn size(&self) -> (f32, f32) {
+        self.imp().size.get()
     }
 
     /// Show a picture, or nothing.
@@ -102,7 +127,25 @@ impl Screen {
 
 #[cfg(test)]
 mod tests {
-    use super::fitted;
+    use super::{fitted, window_size};
+
+    #[test]
+    fn a_line_beside_the_film_is_never_thinner_than_a_point() {
+        assert_eq!(fitted((1920.0, 1038.0), (1006.0, 544.0)), (1006.0, 544.0));
+        assert_eq!(fitted((1920.0, 1038.0), (1006.0, 546.0)).0, 1006.0);
+        assert!(fitted((1920.0, 1038.0), (1006.0, 546.0)).1 < 544.0);
+    }
+
+    #[test]
+    fn a_window_has_the_shape_of_its_film() {
+        let screen = (1920.0, 1080.0);
+        assert_eq!(window_size((1280.0, 720.0), screen), (1280, 720));
+        assert_eq!(window_size((3840.0, 2160.0), screen), (1509, 849));
+        assert_eq!(window_size((320.0, 240.0), screen), (636, 477));
+        assert_eq!(window_size((1080.0, 1920.0), screen), (477, 849));
+        // Hardly any room: the film is not larger than it.
+        assert_eq!(window_size((320.0, 240.0), (400.0, 800.0)), (314, 236));
+    }
 
     #[test]
     fn a_film_fills_one_side_and_keeps_its_shape() {

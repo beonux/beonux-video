@@ -87,7 +87,9 @@ pub fn narrow() {
     shoot(&window, "narrow-empty");
     window.open(&film("turned.mp4"));
     until("a picture", || window.screen().is_filled());
-    for_a_while(Duration::from_millis(100));
+    // A person makes the window narrow again. It had taken the shape of the film.
+    window.set_default_size(520, 841);
+    until("a narrow window", || window.width() == 520);
     let whole = Rect::new(0.0, 0.0, window.width() as f32, window.height() as f32);
     let places = places(&window);
     for (number, (name, place)) in places.iter().enumerate() {

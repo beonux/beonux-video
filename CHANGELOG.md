@@ -8,4 +8,4 @@ All notable changes to this project will be documented in this file.
 - Add the state of playing: place, speed, volume, and the choice of sound and subtitles.
 - Add the messages between the window and the decoder: the film with its tracks, subtitles, wishes and troubles.
 - Add the decoder: a locked process that reads one film with GStreamer and hands over its pictures and its sound.
-- Add the window, Video Player: it opens a film and plays it with its sound, with play, pause, jump, volume, speed and full screen, by mouse, touch and keyboard, in light and dark, in English and French.
+- Add the window, Video Player: it opens a film and plays it with its sound, with play, pause, jump, volume, speed and full screen, by mouse, touch and keyboard, in the shape of the film, with the screen kept on while it plays, in light and dark, in English and French.
