@@ -25,3 +25,12 @@ make "${grey[@]}" -vf setsar=4/3 "${x264[@]}" silent-wide.mp4
 make "${tone[@]}" -c:a libopus -b:a 32k sound.ogg
 make "${grey[@]}" "${tone[@]}" "${x264[@]}" -af atrim=end=1 -ar 8000 -c:a pcm_s16le short-sound.mkv
 printf '1\n00:00:00,000 --> 00:00:01,000\nHello\n' >words.srt
+# For the test of the whole system: half a minute in three stripes, red, green and blue. They
+# touch every edge, so a black bar beside the film is seen. A white square crosses them.
+stripes=(
+  -f lavfi -i "color=0xC03030:s=640x360:r=25:d=30,drawbox=213:0:214:360:0x30A050:fill,drawbox=427:0:213:360:0x3050C0:fill"
+  -f lavfi -i "color=white:s=40x40:r=25:d=30"
+  -f lavfi -i "sine=f=441:r=48000:d=30,volume=0.1"
+  -filter_complex "[0][1]overlay=x=20*t:y=160:shortest=1,format=yuv420p[v]" -map "[v]" -map 2)
+make "${stripes[@]}" -c:v libx264 -preset veryslow -c:a aac -b:a 32k stripes.mp4
+make "${stripes[@]}" -c:v libsvtav1 -c:a libopus -b:a 24k stripes.webm 2>/dev/null

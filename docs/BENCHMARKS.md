@@ -39,7 +39,7 @@ Measured on a Ryzen AI 9 HX 370 on 29 December 2026, while other work ran on the
 
 ## The window
 
-`make app` opens the window on a screen that nobody sees, with the small films of the tests, and prints the middle of 15 runs.
+`make window` opens the window on a screen that nobody sees, with the small films of the tests, and prints the middle of 15 runs.
 
 | Step | Time | Limit |
 | :--- | ---: | ---: |
