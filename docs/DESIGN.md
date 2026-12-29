@@ -67,7 +67,7 @@ The film is read by a source of our own. GStreamer's source for files opens them
 
 GStreamer asks the decoder which pictures and which sound a person has chosen, and nothing else is decoded. A stream that nothing on this computer can read is left out, and the rest plays. Unchosen sounds get room for a gap in the times of the film, as GStreamer would otherwise wait for them for ever.
 
-A damaged film can make the parts of GStreamer wait for each other. So the decoder counts everything that is read, decoded or handed over. When nothing moved for four seconds, and nobody waits for the window or the disk, it says that the film is broken. For the start there are two more limits: ten seconds until something is there, and two seconds for the sound after the pictures, or the other way round. A jump after a trouble opens the film again.
+A damaged film can make the parts of GStreamer wait for each other. So the decoder counts everything that is read, decoded or handed over. It looks once a second. When nothing had moved in four looks after each other, and nobody waits for the window or the disk, it says that the film is broken. A look that comes late does not count: then the whole computer stood still, and the film is not to blame. For the start there are two more limits: ten seconds until something is there, and two seconds for the sound after the pictures, or the other way round. A jump after a trouble opens the film again.
 
 GStreamer itself can end the process. Its AV1 reader (1.28.10) stops at an assertion for some damaged films. The window then says that the film is broken.
 
