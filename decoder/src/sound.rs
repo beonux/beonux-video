@@ -110,6 +110,22 @@ mod tests {
     }
 
     #[test]
+    fn a_part_at_double_speed_lasts_twice_as_long_in_the_film() {
+        let (mut window, mut sounds) = sounds();
+        let mut part = gst::FormattedSegment::<gst::ClockTime>::new();
+        part.set_applied_rate(2.0);
+        let form = form(2);
+        let one = sample(&form, vec![0; 160], Some(200));
+        let bytes = one.buffer_owned().unwrap();
+        let given = gst::Sample::builder().caps(&form).buffer(&bytes);
+        sounds
+            .hand(&given.segment(part.upcast_ref()).build())
+            .unwrap();
+        let first = next_piece(&mut window).1;
+        assert_eq!(next_piece(&mut window).1 - first, 2_500_000);
+    }
+
+    #[test]
     fn sound_before_the_wanted_place_is_left_out() {
         let (mut window, mut sounds) = sounds();
         let early = sample(&form(2), vec![0; 16], Some(60));

@@ -40,8 +40,6 @@ pub enum News {
     Begun,
     /// Both are there.
     Ready,
-    /// Something in the film cannot be read here.
-    Unknown,
     /// The film does not go on.
     Failed(Trouble),
 }
@@ -183,10 +181,6 @@ fn news(message: &gst::Message) -> Option<News> {
         }
         gst::MessageView::AsyncDone(_) => Some(News::Ready),
         gst::MessageView::Application(_) => Some(News::Begun),
-        gst::MessageView::Element(element) => element
-            .structure()
-            .is_some_and(|about| about.name() == "missing-plugin")
-            .then_some(News::Unknown),
         gst::MessageView::Error(error) => {
             eprintln!("{}: {}", error.error(), error.debug().unwrap_or_default());
             Some(News::Failed(trouble(&error.error())))

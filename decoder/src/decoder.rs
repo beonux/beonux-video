@@ -56,7 +56,6 @@ pub struct Decoder {
     failed: bool,
     streams: Option<StreamCollection>,
     /// Some part of the film cannot be read here.
-    unknown: bool,
     choice: Choice,
     speed: Speed,
     /// The turn that the window has begun last.
@@ -83,7 +82,6 @@ impl Decoder {
             moved: 0,
             failed: false,
             streams: None,
-            unknown: false,
             choice: Choice::default(),
             speed: Speed::default(),
             turn: 0,
@@ -130,7 +128,7 @@ impl Decoder {
         self.way = None;
         self.number += 1;
         (self.ready, self.played, self.failed) = (false, false, false);
-        (self.streams, self.unknown) = (None, false);
+        self.streams = None;
         self.until = Some(Instant::now() + PATIENCE);
         let (tell, number) = (self.tell.clone(), self.number);
         let tell = move |news| {
@@ -171,10 +169,6 @@ impl Decoder {
                 self.way.iter().for_each(|way| way.expect(&streams));
                 self.streams = Some(streams);
             }
-            News::Unknown => {
-                self.unknown = true;
-                self.hurry();
-            }
             News::Begun => self.hurry(),
             News::Failed(why) => self.fail(why),
             News::Ready => self.begin(),
@@ -184,9 +178,7 @@ impl Decoder {
     /// The sinks that are there have their first piece. It is said again after every jump.
     fn begin(&mut self) {
         let missing = self.way.as_ref().map_or(0, |way| way.sinks().1);
-        if missing > 0 {
-            self.hurry();
-        } else if !self.ready {
+        if missing == 0 && !self.ready {
             self.start();
         }
     }
@@ -289,7 +281,6 @@ impl Decoder {
         self.until = None;
         let guess = matches!(why, Trouble::Broken | Trouble::Empty);
         let why = match why {
-            _ if guess && self.unknown => Trouble::Unknown,
             // GStreamer has no word of its own for a file with subtitles alone.
             _ if guess && self.is_empty() => Trouble::Empty,
             why => why,
@@ -341,6 +332,8 @@ mod tests {
         decoder.settle();
         assert!(!decoder.failed, "no film is open");
         decoder.open();
+        decoder.begin();
+        assert!(!decoder.ready, "nothing came out yet");
         decoder.settle();
         assert_eq!(trouble_of(&mut window), Trouble::Empty);
         decoder.fail(Trouble::Broken);

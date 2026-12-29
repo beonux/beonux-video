@@ -29,9 +29,10 @@ mod linux {
         }
     }
 
-    fn tries() -> [(&'static str, fn()); 21] {
+    fn tries() -> [(&'static str, fn()); 23] {
         [
             ("every kind of film plays to its end", plays::every_kind),
+            ("pictures go on when the sound is over", plays::short_sound),
             (
                 "a film stays on the graphics chip when it can",
                 plays::on_the_chip,
@@ -74,6 +75,10 @@ mod linux {
                 refuses::damaged,
             ),
             ("a gap in the times stops nothing", refuses::gap),
+            (
+                "a film without one good picture plays its sound",
+                refuses::no_picture,
+            ),
             ("a jump after a failure tries again", refuses::jump_after),
             (
                 "a decoder with too few files says why",

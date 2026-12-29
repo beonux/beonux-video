@@ -10,7 +10,7 @@ tools=${LLVM_BIN:-$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^
 target=${CARGO_TARGET_DIR:-$PWD/target}/coverage
 reports=$(mktemp -d)
 trap 'rm -r "$reports"' EXIT
-export CARGO_TARGET_DIR=$target LLVM_PROFILE_FILE="$reports/%p-%m%c.profraw"
+export CARGO_TERM_COLOR=never CARGO_TARGET_DIR=$target LLVM_PROFILE_FILE="$reports/%p-%m%c.profraw"
 export RUSTFLAGS="-Cinstrument-coverage -Cllvm-args=-runtime-counter-relocation"
 cargo test --locked -p beonux-video-decoder --lib --tests >"$reports/tests.log" 2>&1 || { cat "$reports/tests.log"; exit 1; }
 # The program itself is started by the tests.

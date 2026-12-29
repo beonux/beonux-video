@@ -32,8 +32,8 @@ struct Ends {
 
 impl Ends {
     fn are_over(&self, turn: u32) -> bool {
-        let over = self.over.iter().filter(|&&over| over == Some(turn));
-        over.count() >= self.count
+        // The pictures may come long after the sound, when nobody expected them any more.
+        self.over.len() >= self.count && self.over.iter().all(|&over| over == Some(turn))
     }
 }
 
@@ -235,6 +235,43 @@ mod tests {
         assert!(!turns.end(second.number, 0), "that was the turn before");
         assert!(turns.end(second.number, 1));
         assert!(turns.is_over(1) && !turns.is_over(2));
+    }
+
+    #[test]
+    fn a_sink_that_nobody_expected_counts_too() {
+        gst::init().unwrap();
+        let turns = Turns::new(1, None);
+        let sound = Sink::new(&turns);
+        turns.expect(2);
+        assert!(!turns.end(sound.number, 1), "the pictures are missing");
+        turns.expect(1);
+        let pictures = Sink::new(&turns);
+        assert!(!turns.end(sound.number, 1));
+        assert!(turns.end(pictures.number, 1));
+    }
+
+    #[test]
+    fn a_turn_begins_when_the_old_pieces_are_gone() {
+        gst::init().unwrap();
+        let turns = Turns::new(0, None);
+        let sink = Sink::new(&turns);
+        // As in a film: the event comes from the part before.
+        let end = gst::ElementFactory::make("fakesink").build().unwrap();
+        let (pad, into) = (
+            gst::Pad::new(gst::PadDirection::Src),
+            end.static_pad("sink"),
+        );
+        let into = into.unwrap();
+        pad.link(&into).unwrap();
+        for pad in [&pad, &into] {
+            pad.set_active(true).unwrap();
+        }
+        sink.follow(&into);
+        turns.begin(1);
+        pad.push_event(gst::event::FlushStart::new());
+        assert_eq!(sink.turn(), 0, "a piece may still be on its way");
+        pad.push_event(gst::event::FlushStop::new(true));
+        assert_eq!(sink.turn(), 1);
     }
 
     #[test]

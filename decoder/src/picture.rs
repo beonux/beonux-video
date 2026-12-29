@@ -279,6 +279,23 @@ mod tests {
     }
 
     #[test]
+    fn copied_pictures_leave_places_for_the_sound() {
+        let (mut window, mut pictures) = pictures();
+        let given = sample(&form("NV12"), vec![0; 192], Some(200));
+        for _ in 0..4 {
+            pictures.hand(&given).unwrap();
+        }
+        let held: Vec<_> = (0..4).map(|_| next_piece(&mut window)).collect();
+        let reader = pictures.reader.clone();
+        let next = std::thread::spawn(move || pictures.hand(&given));
+        assert!(reader.room_for_sound(0, SPARE).unwrap().is_some());
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        assert!(!next.is_finished(), "the last two places are not its own");
+        drop(held);
+        assert_eq!(next.join().unwrap(), Some(()));
+    }
+
+    #[test]
     fn a_picture_before_the_wanted_place_is_left_out() {
         let (mut window, mut pictures) = pictures();
         let early = sample(&form("NV12"), vec![0; 192], Some(60));

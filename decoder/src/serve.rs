@@ -45,7 +45,7 @@ pub fn run() -> Result<()> {
     let locked = close(&[&film, &memory, &pieces, &orders, &cards]);
     let count = u8::try_from(count).map_err(Error::other)?;
     let (reader, orders) = Reader::new([memory, pieces, orders], count, size)?;
-    told(&reader, locked)?;
+    let reader = locked_in(reader, locked)?;
     let cards = Arc::new(Mutex::new(reader.cards(cards, PICTURES)?));
     let (tell, calls) = channel();
     let heard = tell.clone();
@@ -106,12 +106,13 @@ pub fn close(files: &[&OwnedFd]) -> Result<()> {
     })
 }
 
-/// Tell the window when this process is not locked in, as then no film is opened.
-fn told(reader: &Reader, locked: Result<()>) -> Result<()> {
+/// The way to the window, for a process that is locked in. When it is not, the window hears so,
+/// and without the way no film is opened.
+fn locked_in(reader: Reader, locked: Result<()>) -> Result<Reader> {
     if locked.is_err() {
         reader.note(0, TROUBLE, Trouble::Unlocked.number())?;
     }
-    locked
+    locked.map(|()| reader)
 }
 
 /// Hear the window until it is gone.
@@ -142,11 +143,10 @@ mod tests {
     fn the_window_hears_when_the_lock_does_not_close() {
         let (mut window, out) = pair();
         let locked = Err(Error::other("this Linux is too old"));
-        assert!(told(&out.reader, locked).is_err());
+        assert!(locked_in(out.reader.clone(), locked).is_err());
         let told_so = (TROUBLE, Trouble::Unlocked.number());
         assert_eq!(next_note(&mut window), told_so);
-        told(&out.reader, Ok(())).unwrap();
-        out.reader.end(0).unwrap();
+        locked_in(out.reader, Ok(())).unwrap().end(0).unwrap();
         assert!(matches!(window.hear().unwrap(), Event::End));
     }
 
