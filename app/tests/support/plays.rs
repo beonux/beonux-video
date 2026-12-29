@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use beonux_video::film::SECOND;
 use beonux_video::Speed;
+use beonux_video_app::bar::State;
 use beonux_video_app::keys::Deed;
 use beonux_video_app::window::Window;
 use gtk::gdk::{Key, ModifierType};
@@ -195,6 +196,13 @@ pub fn full() {
         window.tap(2, false);
         window.notify("fullscreened");
         window.act(Deed::Leave);
+        for (is_full, name) in [(true, "Leave full screen"), (false, "Full screen")] {
+            window.bar().show(State {
+                is_full,
+                ..State::default()
+            });
+            assert_eq!(window.bar().full.tooltip_text().as_deref(), Some(name));
+        }
         return;
     }
     window.tap(2, false);
