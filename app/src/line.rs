@@ -15,6 +15,8 @@ use beonux_video::film::{Time, SECOND};
 use beonux_video::{Queue, Speed};
 use gst_app::AppSrc;
 
+use crate::sound::Waits;
+
 /// So much sound lies ready for the sound server. Enough for a computer that is busy.
 const AHEAD: gst::ClockTime = gst::ClockTime::from_mseconds(200);
 
@@ -110,26 +112,6 @@ impl Line {
         Ok(())
     }
 
-    /// The sound is ready for what comes.
-    pub fn open(&self) {
-        let mut waiting = self.waiting();
-        waiting.is_open = true;
-        waiting.pump(&self.source);
-    }
-
-    /// The sound asks for more.
-    pub fn pump(&self) {
-        self.waiting().pump(&self.source);
-    }
-
-    /// Nobody hears the sound, as this computer has no loudspeaker or no sound server.
-    pub fn deafen(&self) {
-        let mut waiting = self.waiting();
-        waiting.is_deaf = true;
-        waiting.sounds.clear();
-        waiting.there = 0;
-    }
-
     /// Add a picture. True when somebody waits for it.
     pub fn add_picture(&self, turn: u32, time: Time, picture: Picture) -> bool {
         let mut waiting = self.waiting();
@@ -211,8 +193,28 @@ impl Line {
     }
 }
 
+impl Waits for Line {
+    fn open(&self) {
+        let mut waiting = self.waiting();
+        waiting.is_open = true;
+        waiting.pump(&self.source);
+    }
+
+    fn pump(&self) {
+        self.waiting().pump(&self.source);
+    }
+
+    fn deafen(&self) {
+        let mut waiting = self.waiting();
+        waiting.is_deaf = true;
+        waiting.sounds.clear();
+        waiting.there = 0;
+    }
+}
+
 /// How long this piece is heard.
-fn length(sound: &Sound) -> Time {
+#[must_use]
+pub fn length(sound: &Sound) -> Time {
     u64::from(sound.frames) * SECOND / u64::from(sound.rate)
 }
 
@@ -227,7 +229,7 @@ impl Waiting {
                 break;
             };
             // When the sound does not take it, it says so itself and nobody hears it.
-            let _ = source.push_sample(&piece.sample());
+            let _ = source.push_sample(&sample(&piece.held, &piece.sound, piece.at));
         }
         if self.pictures.has_ended() && self.sounds.is_empty() && !self.is_told {
             self.is_told = true;
@@ -236,18 +238,18 @@ impl Waiting {
     }
 }
 
-impl Piece {
-    /// For GStreamer: a copy, as the decoder may change the bytes in the memory.
-    fn sample(&self) -> gst::Sample {
-        let mut bytes = vec![0; self.held.bytes()];
-        self.held.copy(&mut bytes);
-        let mut buffer = gst::Buffer::from_mut_slice(bytes);
-        let whole = buffer.make_mut();
-        whole.set_pts(gst::ClockTime::from_nseconds(self.at));
-        whole.set_duration(gst::ClockTime::from_nseconds(length(&self.sound)));
-        let sample = gst::Sample::builder().buffer(&buffer);
-        sample.caps(&caps(&self.sound)).build()
-    }
+/// A piece of sound for GStreamer, to be heard at `at`: a copy, as the decoder may change the
+/// bytes in the memory.
+#[must_use]
+pub fn sample(held: &Held, sound: &Sound, at: Time) -> gst::Sample {
+    let mut bytes = vec![0; held.bytes()];
+    held.copy(&mut bytes);
+    let mut buffer = gst::Buffer::from_mut_slice(bytes);
+    let whole = buffer.make_mut();
+    whole.set_pts(gst::ClockTime::from_nseconds(at));
+    whole.set_duration(gst::ClockTime::from_nseconds(length(sound)));
+    let sample = gst::Sample::builder().buffer(&buffer);
+    sample.caps(&caps(sound)).build()
 }
 
 /// The form of a sound, as GStreamer names it.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! The sound of the film, on its way to the sound server.
+//! The sound on its way to the sound server. Audio Player uses it too.
 
 use std::sync::{Arc, Weak};
 
@@ -7,18 +7,28 @@ use beonux_video::film::Time;
 use gst::prelude::*;
 use gst_app::{AppSrc, AppSrcCallbacks, AppStreamType};
 
-use crate::line::Line;
+/// What has the sound that is played.
+pub trait Waits: Send + Sync + 'static {
+    /// The sound is ready for what comes, from 0 on.
+    fn open(&self);
+    /// The sound asks for more.
+    fn pump(&self);
+    /// Nobody hears the sound, as this computer has no loudspeaker or no sound server.
+    fn deafen(&self);
+    /// Everything was heard.
+    fn finish(&self) {}
+}
 
-/// Plays what the [`Line`] has.
+/// Plays what `W` has.
 #[derive(Debug)]
-pub struct Sound {
+pub struct Sound<W> {
     all: gst::Pipeline,
     volume: gst::Element,
-    line: Arc<Line>,
+    line: Arc<W>,
     is_open: bool,
 }
 
-/// A sound source for a [`Line`], and the parts behind it. `sink` is what plays it, as `gst-launch-1.0`
+/// A source of sound, and the parts behind it. `sink` is what plays it, as `gst-launch-1.0`
 /// writes it, such as `pulsesink`.
 fn parts(sink: &str) -> Result<(gst::Pipeline, AppSrc, gst::Element), gst::glib::Error> {
     let source = AppSrc::builder()
@@ -47,24 +57,27 @@ fn broken(error: gst::glib::BoolError) -> gst::glib::Error {
     gst::glib::Error::new(gst::CoreError::Failed, &error.to_string())
 }
 
-impl Sound {
-    /// Nothing is heard yet, and the sound server is not asked for anything.
+impl<W: Waits> Sound<W> {
+    /// Nothing is heard yet, and the sound server is not asked for anything. `line` makes what
+    /// gives its sound to the source.
     ///
     /// # Errors
     ///
     /// When a part of GStreamer is not there.
-    pub fn new(sink: &str) -> Result<Self, gst::glib::Error> {
+    pub fn new(sink: &str, line: impl FnOnce(AppSrc) -> W) -> Result<Self, gst::glib::Error> {
         gst::init()?;
         let (all, source, volume) = parts(sink)?;
-        let line = Arc::new(Line::new(source.clone()));
+        let line = Arc::new(line(source.clone()));
         source.set_callbacks(callbacks(&line));
         let deaf = Arc::downgrade(&line);
         let bus = all.bus().expect("a pipeline has a bus");
         bus.set_sync_handler(move |_, message| {
-            let is_broken = message.type_() == gst::MessageType::Error;
-            deaf.upgrade()
-                .filter(|_| is_broken)
-                .inspect(|line| line.deafen());
+            let line = deaf.upgrade();
+            match message.type_() {
+                gst::MessageType::Error => line.inspect(|line| line.deafen()),
+                gst::MessageType::Eos => line.inspect(|line| line.finish()),
+                _ => None,
+            };
             gst::BusSyncReply::Drop
         });
         Ok(Self {
@@ -75,12 +88,12 @@ impl Sound {
         })
     }
 
-    /// Where the sound waits, and the pictures with it.
-    pub fn line(&self) -> &Arc<Line> {
+    /// Where the sound waits.
+    pub fn line(&self) -> &Arc<W> {
         &self.line
     }
 
-    /// The film has sound, so ask the sound server for a place.
+    /// There is something to hear, so ask the sound server for a place.
     pub fn open(&mut self) {
         self.settle(self.all.set_state(gst::State::Paused).is_ok());
     }
@@ -135,8 +148,8 @@ impl Sound {
     }
 }
 
-fn callbacks(line: &Arc<Line>) -> AppSrcCallbacks {
-    let line: Weak<Line> = Arc::downgrade(line);
+fn callbacks<W: Waits>(line: &Arc<W>) -> AppSrcCallbacks {
+    let line: Weak<W> = Arc::downgrade(line);
     AppSrcCallbacks::builder()
         .need_data(move |_, _| {
             line.upgrade().inspect(|line| line.pump());
@@ -146,7 +159,7 @@ fn callbacks(line: &Arc<Line>) -> AppSrcCallbacks {
         .build()
 }
 
-impl Drop for Sound {
+impl<W> Drop for Sound<W> {
     fn drop(&mut self) {
         // It holds the sound server until it is told to stop.
         let _ = self.all.set_state(gst::State::Null);

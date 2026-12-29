@@ -11,7 +11,7 @@ use beonux_video::{Film, Follow, Playing, Speed};
 
 use crate::line::{Line, Picture};
 use crate::reader::{News, Reader};
-use crate::sound::Sound;
+use crate::sound::{Sound, Waits};
 
 /// Some files say that they are longer than what is in them. The last picture then stays no
 /// longer than this.
@@ -24,7 +24,7 @@ const LATE: Time = 200_000_000;
 pub struct Player {
     playing: Playing,
     reader: Reader,
-    sound: Sound,
+    sound: Sound<Line>,
     line: Arc<Line>,
     follow: Follow,
     /// A person wants it to play.
@@ -66,7 +66,7 @@ impl Player {
         sink: &str,
         tell: impl Fn(News) + Send + 'static,
     ) -> Result<Self, NotOpened> {
-        let sound = Sound::new(sink).map_err(|error| NotOpened(error.to_string()))?;
+        let sound = Sound::new(sink, Line::new).map_err(|error| NotOpened(error.to_string()))?;
         let line = Arc::clone(sound.line());
         let reader = Reader::open(decoder, film, Arc::clone(&line), tell);
         Ok(Self {
