@@ -4,7 +4,7 @@
 
 Video Player plays one film in one window. It opens a file from Files, from another app or from its own button, and it starts to play at once.
 
-This page says what will be built. Step 1 exists: the state of playing. The measurements at the end were made with GStreamer alone, before any code.
+This page says what will be built. Steps 1 and 2 exist: the state of playing, and the messages between the window and the decoder. The measurements at the end were made with GStreamer alone, before any code.
 
 ## What must hold
 
@@ -78,6 +78,20 @@ The second way stays open on every computer, so a picture that cannot take the f
 
 The sound goes through the same hand-over, and the window plays it with `pulsesink`. Both carry the time at which they are due, so they stay together. The clock of the sound says where the film is, so pictures follow what a person hears. Two things must still be shown: that they stay together after a pause, a jump and a change of speed, and that the first hundredth of a second of sound is not lost at the start.
 
+### What the two say to each other
+
+The hand-over carries notes of one number and pieces of bytes. `src/ask` says what they mean:
+
+| From | Message | What it holds |
+| :--- | :--- | :--- |
+| Decoder | The film, before the first picture | Length, size, at most 64 sounds and 64 subtitles, each with its number, language and name |
+| Decoder | A subtitle | From when until when, and at most 2,000 bytes of plain text |
+| Decoder | A trouble | Broken, unknown, empty, protected, or not locked in |
+| Window | A jump | The place. It begins a new turn, and what belongs to the old one is dropped |
+| Window | A choice | The sound, the subtitles or the speed. It counts from the next jump on, so a jump to the same place follows it |
+
+The window reads a message completely or not at all. A size of 0 or above 16,384 points, a track number of more than 32 bits, or one byte too many ends the film with "broken". Names become one row, and signs that no eye can see are taken out.
+
 ### The window
 
 The approved drawing holds: the film fills the window, the name stands on top, and one bar below has volume, back, play, forward, subtitles, speed, full screen, the times and the place. The bar goes away while the film plays and comes back with a movement, a touch or a key. Subtitles inside the film and `.srt` files beside it are drawn by the window in the font of the desktop, as plain text.
@@ -118,7 +132,7 @@ All films for the tests are made for this repository, with a moving pattern and 
 Each step ends with tests of every line, benchmarks and the proofs that belong to it. The next one starts when it is green.
 
 1. The state of playing, without a window: place, speed, volume, choice. Lean: the place stays inside the film, and a jump lands where it was asked or at an end.
-2. The words between window and decoder that the hand-over does not have yet, such as the list of sounds, with fuzzing. Anneal: the reader never goes past what it was given.
+2. The words between window and decoder that the hand-over does not have yet, such as the list of sounds. The reader for them is shared, in beonux-common: fuzzed there, and Anneal shows that it never goes past what it was given. Here a test sends 50,000 damaged films.
 3. The decoder, locked in, with a test for each row of "It may not".
 4. The window with its bar, in light and dark, in English and French.
 5. Subtitles, other sounds, and the list of places.

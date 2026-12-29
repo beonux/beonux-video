@@ -5,6 +5,7 @@
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 
+use beonux_video::ask::{read_film, read_line, write_film, write_line, Line, Wish};
 use beonux_video::film::SECOND;
 use beonux_video::{Film, Playing, Speed, Track};
 
@@ -88,8 +89,29 @@ fn choose() {
     });
 }
 
+fn hand_over() {
+    let film = playing().film().clone();
+    let bytes = write_film(&film);
+    let long = Duration::from_micros(20);
+    time("write a film with 60 tracks", long, |_| write_film(&film));
+    time("read a film with 60 tracks", long, |_| read_film(&bytes));
+    let line = Line {
+        shown: 0..SECOND,
+        text: "Bonjour,\ncomment allez-vous ?".to_owned(),
+    };
+    let bytes = write_line(&line);
+    let short = Duration::from_micros(2);
+    time("write a subtitle", short, |_| write_line(&line));
+    time("read a subtitle", short, |_| read_line(&bytes, 0));
+    time("a jump as a note and back", LIMIT, |place| {
+        let (about, value) = Wish::Jump(place).note();
+        Wish::from_note(about, value)
+    });
+}
+
 fn main() {
     ask();
     press();
     choose();
+    hand_over();
 }

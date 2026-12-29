@@ -1,4 +1,4 @@
-# This program has no other crates; cargo-deny keeps it so.
+# This program has no crates but those of Beonux; cargo-deny keeps it so.
 [licenses]
 allow = ["MIT", "Apache-2.0"]
 confidence-threshold = 0.8
@@ -9,3 +9,4 @@ multiple-versions = "deny"
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
+allow-git = ["https://github.com/beonux/beonux-common"]
