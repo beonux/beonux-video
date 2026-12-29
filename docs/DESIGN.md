@@ -2,9 +2,9 @@
 
 # Design of beonux-video
 
-Beonux Video plays one film in one window. It opens a file from Files, from another app or from its own button, and it starts to play at once.
+Video Player plays one film in one window. It opens a file from Files, from another app or from its own button, and it starts to play at once.
 
-This page says what will be built. Nothing here exists yet, except the measurements at the end.
+This page says what will be built. Step 1 exists: the state of playing. The measurements at the end were made with GStreamer alone, before any code.
 
 ## What must hold
 
@@ -67,9 +67,16 @@ The sound server can also record, so the decoder never reaches it. The window pl
 
 ### Pictures and sound
 
-The decoder sends each picture through GStreamer's `unixfdsink`, which hands over memory instead of copying it, and the window takes it with `unixfdsrc` and draws it with `gtk4paintablesink`. Handing them over was tried in two processes, with the numbers below. Drawing them was not tried yet. The faster way, where the picture never leaves the graphics chip, did not work in that trial, and 0.0.1 does without it.
+The decoder sends pictures and sound through the hand-over of [beonux-common](https://github.com/beonux/beonux-common), not through GStreamer's own `unixfdsink`. That one lets a process that was taken over change a picture while the window reads it. In the hand-over the window checks each size and each place before it uses them, and it never waits for the other process without a limit.
 
-The sound takes the same way, through a second socket, and the window plays it with `pulsesink`. Both carry the time at which they are due, so they stay together. Two things must still be shown: that this holds after a pause, a jump and a change of speed, and that the first hundredth of a second of sound is not lost at the start.
+A picture takes one of two ways:
+
+1. **It stays on the graphics chip.** The decoder hands over the open buffer, and GTK draws from it. This was tried with films in H.264, HEVC and AV1. For 4K HEVC the decoder needed 1.0 ms for each picture and the window 1.9 ms.
+2. **It is copied into shared memory**, which the window can read and nobody can change any more. This is for films that the processor decodes, and for a chip whose buffers the window refuses. For the same 4K film it took 8 to 11 ms for each picture.
+
+The second way stays open on every computer, so a picture that cannot take the first one is still shown. The film says which colours it means, and the window passes that on to GTK. Films with 10 bits for each colour, and those with high brightness (HDR), were not tried yet.
+
+The sound goes through the same hand-over, and the window plays it with `pulsesink`. Both carry the time at which they are due, so they stay together. The clock of the sound says where the film is, so pictures follow what a person hears. Two things must still be shown: that they stay together after a pause, a jump and a change of speed, and that the first hundredth of a second of sound is not lost at the start.
 
 ### The window
 
@@ -98,9 +105,9 @@ Each limit becomes a check. The first three come from the measurements below, wi
 
 ## Dependencies
 
-Approved by name on 29 December 2026: the crates `gtk4`, `gstreamer` and `gstreamer-play`, and in the image `gstreamer`, `gst-plugins-base`, `gst-plugins-good`, `gst-libav`, `gst-plugin-gtk4`, `gst-plugin-va` and `gst-plugin-dav1d`. `gst-plugins-bad-libs` comes with `gtk4`; it brings `unixfdsink`, and the readers of MPEG and TS files. Landlock and seccomp are called directly, in one small file with `unsafe`.
+Approved by name on 29 December 2026: the crates `gtk4`, `gstreamer` and `gstreamer-play`, and in the image `gstreamer`, `gst-plugins-base`, `gst-plugins-good`, `gst-libav`, `gst-plugin-gtk4`, `gst-plugin-va` and `gst-plugin-dav1d`. `gst-plugins-bad-libs` comes with `gtk4`; it brings the readers of MPEG and TS files. `gst-plugin-gtk4` is no longer needed, as the window draws the pictures itself. Landlock and seccomp are called directly, in one small file with `unsafe`.
 
-Shared parts, such as the bar, the look and the words, come from [beonux-common](https://github.com/beonux/beonux-common).
+Shared parts, such as the lock, the hand-over, the bar, the look and the words, come from [beonux-common](https://github.com/beonux/beonux-common).
 
 ## Test files
 
@@ -111,7 +118,7 @@ All films for the tests are made for this repository, with a moving pattern and 
 Each step ends with tests of every line, benchmarks and the proofs that belong to it. The next one starts when it is green.
 
 1. The state of playing, without a window: place, speed, volume, choice. Lean: the place stays inside the film, and a jump lands where it was asked or at an end.
-2. The words between window and decoder, with fuzzing. Anneal: the reader never goes past what it was given.
+2. The words between window and decoder that the hand-over does not have yet, such as the list of sounds, with fuzzing. Anneal: the reader never goes past what it was given.
 3. The decoder, locked in, with a test for each row of "It may not".
 4. The window with its bar, in light and dark, in English and French.
 5. Subtitles, other sounds, and the list of places.

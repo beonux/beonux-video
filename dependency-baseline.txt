@@ -1,0 +1,2 @@
+# Lock file, and how many packages from a registry it names.
+Cargo.lock 0

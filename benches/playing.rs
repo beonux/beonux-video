@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! How long each public step takes.
+#![allow(missing_docs)]
+
+use std::hint::black_box;
+use std::time::{Duration, Instant};
+
+use beonux_video::film::SECOND;
+use beonux_video::{Film, Playing, Speed, Track};
+
+/// So many times is each step done in one run, as a single one is too short to measure.
+const TIMES: u32 = 10_000;
+
+/// The middle of 31 runs, after one that does not count. The computers of the CI are slow and
+/// shared, so the limit is five times as high there.
+fn time<T>(name: &str, limit: Duration, mut step: impl FnMut(u64) -> T) {
+    let mut run = || {
+        let start = Instant::now();
+        for count in 0..u64::from(TIMES) {
+            black_box(step(black_box(count * 16_666_667)));
+        }
+        start.elapsed()
+    };
+    run();
+    let mut runs: Vec<Duration> = (0..31).map(|_| run()).collect();
+    runs.sort();
+    let limit = if std::env::var_os("CI").is_some() {
+        limit * 5
+    } else {
+        limit
+    };
+    let one = runs[15].as_secs_f64() * 1e9 / f64::from(TIMES);
+    println!("{name:<34} {one:>7.1} ns   limit {limit:?}");
+    assert!(one < limit.as_nanos() as f64, "{name} is too slow");
+}
+
+const LIMIT: Duration = Duration::from_nanos(200);
+
+fn playing() -> Playing {
+    let tracks = |first: u32| {
+        (first..first + 30).map(|number| Track {
+            number,
+            ..Track::default()
+        })
+    };
+    let mut playing = Playing::new(Film {
+        length: Some(7200 * SECOND),
+        size: Some((3840, 2160)),
+        sounds: tracks(1).collect(),
+        subtitles: tracks(31).collect(),
+    });
+    playing.set_speed(Speed::Quick, 0);
+    playing.play(0);
+    playing
+}
+
+fn ask() {
+    let playing = playing();
+    time("where the film is", LIMIT, |now| playing.place(now));
+    time("when a picture is due", LIMIT, |place| playing.due(place));
+    time("whether it plays", LIMIT, |now| playing.is_playing(now));
+}
+
+fn press() {
+    let mut film = playing();
+    time("play and pause", LIMIT, |now| {
+        film.play(now);
+        film.pause(now);
+    });
+    let mut film = playing();
+    time("jump ten seconds back", LIMIT, |now| film.jump_by(-10, now));
+    time("another speed", LIMIT, |now| {
+        film.set_speed(Speed::Half, now)
+    });
+}
+
+fn choose() {
+    let mut film = playing();
+    time("louder, muted and not", LIMIT, |now| {
+        film.set_volume((now % 100) as u8);
+        film.set_muted(true);
+        film.set_muted(false);
+        film.volume()
+    });
+    time("the last of 30 sounds", LIMIT, |_| film.choose_sound(30));
+    time("the last of 30 subtitles", LIMIT, |_| {
+        film.choose_subtitles(Some(60))
+    });
+}
+
+fn main() {
+    ask();
+    press();
+    choose();
+}

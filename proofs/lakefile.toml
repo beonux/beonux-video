@@ -1,0 +1,6 @@
+name = "video_proofs"
+version = "0.0.1"
+defaultTargets = ["VideoProofs"]
+
+[[lean_lib]]
+name = "VideoProofs"
