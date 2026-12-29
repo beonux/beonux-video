@@ -170,6 +170,7 @@ impl Window {
         self.imp().parts.set(parts).expect("it is filled once");
         self.say(Some(texts::EMPTY));
         self.listen();
+        self.connect_map(Self::stay_awake);
         self.reveal(false);
     }
 

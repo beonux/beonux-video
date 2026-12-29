@@ -12,7 +12,7 @@ use gtk::gdk::{Key, ModifierType};
 use gtk::prelude::*;
 use gtk::ScrollType;
 
-use crate::stage::{empty, film, for_a_while, is_wanted, place, playing, until};
+use crate::stage::{empty, film, for_a_while, is_wanted, place, playing, setup, unseen, until};
 
 /// The films of the tests take two seconds.
 const LENGTH: u64 = 2 * SECOND;
@@ -217,4 +217,18 @@ pub fn full() {
         window.bar().full.tooltip_text().as_deref(),
         Some("Full screen")
     );
+}
+
+/// The desktop keeps its screen on for a window that it shows, and for no other.
+pub fn awake() {
+    let window = unseen(setup("en_GB.UTF-8"));
+    window.open(&film("h264.mp4"));
+    assert!(is_wanted(&window) && !window.is_keeping_awake());
+    window.present();
+    until("the computer stays awake", || window.is_keeping_awake());
+    window.act(Deed::Toggle);
+    assert!(!window.is_keeping_awake(), "a pause lets it sleep");
+    window.act(Deed::Toggle);
+    assert!(window.is_keeping_awake());
+    until("the end lets it sleep", || !window.is_keeping_awake());
 }

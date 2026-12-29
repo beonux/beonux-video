@@ -12,12 +12,19 @@ use crate::keys::Deed;
 use crate::player::Player;
 
 impl Window {
+    /// Whether the window keeps the computer awake.
+    pub fn is_keeping_awake(&self) -> bool {
+        self.imp().awake.get().is_some()
+    }
+
     /// The computer does not go to sleep while a film plays.
     pub(super) fn stay_awake(&self) {
         let is_wanted = self.ask(|player, _| player.is_wanted()).unwrap_or(false);
         let app = self.application().expect("a window of a program");
         let awake = &self.imp().awake;
-        match (awake.get(), is_wanted) {
+        // GTK asks the desktop itself for a window that is on the screen. Before that it would
+        // ask a portal, and there nobody hears which app it is.
+        match (awake.get(), is_wanted && self.is_mapped()) {
             (None, true) => {
                 // An idle computer dims its screen first and sleeps later, so this is enough.
                 let flags = gtk::ApplicationInhibitFlags::IDLE;

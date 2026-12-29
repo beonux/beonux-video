@@ -67,12 +67,17 @@ pub fn setup(locale: &str) -> Setup {
     }
 }
 
+/// A window that is not on the screen yet.
+pub fn unseen(setup: Setup) -> Stage {
+    Stage(APP.with(|app| Window::new(app, setup)))
+}
+
 pub fn made(setup: Setup, size: (i32, i32)) -> Stage {
-    let window = APP.with(|app| Window::new(app, setup));
+    let window = unseen(setup);
     window.set_default_size(size.0, size.1);
     window.present();
     until("the window is there", || window.width() > 0);
-    Stage(window)
+    window
 }
 
 /// A window in which this film shows its first picture.
