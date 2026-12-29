@@ -1,0 +1,3 @@
+-- SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+-- SPDX-License-Identifier: MIT OR Apache-2.0
+import VideoProofs.Place
