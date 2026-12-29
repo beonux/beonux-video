@@ -119,7 +119,7 @@ The computer does not dim its screen or go to sleep while a film plays. The medi
 
 ## Limits
 
-Each limit becomes a check. The first three come from the measurements below, with room above them. The others are aims. The last two are checked by `make app` with small films.
+Each limit becomes a check. The first three come from the measurements below, with room above them. The others are aims. The last two are checked by `make window` with small films.
 
 | What | Limit |
 | :--- | :--- |

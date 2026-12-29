@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
 # make test      everything that must pass before a push; CI runs the same
-# make app       the window: lint, every line reached by a test, and how long a person waits. It
+# make app       build the program and its decoder as a package needs them
+# make install   put them, the menu entry and the licences under DESTDIR
+# make window    the window: lint, every line reached by a test, and how long a person waits. It
 #                needs GTK 4.20, and xvfb for a screen that nobody sees
 # make coverage  every line, function and region is reached by a test; of the decoder every line
 # make bench     how long each public step takes, and how long a person waits for a film
@@ -11,9 +13,9 @@
 # make lean      what is proved about the rules, checked by Lean
 # make licences  every file names its licence (reuse)
 
-.PHONY: check test app fmt lint doc deny complexity dependencies names pages coverage bench fuzz damage lean licences clean
+.PHONY: check test app install verify-install window fmt lint doc deny complexity dependencies names pages coverage bench fuzz damage lean licences clean
 
-# The library and the decoder build without GTK. `make app` is for the window.
+# The library and the decoder build without GTK. `make window` is for the window.
 CORE := -p beonux-video -p beonux-video-decoder
 SCREEN := GDK_BACKEND=x11 GSK_RENDERER=cairo GSETTINGS_BACKEND=memory GTK_A11Y=none \
 	GSETTINGS_SCHEMA_DIR=$(CURDIR)/target/schemas xvfb-run -a
@@ -22,6 +24,20 @@ test: check
 	@cargo test --locked $(CORE)
 
 app:
+	@cargo build --release --locked -p beonux-video-app -p beonux-video-decoder
+
+# The window looks for its decoder in /usr/lib/beonux-video, so there is no other prefix.
+install: app
+	@install -Dm0755 target/release/beonux-video "$(DESTDIR)/usr/bin/beonux-video"
+	@install -Dm0755 target/release/beonux-video-decoder "$(DESTDIR)/usr/lib/beonux-video/beonux-video-decoder"
+	@install -Dm0644 app/data/org.beonux.Video.desktop "$(DESTDIR)/usr/share/applications/org.beonux.Video.desktop"
+	@install -Dm0644 -t "$(DESTDIR)/usr/share/licenses/beonux-video" LICENSES/MIT.txt LICENSES/Apache-2.0.txt
+
+verify-install:
+	@$(MAKE) --no-print-directory install DESTDIR="$(CURDIR)/target/stage"
+	@python3 -I scripts/check_install.py target/stage
+
+window:
 	@cargo clippy -p beonux-video-app --all-targets --locked -- -D warnings
 	@RUSTDOCFLAGS='-D warnings' cargo doc -p beonux-video-app --no-deps --locked
 	@mkdir -p target/schemas && glib-compile-schemas --strict --targetdir=target/schemas app/tests/schemas

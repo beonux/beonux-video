@@ -64,7 +64,7 @@ jobs:
 
   # The window, on a screen that nobody sees. Needs GTK 4.20, so a newer Ubuntu.
   app:
-    name: make app
+    name: make window
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
@@ -83,7 +83,8 @@ jobs:
             gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav
       # The tests make buffers like those of a graphics card, which this computer does not have.
       - run: sudo chmod a+rw /dev/udmabuf || echo "no such buffers here"
-      - run: make app
+      - run: make window
+      - run: make verify-install
       - name: Rust 1.92.0, the oldest that the window promises
         run: |
           rustup toolchain install 1.92.0 --profile minimal
