@@ -69,8 +69,14 @@ impl Way {
         let turns = Turns::new(turn, start);
         let pipeline = parts::connected(film, choice, out, &turns).map_err(failed)?;
         let bus = pipeline.bus().ok_or_else(|| failed("no bus"))?;
+        let known = Arc::clone(&turns);
         bus.set_sync_handler(move |_, message| {
-            news(message).into_iter().for_each(&tell);
+            let news = news(message);
+            if let Some(News::Failed(_)) = news {
+                // Here, before the part that failed lets its sink come to the end.
+                known.fail();
+            }
+            news.into_iter().for_each(&tell);
             gst::BusSyncReply::Drop
         });
         pipeline.set_state(gst::State::Paused).map_err(failed)?;
@@ -150,6 +156,11 @@ impl Way {
     /// Whether everything of this turn came out.
     pub fn is_over(&self, turn: u32) -> bool {
         self.turns.is_over(turn)
+    }
+
+    /// The film does not go on. False when the window knows already that the turn is over.
+    pub fn fail(&self) -> bool {
+        self.turns.fail()
     }
 
     /// How many sinks are there, and how many are missing.

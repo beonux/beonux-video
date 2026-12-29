@@ -83,20 +83,8 @@ fn numbers() -> Result<[usize; 2]> {
 pub fn close(files: &[&OwnedFd]) -> Result<()> {
     let keep: Vec<RawFd> = files.iter().map(|file| file.as_raw_fd()).collect();
     let mut read: Vec<PathBuf> = SYSTEM.iter().map(PathBuf::from).collect();
-    let mut devices = Vec::new();
-    for chip in std::fs::read_dir("/dev/dri")
-        .into_iter()
-        .flatten()
-        .flatten()
-    {
-        let name = chip.file_name();
-        if name.to_string_lossy().starts_with("renderD") {
-            devices.push(chip.path());
-            // The driver asks Linux which chip it is.
-            let about = Path::new("/sys/class/drm").join(name).join("device");
-            read.extend(std::fs::canonicalize(about));
-        }
-    }
+    let (devices, about) = chips(Path::new("/dev/dri"), Path::new("/sys/class/drm"));
+    read.extend(about);
     let read: Vec<&Path> = read.iter().map(PathBuf::as_path).collect();
     let devices: Vec<&Path> = devices.iter().map(PathBuf::as_path).collect();
     lock(&Rules {
@@ -104,6 +92,17 @@ pub fn close(files: &[&OwnedFd]) -> Result<()> {
         read: &read,
         devices: &devices,
     })
+}
+
+/// The devices of the graphics chips, and what Linux says about each: the driver asks which
+/// chip it is. The other devices in that folder can change what is on the screen.
+fn chips(devices: &Path, about: &Path) -> (Vec<PathBuf>, Vec<PathBuf>) {
+    let all = std::fs::read_dir(devices).into_iter().flatten().flatten();
+    let chips = all.filter(|one| one.file_name().to_string_lossy().starts_with("renderD"));
+    let (names, devices): (Vec<_>, Vec<_>) =
+        chips.map(|chip| (chip.file_name(), chip.path())).unzip();
+    let about = names.iter().map(|name| about.join(name).join("device"));
+    (devices, about.flat_map(std::fs::canonicalize).collect())
 }
 
 /// The way to the window, for a process that is locked in. When it is not, the window hears so,
@@ -148,6 +147,20 @@ mod tests {
         assert_eq!(next_note(&mut window), told_so);
         locked_in(out.reader, Ok(())).unwrap().end(0).unwrap();
         assert!(matches!(window.hear().unwrap(), Event::End));
+    }
+
+    #[test]
+    fn only_the_part_of_a_chip_that_draws_is_open() {
+        let folder = std::env::temp_dir().join(format!("beonux-chips-{}", std::process::id()));
+        let chip = folder.join("renderD128");
+        // A folder stands for the device and for what Linux says about it.
+        std::fs::create_dir_all(chip.join("device")).unwrap();
+        std::fs::create_dir_all(folder.join("card0/device")).unwrap();
+        let (devices, about) = chips(&folder, &folder);
+        let real = std::fs::canonicalize(&chip).unwrap().join("device");
+        assert_eq!((devices, about), (vec![chip], vec![real]));
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(chips(&folder, &folder), (vec![], vec![]));
     }
 
     #[test]

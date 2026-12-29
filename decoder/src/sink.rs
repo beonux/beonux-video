@@ -28,12 +28,16 @@ struct Ends {
     count: usize,
     /// For each sink that is there, the turn that is over for it.
     over: Vec<Option<u32>>,
+    /// The film failed before it was over.
+    failed: bool,
 }
 
 impl Ends {
     fn are_over(&self, turn: u32) -> bool {
-        // The pictures may come long after the sound, when nobody expected them any more.
-        self.over.len() >= self.count && self.over.iter().all(|&over| over == Some(turn))
+        // The pictures may come long after the sound, when nobody expected them any more. And
+        // a film without any sink has nothing that could be over.
+        let there = !self.over.is_empty() && self.over.len() >= self.count;
+        there && !self.failed && self.over.iter().all(|&over| over == Some(turn))
     }
 }
 
@@ -46,6 +50,7 @@ impl Turns {
             ends: Mutex::new(Ends {
                 count: usize::MAX,
                 over: Vec::new(),
+                failed: false,
             }),
             life: Life::default(),
         })
@@ -86,6 +91,14 @@ impl Turns {
         let mut ends = self.ends();
         ends.over[sink] = Some(turn);
         ends.are_over(turn)
+    }
+
+    /// The film does not go on. False when the window was told already that this turn is over:
+    /// it hears of the end or of the trouble, and never of both.
+    pub fn fail(&self) -> bool {
+        let mut ends = self.ends();
+        ends.failed = !ends.are_over(self.wanted.load(Ordering::SeqCst));
+        ends.failed
     }
 
     /// Whether every sink has come to the end of this turn.
@@ -248,6 +261,27 @@ mod tests {
         let pictures = Sink::new(&turns);
         assert!(!turns.end(sound.number, 1));
         assert!(turns.end(pictures.number, 1));
+    }
+
+    #[test]
+    fn the_window_hears_of_the_end_or_of_the_trouble() {
+        gst::init().unwrap();
+        let film = |turn| {
+            let turns = Turns::new(turn, None);
+            turns.expect(1);
+            (Sink::new(&turns), turns)
+        };
+        let (sink, turns) = film(1);
+        assert!(turns.fail() && turns.fail());
+        let empty = Turns::new(1, None);
+        empty.expect(0);
+        assert!(!empty.is_over(1) && empty.fail(), "nothing came out");
+        assert!(!turns.end(sink.number, 1), "it failed before");
+        let (sink, turns) = film(1);
+        assert!(turns.end(sink.number, 1));
+        assert!(!turns.fail(), "it was over before");
+        turns.begin(2);
+        assert!(turns.fail(), "the next turn is not over");
     }
 
     #[test]
