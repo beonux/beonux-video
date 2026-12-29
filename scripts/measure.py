@@ -26,10 +26,10 @@ class Sink:
         sink = Gst.ElementFactory.make("fakesink")
         sink.set_property("sync", wait)
         sink.set_property("signal-handoffs", True)
-        sink.connect("handoff", self.got)
+        sink.connect("handoff", self.count_piece)
         player.set_property(place, sink)
 
-    def got(self, *_):
+    def count_piece(self, *_):
         self.first = self.first or time.time()
         self.count += 1
 
