@@ -18,8 +18,13 @@ const PATIENCE: Duration = Duration::from_secs(10);
 /// So long may its sound take after its pictures, or the other way round.
 const REST: Duration = Duration::from_secs(2);
 
-/// When nothing moved for so long, nothing will.
-const STILL: Duration = Duration::from_secs(4);
+/// The decoder looks so often whether the film still moves.
+const LOOK: Duration = Duration::from_secs(1);
+/// When nothing moved in so many looks after each other, nothing will.
+const LOOKS: u32 = 4;
+/// A look that comes so late says nothing about the film: the whole computer stood still,
+/// for example without memory.
+const HELD_UP: Duration = Duration::from_millis(500);
 
 /// What the decoder waits for.
 #[derive(Debug)]
@@ -52,6 +57,8 @@ pub struct Decoder {
     until: Option<Instant>,
     /// What had moved when it looked last.
     moved: u64,
+    /// In so many looks after each other nothing had moved.
+    still: u32,
     /// The way has come to a bad end, and the window knows.
     failed: bool,
     streams: Option<StreamCollection>,
@@ -80,6 +87,7 @@ impl Decoder {
             played: false,
             until: None,
             moved: 0,
+            still: 0,
             failed: false,
             streams: None,
             choice: Choice::default(),
@@ -206,12 +214,15 @@ impl Decoder {
     /// See whether the film still moves.
     fn look(&mut self) {
         let Some(way) = &self.way else { return };
-        if way.is_stuck(self.turn, &mut self.moved) {
+        let late = self.until.is_some_and(|until| until.elapsed() > HELD_UP);
+        let stuck = way.is_stuck(self.turn, &mut self.moved);
+        self.still = if stuck && !late { self.still + 1 } else { 0 };
+        if self.still == LOOKS {
             eprintln!("Nothing moves any more.");
             return self.fail(Trouble::Broken);
         }
         // When all of it came out, there is nothing to watch until the next jump.
-        self.until = (!way.is_over(self.turn)).then(|| Instant::now() + STILL);
+        self.until = (!way.is_over(self.turn)).then(|| Instant::now() + LOOK);
     }
 
     fn start(&mut self) {
@@ -219,21 +230,26 @@ impl Decoder {
         self.go();
     }
 
+    /// Whether the film must be opened again before it goes on from `place`.
+    fn is_new_way_needed(&self, way: &Way, place: u64) -> bool {
+        // GStreamer cannot go back to the beginning of an MPEG file.
+        let is_back = place == 0 && way.start() > 0 && self.played;
+        is_back || way.choice != self.choice
+    }
+
     /// Do the jump that waits, if there is one, and let the film play.
     fn go(&mut self) {
         let Some(way) = self.way.as_ref().filter(|_| self.ready) else {
             return;
         };
-        self.until = Some(Instant::now() + STILL);
+        (self.until, self.still) = (Some(Instant::now() + LOOK), 0);
         self.start = Some(way.start());
         self.told = self.told || self.describe(way).is_some();
         let Some(place) = self.jump else {
             self.played = true;
             return way.play();
         };
-        // GStreamer cannot go back to the beginning of an MPEG file, so it is opened again.
-        let again = place == 0 && way.start() > 0 && self.played;
-        if again || way.choice != self.choice {
+        if self.is_new_way_needed(way, place) {
             return self.open();
         }
         if self.played || place > 0 || self.speed != Speed::Normal {
@@ -399,6 +415,24 @@ mod tests {
             decoder.look();
         }
         assert_eq!(decoder.until, None);
+        assert_eq!(hears.join().unwrap(), Trouble::Broken);
+    }
+
+    #[test]
+    fn a_computer_that_stood_still_does_not_break_a_film() {
+        let (mut window, mut decoder, _calls) = opened("silent-wide.mp4");
+        let hears = std::thread::spawn(move || trouble_of(&mut window));
+        decoder.way.as_ref().unwrap().halt();
+        for _ in 0..=2 * LOOKS {
+            decoder.until = Some(Instant::now() - 2 * HELD_UP);
+            decoder.look();
+            assert!(!decoder.failed, "the look came late");
+        }
+        let looks = (1..).find(|_| {
+            decoder.look();
+            decoder.failed
+        });
+        assert_eq!(looks, Some(LOOKS), "now each look is in time");
         assert_eq!(hears.join().unwrap(), Trouble::Broken);
     }
 
