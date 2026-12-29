@@ -285,8 +285,10 @@ impl Decoder {
             _ if guess && self.is_empty() => Trouble::Empty,
             why => why,
         };
-        // When the window is gone, the orders say so.
-        let _ = self.out.reader.note(self.turn, TROUBLE, why.number());
+        if self.way.as_ref().is_none_or(Way::fail) {
+            // When the window is gone, the orders say so.
+            let _ = self.out.reader.note(self.turn, TROUBLE, why.number());
+        }
     }
 }
 
