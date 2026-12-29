@@ -39,6 +39,12 @@ Figure 1. How a film reaches the screen - the window opens the file and hands
 it over already open, the decoder reads it and sends back finished pictures and
 sound, and only the window draws and plays them.
 
+**Legend:** blue runs as the person, green is locked in, amber belongs to the
+system, grey is what is on the disk. A solid line shows who hands what to whom.
+
+**Terms & units:** GStreamer: the parts of Linux that turn a file into pictures and
+sound. GTK 4: the parts that draw a window.
+
 ### The data
 
 A film is its open file, its name, its length, its size in pixels, and three lists: pictures, sound and subtitles, each entry with a number, a language and a name. Playing has one state: the place in the film, whether it plays, the speed, the volume, and which sound and subtitles are chosen. The app remembers one thing between two starts: where a person stopped, for the last 100 films. An entry holds the size of the file, a checksum of its first and last 64 KiB, the place and the day, and no name or folder. A film that was watched to the end is taken off the list, a switch turns the list off, and a button empties it.
