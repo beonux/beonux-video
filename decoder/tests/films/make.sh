@@ -23,4 +23,5 @@ make "${grey[@]}" "${tone[@]}" -c:v mpeg2video -q:v 2 -c:a mp2 -b:a 64k mpeg2.mp
 make -display_rotation -90 -i h264.mp4 -c copy turned.mp4
 make "${grey[@]}" -vf setsar=4/3 "${x264[@]}" silent-wide.mp4
 make "${tone[@]}" -c:a libopus -b:a 32k sound.ogg
+make "${grey[@]}" "${tone[@]}" "${x264[@]}" -af atrim=end=1 -ar 8000 -c:a pcm_s16le short-sound.mkv
 printf '1\n00:00:00,000 --> 00:00:01,000\nHello\n' >words.srt

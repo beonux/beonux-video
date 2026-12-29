@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Files that do not play, and windows that go.
 
+use std::cell::Cell;
 use std::fs::File;
 use std::os::fd::OwnedFd;
 use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 use beonux_video::ask::Trouble;
 
@@ -77,6 +79,18 @@ pub fn gap() {
     assert_eq!((turn.pictures.len(), turn.sounds.len()), (50, 58));
 }
 
+/// One changed byte makes every picture of this film unreadable. The sound waits for the first
+/// picture only a little, and comes until it is clear that there is none.
+pub fn no_picture() {
+    let mut bytes = std::fs::read(path("two-sounds.mkv")).unwrap();
+    assert_eq!(std::mem::replace(&mut bytes[458], 0xf4), 0x09);
+    let (start, sounds) = (Instant::now(), Cell::new(0));
+    let count = || sounds.set(sounds.get() + 1);
+    let why = open_bytes(&bytes).play_with(count).unwrap_err();
+    assert_eq!((why, sounds.get() > 50), (Trouble::Broken, true));
+    assert!(start.elapsed() < Duration::from_secs(8));
+}
+
 /// The error of the turn before may be on its way when the window jumps.
 pub fn jump_after() {
     let whole = std::fs::read(path("sound.ogg")).unwrap();
@@ -84,7 +98,7 @@ pub fn jump_after() {
     let mut film = open_bytes(&whole[..1_000]);
     for _ in 0..20 {
         film.jump(0);
-        std::thread::sleep(std::time::Duration::from_millis(3));
+        std::thread::sleep(Duration::from_millis(3));
     }
     assert!(film.play().is_err());
     film.jump(0);

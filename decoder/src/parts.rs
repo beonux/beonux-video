@@ -113,20 +113,20 @@ fn leave_unreadable(part: &gst::Element) {
 /// finds more streams in them.
 pub fn is_unreadable(caps: &gst::Caps) -> bool {
     let kind = gst::ElementFactoryType::DECODER | gst::ElementFactoryType::DEMUXER;
+    // What is raw needs no decoder.
     let plays = caps.structure(0).is_some_and(|first| {
+        let name = first.name();
         ["audio/", "video/"]
             .iter()
-            .any(|kind| first.name().starts_with(kind))
+            .any(|kind| name.starts_with(kind))
+            && !name.ends_with("/x-raw")
     });
-    // The parts that take everything are those that look for a decoder themselves.
     let takes = |part: &gst::ElementFactory| {
-        part.static_pad_templates().iter().any(|pad| {
-            let wanted = pad.caps();
-            pad.direction() == gst::PadDirection::Sink
-                && !wanted.is_any()
-                && wanted.can_intersect(caps)
-        })
+        part.static_pad_templates()
+            .iter()
+            .any(|pad| pad.direction() == gst::PadDirection::Sink && pad.caps().can_intersect(caps))
     };
+    // Those of a lower rank are never chosen. Some of them say that they take everything.
     plays
         && !gst::ElementFactory::factories_with_type(kind, gst::Rank::MARGINAL)
             .iter()
@@ -250,6 +250,14 @@ fn add_sound(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn raw_sound_needs_no_decoder() {
+        gst::init().unwrap();
+        let of = |name: &str| is_unreadable(&gst::Caps::builder(name).build());
+        assert!(!of("audio/x-raw") && !of("video/x-raw"));
+        assert!(of("audio/x-nobody-knows") && !of("text/x-raw"));
+    }
 
     #[test]
     fn parts_that_do_not_fit_are_not_added() {

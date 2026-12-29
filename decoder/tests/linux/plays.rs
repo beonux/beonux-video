@@ -79,6 +79,14 @@ pub fn every_kind() {
     assert!(song.pictures.is_empty() && song.film.unwrap().size.is_none());
 }
 
+/// This sound is not compressed, as in the films of many cameras, and half as long as the film.
+pub fn short_sound() {
+    let turn = open("short-sound.mkv").play().unwrap();
+    assert_eq!(turn.pictures.len(), 50);
+    let frames: u32 = turn.sounds.iter().map(|(_, sound)| sound.frames).sum();
+    assert_eq!(frames, 8_000);
+}
+
 /// Whether the pictures stay there depends on the computer. All of them come in any case.
 pub fn on_the_chip() {
     for name in FILMS {
