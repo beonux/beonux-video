@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Video Player
+Name[fr]=Lecteur vidéo
+Comment=Watch a film from this computer
+Comment[fr]=Regarder un film de cet ordinateur
+Exec=beonux-video %F
+Icon=beonux-video-player
+Categories=AudioVideo;Video;Player;
+Keywords=Film;Movie;Play;
+Keywords[fr]=Film;Vidéo;Lire;
+MimeType=video/mp4;video/x-m4v;video/quicktime;video/x-matroska;video/webm;video/ogg;video/mpeg;video/mp2t;video/x-msvideo;
+StartupNotify=true
