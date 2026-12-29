@@ -27,6 +27,32 @@ pub struct Sounds {
     pub size: usize,
 }
 
+/// How many frames of a piece are heard. The times of Ogg and AAC are rounded, so one frame may
+/// be too many at the start or at the end, and a song would not go over into the next one.
+///
+/// `begin` is the time of the piece and `length` how long it says it is. `stop` is the end of
+/// the sound.
+fn heard(count: usize, rate: u32, begin: u64, length: Option<u64>, stop: Option<u64>) -> usize {
+    let frames = |time: u64| {
+        let frames = (u128::from(time) * u128::from(rate) + 500_000_000) / 1_000_000_000;
+        usize::try_from(frames).unwrap_or(usize::MAX)
+    };
+    if length.is_some_and(|length| frames(length) == 0) {
+        return 0;
+    }
+    stop.map_or(count, |stop| frames(stop.saturating_sub(begin)).min(count))
+}
+
+/// The same for what GStreamer gives. At another speed it has put the sound together anew.
+fn heard_of(sample: &gst::Sample, count: usize, rate: u32) -> Option<usize> {
+    let segment = sample.segment()?.downcast_ref::<gst::ClockTime>()?;
+    let buffer = sample.buffer()?;
+    let stop = segment.stop().filter(|_| segment.applied_rate() == 1.0);
+    let [length, stop] = [buffer.duration(), stop].map(|time| time.map(gst::ClockTime::nseconds));
+    let begin = buffer.pts().map(gst::ClockTime::nseconds);
+    Some(begin.map_or(count, |begin| heard(count, rate, begin, length, stop)))
+}
+
 impl Sounds {
     /// Hand over a piece of sound. Nothing when it has not the form of [`caps`], or when the
     /// window is gone.
@@ -37,10 +63,11 @@ impl Sounds {
         let form = form(sample.caps()?)?;
         let frame = usize::from(form.channels) * VALUE;
         let bytes = sample.buffer()?.map_readable().ok()?;
+        let count = heard_of(sample, bytes.len() / frame, form.rate)?;
         let most = self.size.checked_div(frame).filter(|&frames| frames > 0)?;
         // At double speed one second of sound holds two seconds of the film.
         let second = 1e9 * sample.segment()?.applied_rate();
-        let mut parts = bytes.chunks(most * frame).enumerate();
+        let mut parts = bytes[..count * frame].chunks(most * frame).enumerate();
         parts.try_for_each(|(number, bytes)| {
             let before = (number * most) as f64 * second / f64::from(form.rate);
             let frames = (bytes.len() / frame) as u32;
@@ -81,8 +108,14 @@ mod tests {
     fn sounds() -> (Window, Sounds) {
         let (window, out) = pair();
         let sink = Sink::new(&Turns::new(0, Some(0)));
-        let (reader, size) = (out.reader, 80);
-        (window, Sounds { reader, sink, size })
+        (
+            window,
+            Sounds {
+                reader: out.reader,
+                sink,
+                size: 80,
+            },
+        )
     }
 
     fn form(channels: i32) -> gst::Caps {
@@ -123,6 +156,32 @@ mod tests {
             .unwrap();
         let first = next_piece(&mut window).1;
         assert_eq!(next_piece(&mut window).1 - first, 2_500_000);
+    }
+
+    #[test]
+    fn a_frame_too_many_is_not_heard() {
+        let ms = 1_000_000;
+        // At 1,000 frames a second each frame lasts a millisecond.
+        let count = |begin, length: Option<u64>, stop: Option<u64>| {
+            heard(10, 1_000, begin * ms, length, stop.map(|stop| stop * ms))
+        };
+        assert_eq!(count(50, None, None), 10);
+        assert_eq!(count(50, Some(1), Some(900)), 0, "it has no length");
+        assert_eq!(
+            count(50, Some(9 * ms), Some(900)),
+            10,
+            "that is only rounded"
+        );
+        assert_eq!(count(50, Some(10 * ms), Some(59)), 9);
+        assert_eq!(count(50, None, Some(20)), 0, "it lies after the end");
+        assert_eq!(heard(1, u32::MAX, 0, Some(u64::MAX), Some(u64::MAX)), 1);
+    }
+
+    #[test]
+    fn sound_without_a_time_is_heard_whole() {
+        let (mut window, mut sounds) = sounds();
+        sounds.hand(&sample(&form(2), vec![0; 16], None)).unwrap();
+        assert_eq!(next_piece(&mut window).0.bytes(), 16);
     }
 
     #[test]

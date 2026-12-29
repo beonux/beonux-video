@@ -3,10 +3,10 @@
 
 use std::process::ExitCode;
 
-use beonux_video_decoder::serve;
+use beonux_video_decoder::serve::{self, Kind};
 
 fn main() -> ExitCode {
-    match serve::run() {
+    match serve::run(Kind::Film) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("beonux-video-decoder: {error}");

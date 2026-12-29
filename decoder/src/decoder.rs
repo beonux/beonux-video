@@ -76,7 +76,7 @@ pub struct Decoder {
 }
 
 impl Decoder {
-    pub fn new(film: File, out: Out, tell: Sender<Call>) -> Self {
+    pub fn new(film: File, choice: Choice, out: Out, tell: Sender<Call>) -> Self {
         Self {
             film,
             out,
@@ -90,7 +90,7 @@ impl Decoder {
             still: 0,
             failed: false,
             streams: None,
-            choice: Choice::default(),
+            choice,
             speed: Speed::default(),
             turn: 0,
             jump: None,
@@ -324,7 +324,9 @@ mod tests {
     fn decoder(name: &str) -> (Window, Decoder, Receiver<Call>) {
         let (window, out) = support::pair();
         let (tell, calls) = channel();
-        (window, Decoder::new(support::film(name), out, tell), calls)
+        let film = support::film(name);
+        let decoder = Decoder::new(film, Choice::default(), out, tell);
+        (window, decoder, calls)
     }
 
     /// The same, and the film is ready.
