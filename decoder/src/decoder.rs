@@ -174,8 +174,11 @@ impl Decoder {
     fn hear(&mut self, news: News) {
         match news {
             News::Streams(streams) => {
-                self.way.iter().for_each(|way| way.expect(&streams));
+                let is_readable = self.way.as_ref().is_none_or(|way| way.expect(&streams));
                 self.streams = Some(streams);
+                if !is_readable {
+                    self.fail(Trouble::Unknown);
+                }
             }
             News::Begun => self.hurry(),
             News::Failed(why) => self.fail(why),
