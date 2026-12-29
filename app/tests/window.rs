@@ -23,12 +23,13 @@ mod refuses;
 mod stage;
 
 /// What is tried, and how.
-const TRIES: [(&str, fn()); 28] = [
+const TRIES: [(&str, fn()); 29] = [
     ("an empty window asks for a film", looks::empty),
     (
         "every control has room for a finger",
         looks::room_for_a_finger,
     ),
+    ("play stays round on the Beonux desktop", looks::round_play),
     ("a narrow window has room for every control", looks::narrow),
     ("a French person reads French", looks::french),
     ("the controls go away and come back", looks::calm),

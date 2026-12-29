@@ -68,6 +68,20 @@ pub fn room_for_a_finger() {
     shoot(&window, "plays");
 }
 
+/// Beonux gives every button of every app a height for fingers, and that rule outranks ours.
+pub fn round_play() {
+    let desktop = gtk::CssProvider::new();
+    desktop.load_from_string("window button { min-height: 34px; }");
+    let display = gtk::gdk::Display::default().unwrap();
+    let level = gtk::STYLE_PROVIDER_PRIORITY_USER;
+    gtk::style_context_add_provider_for_display(&display, &desktop, level);
+    let window = playing("h264.mp4");
+    let play = window.bar().play.clone();
+    let size = [Orientation::Horizontal, Orientation::Vertical].map(|way| play.measure(way, -1).0);
+    gtk::style_context_remove_provider_for_display(&display, &desktop);
+    assert_eq!(size, [55, 55]);
+}
+
 pub fn narrow() {
     let window = window("fr_FR.UTF-8", (520, 841));
     shoot(&window, "narrow-empty");
