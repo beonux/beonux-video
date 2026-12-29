@@ -7,7 +7,8 @@ use std::time::{Duration, Instant};
 
 use beonux_video::ask::{read_film, read_line, write_film, write_line, Line, Wish};
 use beonux_video::film::SECOND;
-use beonux_video::{Film, Playing, Speed, Track};
+use beonux_video::words::clock;
+use beonux_video::{Film, Follow, Playing, Queue, Speed, Track};
 
 /// So many times is each step done in one run, as a single one is too short to measure.
 const TIMES: u32 = 10_000;
@@ -110,9 +111,24 @@ fn hand_over() {
     });
 }
 
+fn show() {
+    let mut film = playing();
+    let mut follow = Follow::new(0, 0);
+    time("go where the sound is", LIMIT, |now| {
+        follow.hear(now, u64::MAX, &mut film, now);
+    });
+    let mut queue = Queue::default();
+    time("a picture waits and is shown", LIMIT, |now| {
+        queue.add(0, now, now);
+        queue.take_due(now)
+    });
+    time("write a time", Duration::from_micros(1), clock);
+}
+
 fn main() {
     ask();
     press();
     choose();
     hand_over();
+    show();
 }

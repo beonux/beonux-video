@@ -180,7 +180,7 @@ impl Opened {
         let (about, value) = wish.note();
         let remote = self.window.remote();
         match wish {
-            Wish::Jump(_) => remote.new_turn(about, value).unwrap(),
+            Wish::Jump(_) => drop(remote.new_turn(about, value).unwrap()),
             _ => remote.note(about, value).unwrap(),
         }
     }

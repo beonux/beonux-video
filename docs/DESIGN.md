@@ -4,7 +4,7 @@
 
 Video Player plays one film in one window. It opens a file from Files, from another app or from its own button, and it starts to play at once.
 
-This page says what will be built. Steps 1 to 3 exist: the state of playing, the messages between the window and the decoder, and the decoder. The measurements at the end were made with GStreamer alone, before any code; those of the decoder are in [the benchmarks](BENCHMARKS.md).
+This page says what will be built. Steps 1 to 4 exist: the state of playing, the messages between the window and the decoder, the decoder, and the window without subtitles. The measurements at the end were made with GStreamer alone, before any code; those of the decoder are in [the benchmarks](BENCHMARKS.md).
 
 ## What must hold
 
@@ -84,7 +84,7 @@ A picture takes one of two ways:
 
 The second way stays open on every computer, so a picture that cannot take the first one is still shown. The film says which colours it means, and the window passes that on to GTK. Films with 10 bits for each colour, and those with high brightness (HDR), were not tried yet.
 
-The sound goes through the same hand-over, and the window plays it with `pulsesink`. Both carry the time at which they are due, so they stay together. The clock of the sound says where the film is, so pictures follow what a person hears. Two things must still be shown: that they stay together after a pause, a jump and a change of speed, and that the first hundredth of a second of sound is not lost at the start.
+The sound goes through the same hand-over, and the window plays it with `pulsesink`. Both carry the time at which they are due, so they stay together. The clock of the sound says where the film is, so pictures follow what a person hears. The sound server gives sound out with a delay, so a film waits up to 0.3 seconds for it. If the sound does not come, stands still or has no loudspeaker, the pictures go on by the clock of the computer. A sound that ends before the film does not hold it either. Tests play films with each of these. That the ear hears the first hundredth of a second is not shown yet.
 
 ### What the two say to each other
 
@@ -103,9 +103,13 @@ The window reads a message completely or not at all. A size of 0 or above 16,384
 
 ### The window
 
-The approved drawing holds: the film fills the window, the name stands on top, and one bar below has volume, back, play, forward, subtitles, speed, full screen, the times and the place. The bar goes away while the film plays and comes back with a movement, a touch or a key. Subtitles inside the film and `.srt` files beside it are drawn by the window in the font of the desktop, as plain text.
+The approved drawing holds: the film fills the window, the name stands on top, and one bar below has volume, back, play, forward, subtitles, speed, full screen, the times and the place. The bar goes away while the film plays and comes back with a movement, a touch or a key. The bar stays while the film stands still, while its list of speeds is open and while the pointer rests on it. Many quick jumps are one for the decoder: it gets the last one when it is done with the one before.
 
-The computer does not go to sleep while a film plays. The media keys and the control centre reach the app through MPRIS. Files, sleep and the rest of the desktop are asked through portals, so the app runs on other Linux desktops too.
+When the decoder ends by itself, or a film is damaged, the window says so in the place of the film. A person can go on behind a damaged part. When the window closes, it ends the decoder.
+
+Subtitles inside the film and `.srt` files beside it are drawn by the window in the font of the desktop, as plain text.
+
+The computer does not dim its screen or go to sleep while a film plays. The media keys and the control centre reach the app through MPRIS. Files, sleep and the rest of the desktop are asked through portals, so the app runs on other Linux desktops too.
 
 ## What it does not do
 
@@ -115,7 +119,7 @@ The computer does not go to sleep while a film plays. The media keys and the con
 
 ## Limits
 
-Each limit becomes a check. The first three come from the measurements below, with room above them. The others are aims, and are measured with the first window.
+Each limit becomes a check. The first three come from the measurements below, with room above them. The others are aims. The last two are checked by `make app` with small films.
 
 | What | Limit |
 | :--- | :--- |

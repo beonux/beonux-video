@@ -37,4 +37,20 @@ Measured on a Ryzen AI 9 HX 370 on 29 December 2026, while other work ran on the
 
 `cargo run --release -p beonux-video-decoder --example listen -- FILM SECONDS` does the same with any film. With films of 3840 by 2160 in H.264, HEVC and AV1 all pictures stayed on the graphics chip. The first picture came after 45 to 55 ms, and a jump took 3 to 170 ms. In an AV1 film with a single whole picture it took 966 ms.
 
+## The window
+
+`make app` opens the window on a screen that nobody sees, with the small films of the tests, and prints the middle of 15 runs.
+
+| Step | Time | Limit |
+| :--- | ---: | ---: |
+| Build and show an empty window | 12 ms | 300 ms |
+| Open H.264, until the first picture | 259 ms | 1,000 ms |
+| Open AV1, until the first picture | 200 ms | 1,000 ms |
+| Open a file with sound alone, until it plays | 72 ms | 1,000 ms |
+| Go to the start, until the picture | 16 ms | 300 ms |
+| Press a key 100 times | 0.5 ms | 100 ms |
+| Copy a picture of 3840 by 2160 for GTK | 2.7 ms | 40 ms |
+
+These were measured while other work kept the computer very busy.
+
 What a whole film costs is measured in [the design](DESIGN.md#measurements), with GStreamer alone.

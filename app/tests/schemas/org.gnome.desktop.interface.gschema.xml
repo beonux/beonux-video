@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The one setting of the desktop that our style reads, for the tests. -->
+<schemalist>
+  <enum id="org.beonux.test.scheme">
+    <value nick="default" value="0"/>
+    <value nick="prefer-dark" value="1"/>
+    <value nick="prefer-light" value="2"/>
+  </enum>
+  <schema id="org.gnome.desktop.interface" path="/org/gnome/desktop/interface/">
+    <key name="color-scheme" enum="org.beonux.test.scheme">
+      <default>"default"</default>
+    </key>
+  </schema>
+</schemalist>

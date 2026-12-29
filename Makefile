@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
 # make test      everything that must pass before a push; CI runs the same
+# make app       the window: lint, every line reached by a test, and how long a person waits. It
+#                needs GTK 4.20, and xvfb for a screen that nobody sees
 # make coverage  every line, function and region is reached by a test; of the decoder every line
 # make bench     how long each public step takes, and how long a person waits for a film
 # make fuzz      run each fuzz target for a while (nightly)
@@ -9,10 +11,23 @@
 # make lean      what is proved about the rules, checked by Lean
 # make licences  every file names its licence (reuse)
 
-.PHONY: check test fmt lint doc deny complexity dependencies names pages coverage bench fuzz damage lean licences clean
+.PHONY: check test app fmt lint doc deny complexity dependencies names pages coverage bench fuzz damage lean licences clean
+
+# The library and the decoder build without GTK. `make app` is for the window.
+CORE := -p beonux-video -p beonux-video-decoder
+SCREEN := GDK_BACKEND=x11 GSK_RENDERER=cairo GSETTINGS_BACKEND=memory GTK_A11Y=none \
+	GSETTINGS_SCHEMA_DIR=$(CURDIR)/target/schemas xvfb-run -a
 
 test: check
-	@cargo test --locked --workspace
+	@cargo test --locked $(CORE)
+
+app:
+	@cargo clippy -p beonux-video-app --all-targets --locked -- -D warnings
+	@RUSTDOCFLAGS='-D warnings' cargo doc -p beonux-video-app --no-deps --locked
+	@mkdir -p target/schemas && glib-compile-schemas --strict --targetdir=target/schemas app/tests/schemas
+	@$(SCREEN) bash scripts/coverage.sh app
+	@cargo build --release --locked -p beonux-video-decoder
+	@$(SCREEN) cargo bench --locked -p beonux-video-app
 
 check: fmt lint doc deny complexity dependencies names pages
 
@@ -21,11 +36,11 @@ fmt:
 	@cargo fmt --manifest-path fuzz/Cargo.toml -- --check
 
 lint:
-	@cargo clippy --workspace --all-targets --locked -- -D warnings
+	@cargo clippy $(CORE) --all-targets --locked -- -D warnings
 	@cargo clippy --manifest-path fuzz/Cargo.toml --locked -- -D warnings
 
 doc:
-	@RUSTDOCFLAGS='-D warnings' cargo doc --workspace --no-deps --locked
+	@RUSTDOCFLAGS='-D warnings' cargo doc $(CORE) --no-deps --locked
 
 deny:
 	@cargo deny --locked check
@@ -46,10 +61,10 @@ pages:
 
 coverage:
 	@cargo llvm-cov --locked --fail-under-lines 100 --fail-under-functions 100 --fail-under-regions 100
-	@bash scripts/coverage.sh
+	@bash scripts/coverage.sh decoder
 
 bench:
-	@cargo bench --locked --workspace
+	@cargo bench --locked $(CORE)
 
 fuzz:
 	@for target in film line wish; do \

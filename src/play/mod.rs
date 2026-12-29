@@ -155,6 +155,32 @@ impl Playing {
         self.jump_to(place, now)
     }
 
+    /// The sound is at `start` and what was `heard` since: the film goes there, and on from
+    /// there when it plays.
+    pub(crate) fn follow(&mut self, start: Time, heard: Time, now: Time) {
+        let place = step::reached(start, heard, self.speed.percent(), self.film.end());
+        self.jump_to(place, now);
+    }
+
+    /// How long a person waits from `start` to where the film is.
+    pub(crate) fn passed_since(&self, start: Time, now: Time) -> Time {
+        step::wait(start, self.place(now), self.speed.percent())
+    }
+
+    /// The film goes on at least to this place, also when its file said less.
+    pub fn lengthen(&mut self, place: Time) {
+        self.film.length = self.film.length.map(|length| length.max(place));
+    }
+
+    /// Nothing more comes, so the film is over here. A file may not say how long it is, or
+    /// say it wrongly.
+    pub fn finish(&mut self, now: Time) {
+        let place = self.place(now);
+        self.film.length = Some(place);
+        self.jump_to(place, now);
+        self.since = None;
+    }
+
     /// How fast it plays.
     #[must_use]
     pub fn speed(&self) -> Speed {

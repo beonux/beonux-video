@@ -2,13 +2,19 @@
 //! One film and how it plays, without a window.
 //!
 //! [`Film`] is what is known about a film. [`Playing`] knows its place, whether it plays, how
-//! fast and how loud, and which sound and subtitles a person has chosen. Neither reads a
-//! file and neither asks for the time: the window says what time it is. [`ask`] is what the
-//! window and the decoder say to each other.
+//! fast and how loud, and which sound and subtitles a person has chosen. [`Follow`] keeps it with
+//! the sound, and [`Queue`] holds the pictures until they are due. None of them reads a file or
+//! asks for the time: the window says what time it is. [`ask`] is what the window and the
+//! decoder say to each other.
 
 pub mod ask;
 pub mod film;
+pub mod follow;
 pub mod play;
+pub mod queue;
+pub mod words;
 
 pub use film::{Film, Track};
+pub use follow::Follow;
 pub use play::{Playing, Speed};
+pub use queue::Queue;

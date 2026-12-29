@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "complexity-baseline.txt"
 SOURCE_DIRS = [
     f"{part}{folder}"
-    for part in ("", "decoder/")
+    for part in ("", "decoder/", "app/")
     for folder in ("src", "benches", "examples", "fuzz/fuzz_targets", "tests")
 ]
 CEILINGS = {"cyclomatic": 10, "cognitive": 15, "halstead": 30, "sloc": 60}
