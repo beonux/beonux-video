@@ -93,6 +93,20 @@ mod tests {
 
     /// The source of every file with texts. A text in it is `say("...")` or a pair above.
     #[test]
+    fn the_menu_calls_the_app_as_its_window_does() {
+        let entry = include_str!("../data/org.beonux.Video.desktop");
+        let french = Language::new("fr", FRENCH).say("Video Player");
+        for line in [
+            "Name=Video Player".to_owned(),
+            format!("Name[fr]={french}"),
+            // Without %F a click on a film would open an empty window.
+            "Exec=beonux-video %F".to_owned(),
+        ] {
+            assert!(entry.lines().any(|found| found == line), "no line {line}");
+        }
+    }
+
+    #[test]
     fn no_text_of_the_window_lacks_its_french() {
         let french = Language::new("fr", FRENCH);
         let sources = [
