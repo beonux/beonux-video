@@ -1,0 +1,166 @@
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+
+# Design of beonux-video
+
+Beonux Video plays one film in one window. It opens a file from Files, from another app or from its own button, and it starts to play at once.
+
+This page says what will be built. Nothing here exists yet, except the measurements at the end.
+
+## What must hold
+
+1. The window never reads a film. A separate process does, and it can reach nothing but that film, the graphics chip and the sound.
+2. A damaged film can stop that process, never the window.
+3. The place in a film never lies outside the film.
+4. Everything works by mouse, by touch and by keyboard. Each control is at least 44 by 44 pixels.
+5. The app sends nothing to the internet.
+
+## How it is built
+
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 48, "rankSpacing": 76}}}%%
+flowchart TB
+    FILE["<b>The film</b><br/>opened once, only to read"]:::storage
+    WINDOW["<b>Window</b><br/>GTK 4, controls, subtitles"]:::ingress
+    DECODER["<b>Decoder</b><br/>GStreamer, locked in"]:::security
+    CHIP["<b>Graphics chip</b>"]:::control
+    SOUND["<b>Sound server</b>"]:::control
+    FILE --> WINDOW
+    WINDOW -->|"open file, commands"| DECODER
+    DECODER -->|"pictures, times, words"| WINDOW
+    DECODER --> CHIP
+    DECODER --> SOUND
+    classDef ingress fill:#E8F0FE,stroke:#1D4ED8,stroke-width:2px,color:#0F172A
+    classDef control fill:#FEF3E2,stroke:#9A4A00,stroke-width:2px,color:#0F172A
+    classDef security fill:#E7F6EC,stroke:#166534,stroke-width:2px,color:#0F172A
+    classDef storage fill:#EEF2F6,stroke:#334155,stroke-width:2px,color:#0F172A
+```
+
+Figure 1. How a film reaches the screen - the window opens the file and hands
+it over already open, the decoder reads it and sends back finished pictures,
+and only the window draws.
+
+### The data
+
+A film is its open file, its name, its length, its size in pixels, and three lists: pictures, sound and subtitles, each entry with a number, a language and a name. Playing has one state: the place in the film, whether it plays, the speed, the volume, and which sound and subtitles are chosen. The app remembers one thing between two starts: where a person stopped, for the last 100 films. An entry holds the size of the file, a checksum of its first and last 64 KiB, the place and the day, and no name or folder. A film that was watched to the end is taken off the list, a switch turns the list off, and a button empties it.
+
+### The decoder
+
+The window starts one decoder for each film. It gets the film as an open file, so it needs no right to open files of the person. Before it reads the first byte it gives up the rest:
+
+| It may | It may not |
+| :--- | :--- |
+| Read the open film | Open any file of the person, or write one |
+| Read the GStreamer plugins and the libraries of the system | Start a program |
+| Use the graphics chip, `/dev/dri/renderD*` | Use the network |
+| Play sound through the sound server | Use the camera, the microphone or the desktop |
+| Talk to its window through one socket | Talk to other programs |
+
+Landlock closes the files, and a seccomp filter closes the network and the start of programs. Both are parts of Linux. If the kernel offers no Landlock, the app says so and does not play.
+
+The sound server can also record. How to give the decoder sound without the microphone is open, and must be answered before this part is built.
+
+### The pictures
+
+The decoder sends each picture through GStreamer's `unixfdsink`, which hands over memory instead of copying it, and the window takes it with `unixfdsrc` and draws it with `gtk4paintablesink`. Handing them over was tried in two processes, with the numbers below. Drawing them was not tried yet. The faster way, where the picture never leaves the graphics chip, did not work in that trial and stays open.
+
+### The window
+
+The approved drawing holds: the film fills the window, the name stands on top, and one bar below has volume, back, play, forward, subtitles, speed, full screen, the times and the place. The bar goes away while the film plays and comes back with a movement, a touch or a key. Subtitles inside the film and `.srt` files beside it are drawn by the window in the font of the desktop, as plain text.
+
+The computer does not go to sleep while a film plays. The media keys and the control centre reach the app through MPRIS. Files, sleep and the rest of the desktop are asked through portals, so the app runs on other Linux desktops too.
+
+## What it does not do
+
+- Windows Media files (`.wmv`, `.wma`), discs with copy protection, and streams from the internet.
+- A list of all films, or pictures and texts about them.
+- Changing or converting films.
+
+## Limits
+
+Each limit becomes a check. The first three come from the measurements below, with room above them. The others are aims, and are measured with the first window.
+
+| What | Limit |
+| :--- | :--- |
+| Decoder, 4K at 60 pictures a second in the graphics chip | 30 % of one core, 160 MB |
+| Decoder, 4K at 60 pictures a second in the processor | 700 MB |
+| Pictures lost in ten seconds, on a computer that is fast enough | 0 |
+| Window alone | 150 MB |
+| From the press to the first picture | 1 second |
+| From a jump to the new picture | 300 ms |
+
+## Dependencies
+
+Approved by name on 29 December 2026: the crates `gtk4`, `gstreamer` and `gstreamer-play`, and in the image `gstreamer`, `gst-plugins-base`, `gst-plugins-good`, `gst-libav`, `gst-plugin-gtk4`, `gst-plugin-va` and `gst-plugin-dav1d`. `gst-plugins-bad-libs` comes with `gtk4`; it brings `unixfdsink`, and the readers of MPEG and TS files. Landlock and seccomp are called directly, in one small file with `unsafe`.
+
+Shared parts, such as the bar, the look and the words, come from [beonux-common](https://github.com/beonux/beonux-common).
+
+## Test files
+
+All films for the tests are made for this repository, with a moving pattern and a tone, so nobody else holds a right in them. They are under `CC0-1.0`, at most two seconds long, 320 by 180 pixels, and under 100 KB each. The commands that make them are kept beside them. The list has one file for each row that plays in the table below, one with two sounds and two subtitles, one with an `.srt` file, one without sound, and one that is taller than wide. Damaged films are made by the tests themselves, by cutting a good one at each kilobyte and by changing bytes.
+
+## Steps
+
+Each step ends with tests of every line, benchmarks and the proofs that belong to it. The next one starts when it is green.
+
+1. The state of playing, without a window: place, speed, volume, choice. Lean: the place stays inside the film, and a jump lands where it was asked or at an end.
+2. The words between window and decoder, with fuzzing. Anneal: the reader never goes past what it was given.
+3. The decoder, locked in, with a test for each row of "It may not".
+4. The window with its bar, in light and dark, in English and French.
+5. Subtitles, other sounds, and the list of places.
+6. MPRIS, sleep and portals.
+7. The image: open each test film from Files.
+8. Real computers: AMD, Intel, NVIDIA and an Intel Mac.
+
+## Measurements
+
+Made on 29 December 2026 on one computer: AMD Ryzen AI 9 HX 370 with Radeon 890M, Linux 7.4, GStreamer 1.28.10. Other computers will differ. Nothing was drawn on a screen, so the window will cost more than its row says.
+
+### What plays
+
+`scripts/measure.py --fast` played clips of six seconds. "First list" is `gst-plugins-base`, `-good`, `-libav` and `gst-plugin-gtk4`. "Now" adds `gst-plugin-va` and `gst-plugins-bad-libs`.
+
+| File | Pictures and sound | First list | Now |
+| :--- | :--- | :--- | :--- |
+| MP4 | H.264, AAC | Plays | Plays, graphics chip |
+| MP4 | HEVC, AAC | Plays | Plays, graphics chip |
+| MKV | HEVC 10 bit, AC-3 | Plays | Plays, graphics chip |
+| WebM | VP9, Opus | Plays | Plays, graphics chip |
+| WebM | AV1, Opus | Sound only | Plays, graphics chip |
+| AVI | MPEG-4, MP3 | Plays | Plays |
+| TS | H.264, AAC | No | Plays, graphics chip |
+| MPG | MPEG-2, MP2 | No | Plays |
+| WMV | WMV 8, WMA | No | No |
+
+`gst-plugin-dav1d`, for AV1 on computers whose graphics chip cannot read it, was not tried.
+
+### What it costs
+
+`scripts/measure.py` played eight seconds of 3840 by 2160 at 60 pictures a second, in the time of the film. No picture was lost.
+
+| Film | Decoder | One core | Memory |
+| :--- | :--- | ---: | ---: |
+| H.264 | Processor, `avdec_h264` | 105 % | 428 MB |
+| HEVC | Processor, `avdec_h265` | 108 % | 625 MB |
+| H.264 | Graphics chip, `vah264dec` | 6 % | 78 MB |
+| HEVC | Graphics chip, `vah265dec` | 5 % | 77 MB |
+| AV1 | Graphics chip, `vaav1dec` | 6 % | 127 MB |
+
+### Two processes
+
+`scripts/two-processes.sh` handed the pictures of the same films from one process to another for five seconds, at 60 a second. No picture was lost.
+
+| Film | Decoder | Taking the pictures |
+| :--- | :--- | :--- |
+| HEVC, graphics chip | 20 %, 88 MB | 1 %, 6 MB |
+| AV1, graphics chip | 19 %, 103 MB | 0 %, 6 MB |
+| H.264, processor | 119 %, 506 MB | 1 %, 6 MB |
+
+### How to repeat it
+
+```sh
+ffmpeg -f lavfi -i testsrc2=s=3840x2160:r=60:d=8 -c:v libx265 -preset ultrafast -pix_fmt yuv420p film.mkv
+scripts/measure.py film.mkv
+scripts/two-processes.sh film.mkv h265parse vah265dec
+```
+
+`GST_PLUGIN_SYSTEM_PATH_1_0` names a folder with links to the plugins that may be used, and `GST_REGISTRY_1_0` a file of its own for their list.
