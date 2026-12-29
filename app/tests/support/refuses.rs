@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! What a person reads when a film does not play.
+
+use std::path::Path;
+use std::process::Command;
+
+use beonux_video::film::SECOND;
+use beonux_video_app::keys::Deed;
+use gtk::prelude::*;
+
+use crate::stage::{empty, film, is_wanted, place, playing, shoot, until};
+
+pub fn no_film() {
+    let window = empty("en_GB.UTF-8", (1165, 720));
+    let nothing = "There is nothing to play in this file";
+    let damaged = "This film is damaged";
+    let unknown = "This kind of film cannot be played";
+    for (name, titles) in [("words.srt", [nothing; 2]), ("make.sh", [damaged, unknown])] {
+        window.open(&film(name));
+        until("a word", || window.message().title().is_some());
+        let title = window.message().title().unwrap();
+        assert!(titles.contains(&title.as_str()), "{name}: {title}");
+        assert!(!is_wanted(&window) && !window.screen().is_mapped());
+        assert!(!window.is_revealed(), "there is nothing to play");
+        shoot(&window, name);
+    }
+    window.open(&film("h264.mp4"));
+    until("a picture", || window.screen().is_filled());
+    assert_eq!(
+        window.message().title(),
+        None,
+        "a good film after a bad one"
+    );
+}
+
+pub fn not_there() {
+    let window = playing("h264.mp4");
+    for path in [
+        Path::new("/nowhere/film.mp4"),
+        Path::new("/tmp"),
+        Path::new(""),
+    ] {
+        window.open(path);
+        let title = window.message().title();
+        assert_eq!(title.as_deref(), Some("This film could not be opened"));
+        assert!(!window.is_revealed() && window.ask(|_, _| ()).is_none());
+    }
+}
+
+/// Whether a process with this number is there.
+fn lives(id: u32) -> bool {
+    Path::new(&format!("/proc/{id}")).exists()
+}
+
+pub fn ended() {
+    let window = playing("h264.mp4");
+    until("it plays", || place(&window) > SECOND / 5);
+    let id = window.ask(|player, _| player.decoder()).unwrap();
+    let ended = Command::new("kill").args(["-9", &id.to_string()]).status();
+    assert!(ended.unwrap().success());
+    until("a word", || window.message().title().is_some());
+    assert_eq!(
+        window.message().title().as_deref(),
+        Some("This film is damaged")
+    );
+    assert!(!is_wanted(&window) && !window.screen().is_mapped());
+    assert!(!window.is_revealed());
+    window.act(Deed::Toggle);
+    window.act(Deed::Begin);
+    assert_eq!(
+        window.message().title().as_deref(),
+        Some("This film is damaged")
+    );
+}
+
+pub fn closed() {
+    let window = playing("h264.mp4");
+    let id = window.ask(|player, _| player.decoder()).unwrap();
+    assert!(lives(id));
+    window.close();
+    until("the decoder is gone", || !lives(id));
+}

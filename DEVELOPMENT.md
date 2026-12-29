@@ -3,11 +3,20 @@
 | Command | What it does | Needs |
 | :--- | :--- | :--- |
 | `make test` | Format, lints, documentation, licences of crates, complexity, pages, tests | cargo-deny, rust-code-analysis-cli |
+| `make app` | The window: lints, every line reached by a test on a screen that nobody sees, and how long a person waits | GTK 4.20, xvfb, llvm-tools |
 | `make coverage` | Fails below 100 percent of lines, functions and regions; of the decoder, of lines | cargo-llvm-cov, llvm-tools |
 | `make bench` | Times each public step, and how long a person waits for a film, and fails above the limits | Rust |
 | `make fuzz` | Sends each reader of messages whatever comes | cargo-fuzz, nightly Rust |
 | `make damage` | Damages films by chance for a minute; none may hang the decoder | Rust, Python |
 | `make lean` | Checks the proofs about the place in a film, the choice of subtitles and the end of a turn | Lean, by elan |
 | `make licences` | Checks that every file names its licence | reuse |
+
+`make test` leaves the window out, so the library and the decoder build on a computer without GTK. A test of the window can also be run alone, and can save what it saw:
+
+```sh
+SHOTS=/tmp/pictures cargo test -p beonux-video-app --test window -- "narrow window"
+```
+
+`cargo run --release -p beonux-video-app --example cinema -- FILM` plays a whole film in the window. Each minute it says how far the film is behind the clock, how many pictures were shown, and the memory. With `60 40` after the name it goes to 40 places instead, and says how long each picture took.
 
 See `AGENTS.md` for repository rules and versioning (`0.0.1` increments).

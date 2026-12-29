@@ -1,0 +1,35 @@
+[package]
+name = "beonux-video-app"
+version = "0.0.1"
+edition = "2021"
+# As gtk4 and the crates of GStreamer ask for it.
+rust-version = "1.92"
+description = "The window of Video Player"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/beonux/beonux-video"
+publish = false
+
+[[bin]]
+name = "beonux-video"
+path = "src/main.rs"
+
+[dependencies]
+beonux-common = { git = "https://github.com/beonux/beonux-common", rev = "0709dad" }
+beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "0709dad" }
+beonux-texts = { git = "https://github.com/beonux/beonux-common", rev = "0709dad" }
+beonux-video = { path = ".." }
+gst = { package = "gstreamer", version = "0.25", features = ["v1_24"] }
+gst-app = { package = "gstreamer-app", version = "0.25", features = ["v1_24"] }
+gtk = { package = "gtk4", version = "=0.11.5", features = ["v4_20"] }
+
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "deny"
+
+[[test]]
+name = "window"
+harness = false
+
+[[bench]]
+name = "waiting"
+harness = false

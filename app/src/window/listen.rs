@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! Every way in which a person reaches the film: buttons, knobs, keys, a pointer, a finger and
+//! files that are dropped.
+
+use beonux_video::film::{Time, SECOND};
+use beonux_video::Speed;
+use gtk::prelude::*;
+use gtk::subclass::prelude::*;
+use gtk::{gdk, glib};
+
+use super::Window;
+use crate::keys::{deed, Deed, Focus};
+use crate::player::Player;
+
+impl Window {
+    pub(super) fn listen(&self) {
+        self.listen_to_buttons();
+        self.listen_to_knobs();
+        self.listen_to_keys();
+        self.listen_to_the_pointer();
+        self.listen_to_files();
+        self.connect_fullscreened_notify(|window| {
+            window.show_bar();
+            window.wake();
+        });
+    }
+
+    fn listen_to_buttons(&self) {
+        let bar = self.bar();
+        let buttons = [
+            (&bar.play, Deed::Toggle),
+            (&bar.back, Deed::Jump(-10)),
+            (&bar.forward, Deed::Jump(10)),
+            (&bar.mute, Deed::Mute),
+            (&bar.full, Deed::Full),
+            (&self.message().open, Deed::Open),
+        ];
+        for (button, deed) in buttons {
+            let window = self.downgrade();
+            button.connect_clicked(move |_| {
+                let window = window.upgrade();
+                window.inspect(|window| window.act(deed));
+            });
+        }
+        for (button, speed) in bar.speeds.iter().zip(Speed::ALL) {
+            let window = self.downgrade();
+            button.connect_clicked(move |_| {
+                let window = window.upgrade();
+                window.inspect(|window| window.take_speed(speed));
+            });
+        }
+    }
+
+    fn take_speed(&self, speed: Speed) {
+        self.bar().speed.popdown();
+        self.change(|player, now| player.set_speed(speed, now));
+    }
+
+    fn listen_to_knobs(&self) {
+        let bar = self.bar();
+        self.listen_to_knob(&bar.place, |player, seconds, now| {
+            player.jump_to((seconds.max(0.0) * SECOND as f64) as Time, now);
+        });
+        self.listen_to_knob(&bar.volume, |player, volume, _| {
+            player.set_volume(volume.clamp(0.0, 100.0) as u8);
+        });
+    }
+
+    fn listen_to_knob(&self, knob: &gtk::Scale, deed: fn(&mut Player, f64, Time)) {
+        let window = self.downgrade();
+        knob.connect_change_value(move |_, _, value| {
+            let window = window.upgrade();
+            window.inspect(|window| {
+                window.change(|player, now| deed(player, value, now));
+                window.wake();
+            });
+            glib::Propagation::Stop
+        });
+    }
+
+    fn listen_to_keys(&self) {
+        let keys = gtk::EventControllerKey::new();
+        // Before the controls, as GTK moves between them with the arrows.
+        keys.set_propagation_phase(gtk::PropagationPhase::Capture);
+        let window = self.downgrade();
+        keys.connect_key_pressed(move |_, key, _, held| {
+            let window = window.upgrade();
+            window.map_or(glib::Propagation::Proceed, |window| window.press(key, held))
+        });
+        self.add_controller(keys);
+    }
+
+    /// A key was pressed. The controls come back for it.
+    pub fn press(&self, key: gdk::Key, held: gdk::ModifierType) -> glib::Propagation {
+        self.wake();
+        let focus = GtkWindowExt::focus(self);
+        let focus = match focus {
+            _ if self.bar().speed.is_active() => return glib::Propagation::Proceed,
+            Some(widget) if widget.is::<gtk::Scale>() => Focus::Knob,
+            Some(widget) if widget.is::<gtk::Button>() => Focus::Button,
+            _ => Focus::Film,
+        };
+        let deed = deed(key, held, focus);
+        deed.inspect(|&deed| self.act(deed));
+        deed.map_or(glib::Propagation::Proceed, |_| glib::Propagation::Stop)
+    }
+
+    fn listen_to_the_pointer(&self) {
+        let motion = gtk::EventControllerMotion::new();
+        let window = self.downgrade();
+        motion.connect_motion(move |_, x, y| {
+            let window = window.upgrade();
+            window.inspect(|window| window.follow_pointer((x, y)));
+        });
+        self.add_controller(motion);
+        let press = gtk::GestureClick::new();
+        let window = self.downgrade();
+        press.connect_released(move |press, count, _, _| {
+            let device = press.current_event_device();
+            let is_touch =
+                device.is_some_and(|device| device.source() == gdk::InputSource::Touchscreen);
+            let window = window.upgrade();
+            window.inspect(|window| window.tap(count, is_touch));
+        });
+        self.screen().add_controller(press);
+    }
+
+    /// GTK tells of a pointer that rests as well, whenever something below it changes.
+    pub fn follow_pointer(&self, place: (f64, f64)) {
+        if self.imp().pointer.replace(place) != place {
+            self.wake();
+        }
+    }
+
+    fn listen_to_files(&self) {
+        let drop = gtk::DropTarget::new(gdk::FileList::static_type(), gdk::DragAction::COPY);
+        let window = self.downgrade();
+        drop.connect_drop(move |_, value, _, _| {
+            let files = value.get::<gdk::FileList>().map(|list| list.files());
+            let path = files.ok().and_then(|files| files.first()?.path());
+            let window = window.upgrade();
+            window
+                .zip(path)
+                .map(|(window, path)| window.open(&path))
+                .is_some()
+        });
+        self.add_controller(drop);
+    }
+}

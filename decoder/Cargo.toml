@@ -10,7 +10,7 @@ repository = "https://github.com/beonux/beonux-video"
 publish = false
 
 [dependencies]
-beonux-common = { git = "https://github.com/beonux/beonux-common", rev = "f31cc43" }
+beonux-common = { git = "https://github.com/beonux/beonux-common", rev = "0709dad" }
 beonux-video = { path = ".." }
 gst = { package = "gstreamer", version = "0.25", features = ["v1_24"] }
 gst-allocators = { package = "gstreamer-allocators", version = "0.25", features = ["v1_24"] }

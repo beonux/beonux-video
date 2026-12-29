@@ -1,0 +1,369 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! The window: the film, the name above it and the controls below.
+
+use std::cell::{Cell, OnceCell, RefCell};
+use std::fs::File;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::time::Duration;
+
+use beonux_texts::Language;
+use beonux_video::film::Time;
+use gtk::prelude::*;
+use gtk::subclass::prelude::*;
+use gtk::{gio, glib};
+
+use crate::bar::{Bar, State};
+use crate::message::Message;
+use crate::player::Player;
+use crate::reader::News;
+use crate::screen::Screen;
+use crate::texts::{self, Said};
+use crate::texture::texture;
+use crate::width::Width;
+
+/// Long enough to look for a control and to reach it.
+pub const CALM: Duration = Duration::from_secs(3);
+
+/// What the window needs from outside.
+#[derive(Clone, Debug)]
+pub struct Setup {
+    /// The program that reads films.
+    pub decoder: PathBuf,
+    /// The part of GStreamer that plays the sound.
+    pub sink: String,
+    /// The locale of the person, such as `fr_FR.UTF-8`.
+    pub locale: String,
+    /// The controls go away when nobody has moved for so long, see [`CALM`].
+    pub calm: Duration,
+    /// The desktop draws no buttons to close or minimise a window, so the window has its own.
+    pub has_buttons: bool,
+}
+
+/// The widgets of a window.
+#[derive(Debug)]
+struct Parts {
+    setup: Setup,
+    language: Rc<Language>,
+    screen: Screen,
+    /// Lets the film reach the screen without a copy, where the desktop can do that.
+    film: gtk::GraphicsOffload,
+    name: gtk::Label,
+    top: gtk::Revealer,
+    bottom: gtk::Revealer,
+    bar: Bar,
+    message: Message,
+}
+
+mod deeds;
+mod listen;
+
+mod imp {
+    use super::*;
+
+    /// See [`super::Window`].
+    #[derive(Debug, Default)]
+    pub struct Window {
+        pub(super) parts: OnceCell<Parts>,
+        pub(super) player: RefCell<Option<Player>>,
+        /// Which film this is. What the decoder of an older one still says is not heard.
+        pub(super) film: Cell<u32>,
+        /// It asks for pictures once for each picture of the screen.
+        pub(super) ticks: RefCell<Option<gtk::TickCallbackId>>,
+        /// Counts what a person did, so that only the last wait hides the controls.
+        pub(super) moves: Cell<u32>,
+        pub(super) pointer: Cell<(f64, f64)>,
+        /// The computer stays awake while this is held.
+        pub(super) awake: Cell<Option<u32>>,
+    }
+
+    #[glib::object_subclass]
+    impl ObjectSubclass for Window {
+        const NAME: &'static str = "BeonuxVideoWindow";
+        type Type = super::Window;
+        type ParentType = gtk::ApplicationWindow;
+    }
+
+    impl ObjectImpl for Window {}
+    impl WidgetImpl for Window {}
+    impl WindowImpl for Window {
+        fn close_request(&self) -> glib::Propagation {
+            // The decoder ends here. `destroy` comes later, or never when the program ends.
+            self.obj().put_away();
+            self.parent_close_request()
+        }
+    }
+    impl ApplicationWindowImpl for Window {}
+}
+
+glib::wrapper! {
+    /// A window with one film.
+    pub struct Window(ObjectSubclass<imp::Window>)
+        @extends gtk::ApplicationWindow, gtk::Window, gtk::Widget,
+        @implements gio::ActionGroup, gio::ActionMap, gtk::Accessible, gtk::Buildable,
+            gtk::ConstraintTarget, gtk::Native, gtk::Root, gtk::ShortcutManager;
+}
+
+/// The time by which the pictures of the screen are counted.
+fn now() -> Time {
+    u64::try_from(glib::monotonic_time()).unwrap_or(0) * 1_000
+}
+
+/// Something above or below the film that comes and goes.
+fn revealer(child: &impl IsA<gtk::Widget>, place: gtk::Align) -> gtk::Revealer {
+    let revealer = gtk::Revealer::builder()
+        .transition_type(gtk::RevealerTransitionType::Crossfade)
+        .child(child)
+        .halign(gtk::Align::Center)
+        .valign(place)
+        .reveal_child(true)
+        .build();
+    let margin = if place == gtk::Align::Start { 13 } else { 21 };
+    revealer.set_margin_top(margin);
+    revealer.set_margin_bottom(margin);
+    revealer
+}
+
+impl Window {
+    /// An empty window.
+    pub fn new(app: &gtk::Application, setup: Setup) -> Self {
+        let window: Self = glib::Object::builder()
+            .property("application", app)
+            .property("default-width", 1165)
+            .property("default-height", 720)
+            .property("decorated", setup.has_buttons)
+            .build();
+        window.add_css_class("beonux");
+        let language = Rc::new(Language::new(&setup.locale, texts::FRENCH));
+        window.set_title(Some(&language.say("Video Player")));
+        window.fill(setup, language);
+        window
+    }
+
+    fn fill(&self, setup: Setup, language: Rc<Language>) {
+        let bar = Bar::new(Rc::clone(&language));
+        let name = gtk::Label::builder()
+            .css_classes(["floating", "name"])
+            .ellipsize(gtk::pango::EllipsizeMode::Middle)
+            .max_width_chars(55)
+            .build();
+        let screen = Screen::default();
+        let parts = Parts {
+            film: gtk::GraphicsOffload::new(Some(&screen)),
+            screen,
+            top: revealer(&name, gtk::Align::Start),
+            bottom: revealer(&Width::new(&bar.all, 610), gtk::Align::End),
+            message: Message::new(&language),
+            setup,
+            language,
+            name,
+            bar,
+        };
+        let handle = gtk::WindowHandle::new();
+        handle.set_child(Some(&parts.film));
+        let all = gtk::Overlay::new();
+        all.set_child(Some(&handle));
+        all.add_overlay(&parts.message.all);
+        all.add_overlay(&parts.top);
+        all.add_overlay(&parts.bottom);
+        self.set_child(Some(&all));
+        self.imp().parts.set(parts).expect("it is filled once");
+        self.say(Some(texts::EMPTY));
+        self.listen();
+        self.reveal(false);
+    }
+
+    fn parts(&self) -> &Parts {
+        self.imp().parts.get().expect("a window is filled at once")
+    }
+
+    /// Say something in the place of the film, or show the film.
+    fn say(&self, said: Option<Said>) {
+        let parts = self.parts();
+        parts.message.say(said, &parts.language);
+        // The film lies on black. Words lie on the colour of the theme, so they can be read.
+        let is_film = said.is_none();
+        parts.film.set_black_background(is_film);
+        parts.film.set_visible(is_film);
+        if is_film {
+            self.add_css_class("film");
+        } else {
+            self.remove_css_class("film");
+        }
+    }
+
+    /// The controls, for a program that tests them.
+    pub fn bar(&self) -> &Bar {
+        &self.parts().bar
+    }
+
+    /// The film on the screen.
+    pub fn screen(&self) -> &Screen {
+        &self.parts().screen
+    }
+
+    /// What is said in the place of a film.
+    pub fn message(&self) -> &Message {
+        &self.parts().message
+    }
+
+    /// Whether the controls are there.
+    pub fn is_revealed(&self) -> bool {
+        self.parts().bottom.reveals_child()
+    }
+
+    /// Do something with the film, if there is one, and show what came of it.
+    fn change(&self, deed: impl FnOnce(&mut Player, Time)) {
+        if let Some(player) = self.imp().player.borrow_mut().as_mut() {
+            deed(player, now());
+        }
+        self.show_state();
+    }
+
+    /// Something about the film, or nothing without one.
+    pub fn ask<T>(&self, question: impl FnOnce(&Player, Time) -> T) -> Option<T> {
+        let player = self.imp().player.borrow();
+        player.as_ref().map(|player| question(player, now()))
+    }
+
+    /// Open a film and play it.
+    pub fn open(&self, path: &Path) {
+        self.put_away();
+        let name = path.file_stem().unwrap_or_default().to_string_lossy();
+        let parts = self.parts();
+        parts.name.set_label(&name);
+        self.set_title(Some(&name));
+        match self.start(path) {
+            Some(player) => {
+                self.imp().player.replace(Some(player));
+                self.say(None);
+            }
+            None => self.say(Some(texts::NOT_OPENED)),
+        }
+        self.show_state();
+        self.wake();
+    }
+
+    fn start(&self, path: &Path) -> Option<Player> {
+        let film = File::open(path).ok().filter(|file| {
+            // Reading a folder or a pipe has no end.
+            file.metadata().is_ok_and(|about| about.is_file())
+        })?;
+        let number = self.imp().film.get();
+        let window = glib::SendWeakRef::from(self.downgrade());
+        let tell = move |news| {
+            let (window, mut news) = (window.clone(), Some(news));
+            // Always through the main loop, so it runs on the thread of the window.
+            glib::idle_add_full(glib::Priority::DEFAULT, move || {
+                let heard = window.upgrade().zip(news.take());
+                let heard = heard.into_iter();
+                heard.for_each(|(window, news)| window.hear(number, news));
+                glib::ControlFlow::Break
+            });
+        };
+        let setup = &self.parts().setup;
+        let player = Player::open(film, &setup.decoder, &setup.sink, tell);
+        player
+            .inspect_err(|error| eprintln!("beonux-video: {}", error.0))
+            .ok()
+    }
+
+    /// Stop the film. Its decoder ends.
+    fn put_away(&self) {
+        let imp = self.imp();
+        imp.film.set(imp.film.get().wrapping_add(1));
+        drop(imp.player.take());
+        self.parts().screen.show_picture(None);
+        self.show_state();
+    }
+
+    fn hear(&self, film: u32, news: News) {
+        if film != self.imp().film.get() {
+            return;
+        }
+        let about = if let News::Film(film) = &news {
+            film.size.map(|size| (size, film.turned))
+        } else {
+            None
+        };
+        about.inspect(|&(size, turned)| self.parts().screen.set_shape(size, turned));
+        self.change(|player, now| player.hear(news, now));
+    }
+
+    /// Bring everything in line with the film.
+    fn show_state(&self) {
+        if let Some(trouble) = self.ask(|player, _| player.trouble()) {
+            self.say(trouble.map(texts::trouble));
+            if trouble.is_some() {
+                self.reveal(true);
+            }
+        }
+        self.show_bar();
+        self.run();
+        self.stay_awake();
+    }
+
+    fn show_bar(&self) {
+        let state = self.ask(|player, now| {
+            let playing = player.playing();
+            State {
+                is_wanted: player.is_wanted(),
+                place: playing.place(now),
+                length: playing.film().length,
+                volume: playing.volume(),
+                speed: playing.speed(),
+                is_full: self.is_fullscreen(),
+            }
+        });
+        state.inspect(|&state| self.parts().bar.show(state));
+    }
+
+    /// Ask for pictures as long as some may be due.
+    fn run(&self) {
+        let is_busy = self.ask(|player, _| player.is_busy()).unwrap_or(false);
+        let mut ticks = self.imp().ticks.borrow_mut();
+        if is_busy && ticks.is_none() {
+            *ticks = Some(self.add_tick_callback(|window, _| window.tick()));
+        } else if !is_busy {
+            if let Some(id) = ticks.take() {
+                id.remove();
+            }
+            drop(ticks);
+            // The picture after a jump comes although nothing plays.
+            self.show_due();
+        }
+    }
+
+    fn tick(&self) -> glib::ControlFlow {
+        self.show_due();
+        let is_busy = self.ask(|player, _| player.is_busy()).unwrap_or(false);
+        if !is_busy {
+            // The film is over. This callback ends by itself.
+            self.imp().ticks.take();
+            self.show_state();
+            self.wake();
+            return glib::ControlFlow::Break;
+        }
+        if self.is_revealed() {
+            self.show_bar();
+        }
+        glib::ControlFlow::Continue
+    }
+
+    fn show_due(&self) {
+        let mut player = self.imp().player.borrow_mut();
+        let due = player.as_mut().and_then(|player| player.tick(now()));
+        let Some(picture) = due else { return };
+        let texture = texture(picture, &WidgetExt::display(self));
+        if texture.is_some() {
+            self.parts().screen.show_picture(texture);
+        } else {
+            player
+                .iter_mut()
+                .for_each(|player| player.hear(News::Copies, now()));
+        }
+    }
+}
+
+/// The rules of this window, after those that every window shares.
+pub const STYLE: &str = include_str!("../style.css");

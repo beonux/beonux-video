@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! A window to try things with.
+
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+use beonux_video::film::Time;
+use beonux_video_app::window::{Setup, Window};
+use gtk::prelude::*;
+use gtk::{gio, glib};
+
+/// No step takes so long.
+const LONGEST: Duration = Duration::from_secs(20);
+
+pub fn film(name: &str) -> PathBuf {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR"));
+    folder.join("../decoder/tests/films").join(name)
+}
+
+/// The controls go away sooner than for a person, as the films are short.
+pub const CALM: Duration = Duration::from_millis(500);
+
+/// The program that the build has put beside the player.
+fn decoder() -> PathBuf {
+    let here = Path::new(env!("CARGO_BIN_EXE_beonux-video"));
+    here.with_file_name("beonux-video-decoder")
+}
+
+/// An empty window of a person with this language. It is closed when it is dropped.
+pub struct Stage(pub Window);
+
+impl std::ops::Deref for Stage {
+    type Target = Window;
+
+    fn deref(&self) -> &Window {
+        &self.0
+    }
+}
+
+impl Drop for Stage {
+    fn drop(&mut self) {
+        self.0.close();
+        while glib::MainContext::default().iteration(false) {}
+    }
+}
+
+thread_local! {
+    /// One for all windows, as in the program.
+    static APP: gtk::Application = {
+        let app = gtk::Application::new(None::<&str>, gio::ApplicationFlags::NON_UNIQUE);
+        app.register(gio::Cancellable::NONE).unwrap();
+        app
+    };
+}
+
+pub fn empty(locale: &str, size: (i32, i32)) -> Stage {
+    made(setup(locale), size)
+}
+
+pub fn setup(locale: &str) -> Setup {
+    Setup {
+        decoder: decoder(),
+        sink: "fakesink sync=true".to_owned(),
+        locale: locale.to_owned(),
+        calm: CALM,
+        has_buttons: false,
+    }
+}
+
+pub fn made(setup: Setup, size: (i32, i32)) -> Stage {
+    let window = APP.with(|app| Window::new(app, setup));
+    window.set_default_size(size.0, size.1);
+    window.present();
+    until("the window is there", || window.width() > 0);
+    Stage(window)
+}
+
+/// A window in which this film shows its first picture.
+pub fn playing(name: &str) -> Stage {
+    let window = empty("en_GB.UTF-8", (1165, 720));
+    window.open(&film(name));
+    until("a picture", || window.screen().is_filled());
+    window
+}
+
+/// Let the window work until this holds.
+pub fn until(what: &str, holds: impl Fn() -> bool) {
+    let start = Instant::now();
+    while !holds() {
+        assert!(start.elapsed() < LONGEST, "never: {what}");
+        glib::MainContext::default().iteration(false);
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+pub fn for_a_while(time: Duration) {
+    let start = Instant::now();
+    until("a while passes", || start.elapsed() >= time);
+}
+
+pub fn place(window: &Window) -> Time {
+    window
+        .ask(|player, now| player.playing().place(now))
+        .unwrap()
+}
+
+pub fn is_wanted(window: &Window) -> bool {
+    window.ask(|player, _| player.is_wanted()).unwrap()
+}
+
+/// Save what the window looks like, when somebody wants to see it.
+pub fn shoot(window: &Window, name: &str) {
+    let Some(folder) = std::env::var_os("SHOTS") else {
+        return;
+    };
+    window.wake();
+    for_a_while(Duration::from_millis(300));
+    let (width, height) = (window.width(), window.height());
+    let snapshot = gtk::Snapshot::new();
+    let paintable = gtk::WidgetPaintable::new(Some(window));
+    paintable.snapshot(&snapshot, width.into(), height.into());
+    let node = snapshot.to_node().expect("something is drawn");
+    let renderer = window.renderer().expect("a window that is shown");
+    let file = Path::new(&folder).join(format!("{name}.png"));
+    renderer
+        .render_texture(node, None)
+        .save_to_png(file)
+        .unwrap();
+}

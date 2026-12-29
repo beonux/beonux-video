@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! What a person sees, and whether a finger finds it.
+
+use std::time::Duration;
+
+use beonux_video_app::keys::Deed;
+use beonux_video_app::window::Window;
+use gtk::graphene::Rect;
+use gtk::prelude::*;
+use gtk::{Orientation, Widget};
+
+use crate::stage::{empty as window, film, for_a_while, is_wanted, playing, shoot, until, CALM};
+
+pub fn empty() {
+    let window = window("en_GB.UTF-8", (1165, 720));
+    assert_eq!(window.message().title().as_deref(), Some("Choose a film"));
+    assert_eq!(window.title().as_deref(), Some("Video Player"));
+    assert!(!window.is_revealed() && !window.screen().is_mapped());
+    window.act(Deed::Toggle);
+    assert!(!window.is_revealed(), "there is nothing to play");
+    shoot(&window, "empty");
+}
+
+/// Everything in the bar that can be pressed or moved.
+fn controls(window: &Window) -> Vec<(&'static str, Widget)> {
+    let bar = window.bar();
+    vec![
+        ("mute", bar.mute.clone().upcast()),
+        ("volume", bar.volume.clone().upcast()),
+        ("back", bar.back.clone().upcast()),
+        ("play", bar.play.clone().upcast()),
+        ("forward", bar.forward.clone().upcast()),
+        ("speed", bar.speed.clone().upcast()),
+        ("full", bar.full.clone().upcast()),
+        ("place", bar.place.clone().upcast()),
+    ]
+}
+
+/// Where each control lies in the window.
+fn places(window: &Window) -> Vec<(&'static str, Rect)> {
+    let place = |(name, control): (&'static str, Widget)| {
+        (name, control.compute_bounds(window).expect("a place"))
+    };
+    controls(window).into_iter().map(place).collect()
+}
+
+pub fn room_for_a_finger() {
+    let window = playing("h264.mp4");
+    until("the controls", || window.is_revealed());
+    for (name, place) in places(&window) {
+        assert!(
+            place.width() >= 44.0 && place.height() >= 44.0,
+            "{name}: {place:?}"
+        );
+    }
+    window.bar().speed.popup();
+    for button in &window.bar().speeds {
+        let size =
+            [Orientation::Horizontal, Orientation::Vertical].map(|side| button.measure(side, -1).0);
+        assert!(size.iter().all(|&side| side >= 44), "{size:?}");
+    }
+    shoot(&window, "speeds");
+    window.bar().speed.popdown();
+    let bar = window.bar().all.compute_bounds(&window.0).expect("a place");
+    assert_eq!(bar.width(), 610.0, "as in the drawing, when there is room");
+    let open = &window.message().open;
+    assert!(open.measure(Orientation::Vertical, -1).0 >= 44);
+    shoot(&window, "plays");
+}
+
+pub fn narrow() {
+    let window = window("fr_FR.UTF-8", (520, 841));
+    shoot(&window, "narrow-empty");
+    window.open(&film("turned.mp4"));
+    until("a picture", || window.screen().is_filled());
+    for_a_while(Duration::from_millis(100));
+    let whole = Rect::new(0.0, 0.0, window.width() as f32, window.height() as f32);
+    let places = places(&window);
+    for (number, (name, place)) in places.iter().enumerate() {
+        assert!(whole.contains_rect(place), "{name} is outside: {place:?}");
+        for (other, beside) in &places[..number] {
+            assert!(
+                place.intersection(beside).is_none(),
+                "{name} lies on {other}"
+            );
+        }
+    }
+    shoot(&window, "narrow");
+}
+
+/// Every text and every name that a screen reader says.
+fn texts(widget: &Widget, found: &mut Vec<String>) {
+    found.extend(widget.tooltip_text().map(String::from));
+    if let Some(label) = widget.downcast_ref::<gtk::Label>() {
+        found.push(label.label().into());
+    }
+    let mut child = widget.first_child();
+    while let Some(one) = child {
+        texts(&one, found);
+        child = one.next_sibling();
+    }
+}
+
+pub fn french() {
+    let window = window("fr_FR.UTF-8", (1165, 720));
+    shoot(&window, "french-empty");
+    window.open(&film("h264.mp4"));
+    until("a picture", || window.screen().is_filled());
+    let mut found = Vec::new();
+    texts(window.upcast_ref(), &mut found);
+    for text in [
+        "Pause",
+        "Reculer de 10 secondes",
+        "Couper le son",
+        "Vitesse 1×",
+        "1,25×",
+    ] {
+        assert!(
+            found.iter().any(|one| one == text),
+            "no {text} in {found:?}"
+        );
+    }
+    let english = |line: &str| {
+        line.split_once(" = ")
+            .map(|(english, french)| (english.to_owned(), english == french))
+    };
+    let lines = beonux_video_app::texts::FRENCH.lines().filter_map(english);
+    for (text, _) in lines.filter(|(_, is_same)| !is_same) {
+        assert!(!found.contains(&text), "{text} is English");
+    }
+    shoot(&window, "french");
+}
+
+/// Wait until nobody sees the controls. The films are short, so one that is over plays again.
+pub fn go_away(window: &Window) {
+    until("they go away", || {
+        if !is_wanted(window) {
+            window.act(Deed::Toggle);
+        }
+        !window.is_revealed() && !window.bar().play.is_mapped()
+    });
+}
+
+pub fn calm() {
+    let window = playing("h264.mp4");
+    until("the controls are there", || {
+        window.wake();
+        window.is_revealed() && window.bar().play.is_mapped()
+    });
+    go_away(&window);
+    window.follow_pointer((300.0, 200.0));
+    assert!(window.is_revealed(), "a movement brings them back");
+    go_away(&window);
+    window.follow_pointer((300.0, 200.0));
+    assert!(!window.is_revealed(), "a pointer that rests does not");
+    window.act(Deed::Toggle);
+    window.wake();
+    for_a_while(CALM + Duration::from_millis(100));
+    assert!(
+        window.is_revealed(),
+        "they stay while the film stands still"
+    );
+}
+
+pub fn finger() {
+    let window = playing("h264.mp4");
+    window.wake();
+    window.tap(1, true);
+    assert!(!window.is_revealed());
+    window.tap(1, true);
+    assert!(window.is_revealed());
+    window.tap(1, false);
+    assert!(window.is_revealed(), "a mouse shows them only");
+}

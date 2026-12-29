@@ -1,6 +1,6 @@
 [workspace]
-members = ["decoder"]
-# The decoder needs GStreamer. The library runs anywhere.
+members = ["app", "decoder"]
+# The decoder needs GStreamer, and the window GTK as well. The library runs anywhere.
 default-members = ["."]
 
 [package]
@@ -17,7 +17,7 @@ publish = false
 name = "beonux_video"
 
 [dependencies]
-beonux-common = { git = "https://github.com/beonux/beonux-common", rev = "f31cc43" }
+beonux-common = { git = "https://github.com/beonux/beonux-common", rev = "0709dad" }
 
 [lints.rust]
 unsafe_code = "forbid"
