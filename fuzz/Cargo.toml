@@ -1,0 +1,38 @@
+[package]
+name = "beonux-video-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+
+[dependencies.beonux-video]
+path = ".."
+
+[[bin]]
+name = "film"
+path = "fuzz_targets/film.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "line"
+path = "fuzz_targets/line.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "wish"
+path = "fuzz_targets/wish.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

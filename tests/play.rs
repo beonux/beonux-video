@@ -16,6 +16,7 @@ fn film() -> Film {
     Film {
         length: Some(LENGTH),
         size: Some((1920, 1080)),
+        turned: 0,
         sounds: vec![track(1, "en"), track(2, "fr")],
         subtitles: vec![track(5, "de")],
     }

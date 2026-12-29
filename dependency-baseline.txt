@@ -1,2 +1,3 @@
 # Lock file, and how many packages from a registry it names.
-Cargo.lock 0
+Cargo.lock 66
+fuzz/Cargo.lock 10

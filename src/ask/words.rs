@@ -22,6 +22,7 @@ pub fn write_film(film: &Film) -> Vec<u8> {
     let (width, height) = film.size.unwrap_or((0, 0));
     writer.add_number(width.into());
     writer.add_number(height.into());
+    writer.add_number(film.turned.into());
     for tracks in [&film.sounds, &film.subtitles] {
         writer.add_number(tracks.len().min(TRACKS) as u64);
         for track in tracks.iter().take(TRACKS) {
@@ -42,10 +43,16 @@ pub fn read_film(bytes: &[u8]) -> Option<Film> {
             .number()
             .map(|length| (length > 0).then_some(length))?,
         size: read_size(reader.number()?, reader.number()?)?,
+        turned: reader.number().and_then(quarters)?,
         sounds: read_tracks(&mut reader)?,
         subtitles: read_tracks(&mut reader)?,
     };
     reader.is_over().then_some(film)
+}
+
+/// A picture is turned by less than four quarters.
+fn quarters(turned: u64) -> Option<u8> {
+    u8::try_from(turned).ok().filter(|&turned| turned < 4)
 }
 
 /// No size at all is right too: a file with sound alone has none.

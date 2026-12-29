@@ -19,6 +19,9 @@ pub const FILM: u8 = 1;
 pub const LINE: u8 = 2;
 /// A note of the decoder: why it shows nothing, or no more. See [`Trouble`].
 pub const TROUBLE: u8 = 1;
+/// Another note of the decoder: its pictures cannot stay on the graphics card. The window then
+/// asks for [`Wish::Copies`] and jumps to the place where the film is.
+pub const COPY: u8 = 2;
 
 /// Longer and higher pictures than this are not shown.
 pub const SIDE: u32 = 16_384;
@@ -39,6 +42,8 @@ pub enum Wish {
     Subtitles(Option<u32>),
     /// Play at this speed, with voices as high as before.
     Speed(Speed),
+    /// Copy every picture, as the graphics card cannot show those of the decoder.
+    Copies,
 }
 
 impl Wish {
@@ -53,22 +58,28 @@ impl Wish {
             Self::Sound(number) => (2, number.into()),
             Self::Subtitles(number) => (3, number.map_or(0, |number| u64::from(number) + 1)),
             Self::Speed(speed) => (4, speed.percent().into()),
+            Self::Copies => (5, 0),
         }
     }
 
     /// From a note. Nothing when no wish looks like this.
     #[must_use]
     pub fn from_note(about: u8, value: u64) -> Option<Self> {
-        let track = |number: u64| u32::try_from(number).ok();
         match about {
             Self::JUMP => Some(Self::Jump(value)),
-            2 => track(value).map(Self::Sound),
-            3 if value == 0 => Some(Self::Subtitles(None)),
-            3 => track(value - 1).map(|number| Self::Subtitles(Some(number))),
+            2 => u32::try_from(value).ok().map(Self::Sound),
+            3 => subtitles(value).map(Self::Subtitles),
             4 => Speed::from_percent(value).map(Self::Speed),
+            5 => (value == 0).then_some(Self::Copies),
             _ => None,
         }
     }
+}
+
+/// 0 stands for no subtitles, and each track for its number plus one.
+fn subtitles(value: u64) -> Option<Option<u32>> {
+    let number = value.checked_sub(1).map(u32::try_from);
+    number.transpose().ok()
 }
 
 /// Why a film does not play.
@@ -82,16 +93,19 @@ pub enum Trouble {
     Empty,
     /// It is protected against copying.
     Protected,
+    /// Its pictures are larger than the window has room for.
+    Large,
     /// This Linux cannot lock the decoder in, so it read nothing.
     Unlocked,
 }
 
 impl Trouble {
-    const ALL: [Self; 5] = [
+    const ALL: [Self; 6] = [
         Self::Broken,
         Self::Unknown,
         Self::Empty,
         Self::Protected,
+        Self::Large,
         Self::Unlocked,
     ];
 

@@ -7,3 +7,4 @@ All notable changes to this project will be documented in this file.
 - Add the design.
 - Add the state of playing: place, speed, volume, and the choice of sound and subtitles.
 - Add the messages between the window and the decoder: the film with its tracks, subtitles, wishes and troubles.
+- Add the decoder: a locked process that reads one film with GStreamer and hands over its pictures and its sound.

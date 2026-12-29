@@ -1,0 +1,254 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! Which turn the pictures and the sound belong to, and when all of them are over.
+
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+use beonux_common::handover::Reader;
+use gst::prelude::*;
+
+use crate::life::Life;
+
+/// What the sinks of a film share.
+#[derive(Debug)]
+pub struct Turns {
+    /// The turn of the last jump.
+    wanted: AtomicU32,
+    /// The time at which the film begins. For most films it is 0, for MPEG files it is not.
+    start: AtomicU64,
+    ends: Mutex<Ends>,
+    /// What the sinks do.
+    pub life: Life,
+}
+
+/// A film has more than one sink, and they do not come at the same time.
+#[derive(Debug)]
+struct Ends {
+    /// So many sinks are expected.
+    count: usize,
+    /// For each sink that is there, the turn that is over for it.
+    over: Vec<Option<u32>>,
+}
+
+impl Ends {
+    fn are_over(&self, turn: u32) -> bool {
+        let over = self.over.iter().filter(|&&over| over == Some(turn));
+        over.count() >= self.count
+    }
+}
+
+impl Turns {
+    /// `start`: the time at which the film begins, when it is known already.
+    pub fn new(turn: u32, start: Option<u64>) -> Arc<Self> {
+        Arc::new(Self {
+            wanted: AtomicU32::new(turn),
+            start: AtomicU64::new(start.unwrap_or(u64::MAX)),
+            ends: Mutex::new(Ends {
+                count: usize::MAX,
+                over: Vec::new(),
+            }),
+            life: Life::default(),
+        })
+    }
+
+    fn ends(&self) -> MutexGuard<'_, Ends> {
+        self.ends.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The film will have so many sinks.
+    pub fn expect(&self, count: usize) {
+        self.ends().count = count;
+    }
+
+    /// How many sinks are there, and how many are missing.
+    pub fn count(&self) -> (usize, usize) {
+        let ends = self.ends();
+        let there = ends.over.len();
+        (there, ends.count.saturating_sub(there))
+    }
+
+    /// The time at which the film begins. It is known when every sink has its first piece.
+    pub fn start(&self) -> u64 {
+        match self.start.load(Ordering::SeqCst) {
+            u64::MAX => 0,
+            start => start,
+        }
+    }
+
+    /// A jump begins. What comes out of the film from the next flush on belongs to `turn`.
+    pub fn begin(&self, turn: u32) {
+        self.wanted.store(turn, Ordering::SeqCst);
+    }
+
+    /// Whether every sink has come to the end of this turn, now that `sink` has.
+    fn end(&self, sink: usize, turn: u32) -> bool {
+        // Both under one lock, so that only one of two sinks is the last.
+        let mut ends = self.ends();
+        ends.over[sink] = Some(turn);
+        ends.are_over(turn)
+    }
+
+    /// Whether every sink has come to the end of this turn.
+    pub fn is_over(&self, turn: u32) -> bool {
+        self.ends().are_over(turn)
+    }
+}
+
+/// One way out of the film: that of the pictures or that of the sound.
+#[derive(Clone, Debug)]
+pub struct Sink {
+    turns: Arc<Turns>,
+    number: usize,
+    now: Arc<AtomicU32>,
+    /// The turn and the time of the last piece.
+    last: (u32, u64),
+}
+
+impl Sink {
+    pub fn new(turns: &Arc<Turns>) -> Self {
+        let mut ends = turns.ends();
+        ends.over.push(None);
+        Self {
+            turns: Arc::clone(turns),
+            number: ends.over.len() - 1,
+            now: Arc::new(AtomicU32::new(turns.wanted.load(Ordering::SeqCst))),
+            last: (0, 0),
+        }
+    }
+
+    /// Follow the jumps that come through this pad. A jump empties the film first, and only
+    /// what comes after that belongs to it.
+    pub fn follow(&self, pad: &gst::Pad) {
+        let (turns, now) = (Arc::clone(&self.turns), Arc::clone(&self.now));
+        pad.add_probe(gst::PadProbeType::EVENT_FLUSH, move |_, probe| {
+            if probe
+                .event()
+                .is_some_and(|event| event.type_() == gst::EventType::FlushStop)
+            {
+                now.store(turns.wanted.load(Ordering::SeqCst), Ordering::SeqCst);
+            }
+            gst::PadProbeReturn::Ok
+        });
+    }
+
+    /// What all sinks of the film do.
+    pub fn life(&self) -> &Life {
+        &self.turns.life
+    }
+
+    /// The turn that comes out of the film now.
+    pub fn turn(&self) -> u32 {
+        self.now.load(Ordering::SeqCst)
+    }
+
+    /// This is the first sample of the film. It begins with the earliest one of all sinks.
+    pub fn begin(&self, sample: &gst::Sample) {
+        if let Some(time) = time(sample) {
+            self.turns.start.fetch_min(time, Ordering::SeqCst);
+        }
+    }
+
+    /// The turn of this sample, and its time in the film. Nothing when it lies before the
+    /// place that a person jumped to. The time never goes back within a turn, whatever a
+    /// damaged film says.
+    pub fn place(&mut self, sample: &gst::Sample) -> Option<(u32, u64)> {
+        let turn = self.turn();
+        let last = if self.last.0 == turn { self.last.1 } else { 0 };
+        let time = match sample.buffer()?.pts() {
+            Some(_) => time(sample)?.saturating_sub(self.turns.start()),
+            None => last,
+        };
+        self.last = (turn, time.max(last));
+        Some(self.last)
+    }
+
+    /// This way has come to its end. The last one says it to the window.
+    pub fn end(&self, reader: &Reader) {
+        let turn = self.turn();
+        if self.turns.end(self.number, turn) {
+            // When the window is gone, the orders say so.
+            let _ = reader.end(turn);
+        }
+    }
+}
+
+/// The time of a sample, as the film counts it. Nothing when it has none, or when it lies
+/// outside the part that was asked for.
+fn time(sample: &gst::Sample) -> Option<u64> {
+    let segment = sample.segment()?.downcast_ref::<gst::ClockTime>()?;
+    let time = segment.to_stream_time(sample.buffer()?.pts()?)?;
+    Some(time.nseconds())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::support::sample;
+
+    fn caps() -> gst::Caps {
+        gst::init().unwrap();
+        gst::Caps::builder("audio/x-raw").build()
+    }
+
+    #[test]
+    fn a_film_begins_with_the_earliest_of_all_its_sinks() {
+        let caps = caps();
+        let turns = Turns::new(0, None);
+        assert_eq!(turns.start(), 0, "it is not known yet");
+        let (mut pictures, sound) = (Sink::new(&turns), Sink::new(&turns));
+        pictures.begin(&sample(&caps, vec![0], Some(540)));
+        sound.begin(&sample(&caps, vec![0], Some(500)));
+        sound.begin(&sample(&caps, vec![0], None));
+        assert_eq!(turns.start(), 500_000_000);
+        let place = pictures.place(&sample(&caps, vec![0], Some(540)));
+        assert_eq!(place, Some((0, 40_000_000)));
+    }
+
+    #[test]
+    fn the_time_never_goes_back() {
+        let caps = caps();
+        let mut sink = Sink::new(&Turns::new(3, Some(0)));
+        let mut place = |time| sink.place(&sample(&caps, vec![0], time));
+        assert_eq!(place(Some(300)), Some((3, 300_000_000)));
+        assert_eq!(place(Some(200)), Some((3, 300_000_000)));
+        assert_eq!(
+            place(None),
+            Some((3, 300_000_000)),
+            "it has no time of its own"
+        );
+        assert_eq!(place(Some(310)), Some((3, 310_000_000)));
+        assert_eq!(
+            place(Some(60)),
+            None,
+            "it lies before the part that was asked for"
+        );
+    }
+
+    #[test]
+    fn a_turn_is_over_when_every_sink_is_at_its_end() {
+        gst::init().unwrap();
+        let turns = Turns::new(1, None);
+        let (first, second) = (Sink::new(&turns), Sink::new(&turns));
+        assert_eq!(turns.count(), (2, usize::MAX - 2));
+        turns.expect(2);
+        assert!(!turns.end(first.number, 1));
+        assert!(!turns.end(second.number, 0), "that was the turn before");
+        assert!(turns.end(second.number, 1));
+        assert!(turns.is_over(1) && !turns.is_over(2));
+    }
+
+    #[test]
+    fn only_one_of_two_sinks_is_the_last() {
+        for turn in 0..2_000 {
+            let turns = Turns::new(turn, None);
+            let sinks = [Sink::new(&turns), Sink::new(&turns)];
+            turns.expect(2);
+            let last = |sink: &Sink| u32::from(turns.end(sink.number, turn));
+            let said = std::thread::scope(|scope| {
+                let other = scope.spawn(|| last(&sinks[0]));
+                last(&sinks[1]) + other.join().unwrap()
+            });
+            assert_eq!(said, 1);
+        }
+    }
+}
