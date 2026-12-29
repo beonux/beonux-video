@@ -65,7 +65,7 @@ Landlock closes the files, and a seccomp filter closes the network and the start
 
 The film is read by a source of our own. GStreamer's source for files opens them by name, which a locked process cannot do, and its source for open files cannot go back.
 
-GStreamer asks the decoder which pictures and which sound a person has chosen, and nothing else is decoded. A stream that nothing on this computer can read is left out, and the rest plays. Unchosen sounds get room for a gap in the times of the film, as GStreamer would otherwise wait for them for ever.
+GStreamer asks the decoder which pictures and which sound a person has chosen, and nothing else is decoded. A sound that nothing on this computer can read is left out, and the rest plays. When it is the pictures, the window says that this kind of film cannot be played. Unchosen sounds get room for a gap in the times of the film, as GStreamer would otherwise wait for them for ever.
 
 A damaged film can make the parts of GStreamer wait for each other. So the decoder counts everything that is read, decoded or handed over. It looks once a second. When nothing had moved in four looks after each other, and nobody waits for the window or the disk, it says that the film is broken. A look that comes late does not count: then the whole computer stood still, and the film is not to blame. For the start there are two more limits: ten seconds until something is there, and two seconds for the sound after the pictures, or the other way round. A jump after a trouble opens the film again.
 
