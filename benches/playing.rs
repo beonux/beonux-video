@@ -47,6 +47,7 @@ fn playing() -> Playing {
     let mut playing = Playing::new(Film {
         length: Some(7200 * SECOND),
         size: Some((3840, 2160)),
+        turned: 0,
         sounds: tracks(1).collect(),
         subtitles: tracks(31).collect(),
     });

@@ -4,7 +4,7 @@
 
 Video Player plays one film in one window. It opens a file from Files, from another app or from its own button, and it starts to play at once.
 
-This page says what will be built. Steps 1 and 2 exist: the state of playing, and the messages between the window and the decoder. The measurements at the end were made with GStreamer alone, before any code.
+This page says what will be built. Steps 1 to 3 exist: the state of playing, the messages between the window and the decoder, and the decoder. The measurements at the end were made with GStreamer alone, before any code; those of the decoder are in [the benchmarks](BENCHMARKS.md).
 
 ## What must hold
 
@@ -56,12 +56,20 @@ The window starts one decoder for each film. It gets the film as an open file, s
 | It may | It may not |
 | :--- | :--- |
 | Read the open film | Open any file of the person, or write one |
-| Read the GStreamer plugins and the libraries of the system | Start a program |
+| Read the GStreamer plugins and the libraries of the system, and what Linux says about the graphics chip | Start a program |
 | Use the graphics chip, `/dev/dri/renderD*` | Use the network |
 | Talk to its window through its own sockets | Talk to other programs, the sound server included |
 | | Use the camera, the microphone or the desktop |
 
 Landlock closes the files, and a seccomp filter closes the network and the start of programs. Both are parts of Linux. If the kernel offers no Landlock, the app says so and does not play.
+
+The film is read by a source of our own. GStreamer's source for files opens them by name, which a locked process cannot do, and its source for open files cannot go back.
+
+GStreamer asks the decoder which pictures and which sound a person has chosen, and nothing else is decoded. A stream that nothing on this computer can read is left out, and the rest plays. Unchosen sounds get room for a gap in the times of the film, as GStreamer would otherwise wait for them for ever.
+
+A damaged film can make the parts of GStreamer wait for each other. So the decoder counts everything that is read, decoded or handed over. When nothing moved for four seconds, and nobody waits for the window or the disk, it says that the film is broken. For the start there are two more limits: ten seconds until something is there, and two seconds for the sound after the pictures, or the other way round. A jump after a trouble opens the film again.
+
+GStreamer itself can end the process. Its AV1 reader (1.28.10) stops at an assertion for some damaged films. The window then says that the film is broken.
 
 The sound server can also record, so the decoder never reaches it. The window plays the sound instead. It gets finished sound and has read no byte of the film.
 
@@ -84,11 +92,12 @@ The hand-over carries notes of one number and pieces of bytes. `src/ask` says wh
 
 | From | Message | What it holds |
 | :--- | :--- | :--- |
-| Decoder | The film, before the first picture | Length, size, at most 64 sounds and 64 subtitles, each with its number, language and name |
+| Decoder | The film, before the first picture | Length, size, how far it must be turned, at most 64 sounds and 64 subtitles, each with its number, language and name |
 | Decoder | A subtitle | From when until when, and at most 2,000 bytes of plain text |
-| Decoder | A trouble | Broken, unknown, empty, protected, or not locked in |
+| Decoder | A trouble | Broken, unknown, empty, protected, too large, or not locked in |
+| Decoder | Copies are needed | Nothing. The window cannot be shown this picture on the chip |
 | Window | A jump | The place. It begins a new turn, and what belongs to the old one is dropped |
-| Window | A choice | The sound, the subtitles or the speed. It counts from the next jump on, so a jump to the same place follows it |
+| Window | A choice | The sound, the subtitles, the speed, or copies of every picture. It counts from the next jump on, so a jump to the same place follows it |
 
 The window reads a message completely or not at all. A size of 0 or above 16,384 points, a track number of more than 32 bits, or one byte too many ends the film with "broken". Names become one row, and signs that no eye can see are taken out.
 
@@ -117,22 +126,26 @@ Each limit becomes a check. The first three come from the measurements below, wi
 | From the press to the first picture | 1 second |
 | From a jump to the new picture | 300 ms |
 
+Two limits are not kept yet. In a 4K film in AV1 with a single whole picture at its start, a jump to the end took 966 ms, as every picture before it must be decoded. In an MPEG-2 file (`.mpg`) a jump may land up to a second later than asked, as such a file has no table of its times.
+
 ## Dependencies
 
 Approved by name on 29 December 2026: the crates `gtk4`, `gstreamer` and `gstreamer-play`, and in the image `gstreamer`, `gst-plugins-base`, `gst-plugins-good`, `gst-libav`, `gst-plugin-gtk4`, `gst-plugin-va` and `gst-plugin-dav1d`. `gst-plugins-bad-libs` comes with `gtk4`; it brings the readers of MPEG and TS files. `gst-plugin-gtk4` is no longer needed, as the window draws the pictures itself. Landlock and seccomp are called directly, in one small file with `unsafe`.
+
+Approved later on the same day: `gstreamer-app`, `gstreamer-video` and `gstreamer-allocators`, through which finished pictures and sound come out of GStreamer. They bring seven small helper packages with them. `gstreamer-play` is not used, as it plays the sound itself. `libfuzzer-sys` is approved for the tests.
 
 Shared parts, such as the lock, the hand-over, the bar, the look and the words, come from [beonux-common](https://github.com/beonux/beonux-common).
 
 ## Test files
 
-All films for the tests are made for this repository, with a moving pattern and a tone, so nobody else holds a right in them. They are under `CC0-1.0`, at most two seconds long, 320 by 180 pixels, and under 100 KB each. The commands that make them are kept beside them. The list has one file for each row that plays in the table below, one with two sounds and two subtitles, one with an `.srt` file, one without sound, and one that is taller than wide. Damaged films are made by the tests themselves, by cutting a good one at each kilobyte and by changing bytes.
+All films for the tests are made for this repository, with a moving pattern and a tone, so nobody else holds a right in them. They are under `CC0-1.0`, two seconds long, 160 by 90 pixels, and under 40 KB each. `decoder/tests/films/make.sh` makes them. The light of each picture says its number, and each sound has its own tone, so a test sees which picture and which sound came. The list has one file for each kind of picture that plays in the table below, one with two sounds, two without sound, one with sound alone, one that is turned, and one whose points are not square. Films with subtitles follow in step 5. Damaged films are made by the tests themselves, by cutting a good one at each kilobyte and by changing bytes, and `make damage` makes thousands by chance.
 
 ## Steps
 
 Each step ends with tests of every line, benchmarks and the proofs that belong to it. The next one starts when it is green.
 
 1. The state of playing, without a window: place, speed, volume, choice. Lean: the place stays inside the film, and a jump lands where it was asked or at an end.
-2. The words between window and decoder that the hand-over does not have yet, such as the list of sounds. The reader for them is shared, in beonux-common: fuzzed there, and Anneal shows that it never goes past what it was given. Here a test sends 50,000 damaged films.
+2. The words between window and decoder that the hand-over does not have yet, such as the list of sounds. The reader for them is shared, in beonux-common: fuzzed there, and Anneal shows that it never goes past what it was given. Here `make fuzz` sends it damaged films, lines and wishes.
 3. The decoder, locked in, with a test for each row of "It may not".
 4. The window with its bar, in light and dark, in English and French.
 5. Subtitles, other sounds, and the list of places.

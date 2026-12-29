@@ -21,6 +21,7 @@ fn film() -> Film {
     Film {
         length: Some(90 * SECOND),
         size: Some((1920, 1080)),
+        turned: 0,
         sounds: vec![track(0, "fr", ""), track(u32::MAX, "", "Commentaire")],
         subtitles: vec![track(2, "", "")],
     }
@@ -81,7 +82,7 @@ fn a_name_is_one_row_that_can_be_seen() {
 #[test]
 fn a_size_that_cannot_be_is_no_film() {
     let side = u64::from(SIDE);
-    let read = |width, height| read_film(&numbers(&[0, width, height, 0, 0]).bytes());
+    let read = |width, height| read_film(&numbers(&[0, width, height, 0, 0, 0]).bytes());
     assert_eq!(read(side, 1).unwrap().size, Some((SIDE, 1)));
     for (width, height) in [
         (side + 1, 1),
@@ -95,9 +96,18 @@ fn a_size_that_cannot_be_is_no_film() {
 }
 
 #[test]
+fn a_film_is_turned_by_three_quarters_at_most() {
+    let read = |turned| read_film(&numbers(&[0, 1, 1, turned, 0, 0]).bytes());
+    for turned in 0..4 {
+        assert_eq!(read(turned.into()).unwrap().turned, turned);
+    }
+    assert_eq!((read(4), read(u64::MAX)), (None, None));
+}
+
+#[test]
 fn too_many_tracks_are_no_film() {
     let most = TRACKS as u64 + 1;
-    let mut writer = numbers(&[0, 0, 0, most]);
+    let mut writer = numbers(&[0, 0, 0, 0, most]);
     for number in 0..most {
         writer.add_number(number);
         writer.add_text("", 0);
@@ -110,7 +120,7 @@ fn too_many_tracks_are_no_film() {
 #[test]
 fn a_track_number_of_33_bits_is_no_film() {
     for (number, right) in [(u64::from(u32::MAX), true), (1 << 32, false)] {
-        let mut writer = numbers(&[0, 0, 0, 1, number]);
+        let mut writer = numbers(&[0, 0, 0, 0, 1, number]);
         writer.add_text("fr", 9);
         writer.add_text("", 0);
         writer.add_number(0);
@@ -154,6 +164,7 @@ fn every_wish_comes_back_from_its_note() {
     let subtitles = [None, Some(0), Some(u32::MAX)].map(Wish::Subtitles);
     let wishes = [Wish::Jump(0), Wish::Jump(u64::MAX), Wish::Sound(u32::MAX)]
         .into_iter()
+        .chain([Wish::Copies])
         .chain(subtitles)
         .chain(Speed::ALL.map(Wish::Speed));
     for wish in wishes {
@@ -165,7 +176,15 @@ fn every_wish_comes_back_from_its_note() {
 #[test]
 fn a_note_without_a_wish_is_nothing() {
     let large = 1 << 32;
-    for (about, value) in [(0, 0), (2, large), (3, large + 1), (4, 0), (4, 101), (5, 0)] {
+    for (about, value) in [
+        (0, 0),
+        (2, large),
+        (3, large + 1),
+        (4, 0),
+        (4, 101),
+        (5, 1),
+        (6, 0),
+    ] {
         assert_eq!(Wish::from_note(about, value), None, "{about}: {value}");
     }
 }
@@ -177,12 +196,13 @@ fn an_unknown_trouble_means_a_broken_film() {
         Trouble::Unknown,
         Trouble::Empty,
         Trouble::Protected,
+        Trouble::Large,
         Trouble::Unlocked,
     ];
     for trouble in known {
         assert_eq!(Trouble::from_number(trouble.number()), trouble);
     }
-    assert_eq!(Trouble::from_number(5), Trouble::Broken);
+    assert_eq!(Trouble::from_number(6), Trouble::Broken);
 }
 
 /// Random numbers that are the same in every run (xorshift).

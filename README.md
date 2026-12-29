@@ -59,7 +59,7 @@
 
 ## Install
 
-There is nothing to install yet. The state of playing works, and so do the messages between the window and the decoder, but neither of these two exists. [The design](docs/DESIGN.md) says what follows.
+There is nothing to install yet. The state of playing works, and so does the decoder, but there is no window yet. [The design](docs/DESIGN.md) says what follows.
 
 ```sh
 git clone --branch feat/v0.0.1 https://github.com/beonux/beonux-video.git
@@ -71,7 +71,7 @@ cargo build --release
 
 ## Requirements
 
-Rust 1.89 or later, Git and Make. The library uses no crates but [beonux-common](https://github.com/beonux/beonux-common).
+Rust 1.89 or later, Git and Make. The library uses no crates but [beonux-common](https://github.com/beonux/beonux-common). The decoder needs Linux, Rust 1.92, and GStreamer 1.24 or later with its base, good, bad and libav parts.
 
 ---
 
@@ -82,6 +82,13 @@ cargo run --example watch
 ```
 
 The example lets a film of ninety minutes play, stop, jump and play faster, in one moment. It prints the places and shows no picture.
+
+```sh
+cargo build --release -p beonux-video-decoder --bins --examples
+target/release/examples/listen decoder/tests/films/h264.mp4
+```
+
+The second one opens a film as the window will, and says how many pictures and how much sound came.
 
 ---
 
@@ -129,7 +136,8 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | Playing | Say when each picture is due | Tested without a window |
 | Choosing | Volume, muting, sounds and subtitles | Tested without a window |
 | Messages | Hand over the list of sounds and subtitles, the words under the film, and what a person wants | Tested without a window |
-| Films | MP4, MKV, WebM, AVI, MPEG and TS | Tried with GStreamer alone, not built yet |
+| Films | MP4, MKV, WebM, AVI, MPEG and TS, read by a locked process | Tested without a window |
+| Films | Damaged films: they play as far as they can, or it says why not | Tested without a window |
 | Window | Video Player, the app itself | Not built yet |
 
 It will not play Windows Media files (`.wmv`, `.wma`), discs with copy protection, or streams from the internet.
@@ -140,7 +148,7 @@ It will not play Windows Media files (`.wmv`, `.wma`), discs with copy protectio
 
 | Project | Start here for | What you get | What you need |
 | :--- | :---: | :---: | :---: |
-| beonux-video | Reading how it is built | A library for the state of playing | Rust |
+| beonux-video | Reading how it is built | A library for the state of playing, and a decoder | Rust, GStreamer |
 | Showtime | Watching a film today | A small player | GNOME parts |
 | VLC | Unusual files, discs and streams | A complete player | Qt parts |
 
@@ -154,6 +162,7 @@ See [the comparison](docs/COMPARISON.md) for more projects.
 | :--- | ---: | :--- |
 | Say when a picture is due | 2 ns | Ryzen AI 9 HX 370, 29 December 2026 |
 | Read a film with 60 tracks | 1.1 µs | The same |
+| First picture of a 4K film, on the graphics chip | 55 ms | The same |
 
 See [every step](docs/BENCHMARKS.md).
 
@@ -173,9 +182,13 @@ Each picture has its time on the clock, at every speed. That time is exact to a 
 
 A damaged film may take over the process that reads it. So the window takes a list of sounds, a subtitle or a size only when it can be, cuts what is too long, and removes signs that no eye can see. Everything else is refused.
 
+### A decoder that reaches nothing else
+
+A process of its own reads the film. Before it reads the first byte it gives up the files of the person, the network, other programs and all devices but the graphics chip. A film in 4K stays on that chip, and nothing is copied. Thousands of films that were damaged by chance did not make it hang.
+
 ### Rules with a proof
 
-[Lean](proofs/VideoProofs/) shows on a model that the place never leaves the film, that a film never goes back by itself, that a jump lands where it was asked or at an end, and that a picture is due exactly when the film comes to it. A choice of subtitles always comes back from its message. That the messages are read only where they are is proved in [beonux-common](https://github.com/beonux/beonux-common#checks). The tests try the same with 10,000 people who press what they like.
+[Lean](proofs/VideoProofs/) shows on a model that the place never leaves the film, that a film never goes back by itself, that a jump lands where it was asked or at an end, and that a picture is due exactly when the film comes to it. A choice of subtitles always comes back from its message. The window hears of the end of a film once, after the last picture and the last sound. That the messages are read only where they are is proved in [beonux-common](https://github.com/beonux/beonux-common#checks). The tests try the same with 10,000 people who press what they like.
 
 ---
 
@@ -205,7 +218,7 @@ fn evening(film: Film, now: Time) -> Playing {
 
 ## When not to use beonux-video
 
-Do not use it to watch a film yet: it has no window and shows no picture.
+Do not use it to watch a film yet: it has no window yet.
 
 ---
 
@@ -222,7 +235,7 @@ make coverage
 
 ## Security
 
-The library refuses `unsafe`, opens no file and uses no network. Report a weakness [privately](SECURITY.md).
+The library refuses `unsafe`, opens no file and uses no network. The decoder is locked in with Landlock and seccomp; [the design](docs/DESIGN.md#the-decoder) lists what it may, and a test tries each row of what it may not. Report a weakness [privately](SECURITY.md).
 
 ---
 

@@ -2,26 +2,30 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
 # make test      everything that must pass before a push; CI runs the same
-# make coverage  every line, function and region is reached by a test
-# make bench     how long each public step takes
+# make coverage  every line, function and region is reached by a test; of the decoder every line
+# make bench     how long each public step takes, and how long a person waits for a film
+# make fuzz      run each fuzz target for a while (nightly)
+# make damage    a minute of films that are damaged by chance
 # make lean      what is proved about the rules, checked by Lean
 # make licences  every file names its licence (reuse)
 
-.PHONY: check test fmt lint doc deny complexity dependencies names pages coverage bench lean licences clean
+.PHONY: check test fmt lint doc deny complexity dependencies names pages coverage bench fuzz damage lean licences clean
 
 test: check
-	@cargo test --locked
+	@cargo test --locked --workspace
 
 check: fmt lint doc deny complexity dependencies names pages
 
 fmt:
-	@cargo fmt -- --check
+	@cargo fmt --all -- --check
+	@cargo fmt --manifest-path fuzz/Cargo.toml -- --check
 
 lint:
-	@cargo clippy --all-targets --locked -- -D warnings
+	@cargo clippy --workspace --all-targets --locked -- -D warnings
+	@cargo clippy --manifest-path fuzz/Cargo.toml --locked -- -D warnings
 
 doc:
-	@RUSTDOCFLAGS='-D warnings' cargo doc --no-deps --locked
+	@RUSTDOCFLAGS='-D warnings' cargo doc --workspace --no-deps --locked
 
 deny:
 	@cargo deny --locked check
@@ -42,9 +46,19 @@ pages:
 
 coverage:
 	@cargo llvm-cov --locked --fail-under-lines 100 --fail-under-functions 100 --fail-under-regions 100
+	@bash scripts/coverage.sh
 
 bench:
-	@cargo bench --locked
+	@cargo bench --locked --workspace
+
+fuzz:
+	@for target in film line wish; do \
+		cargo +nightly fuzz run $$target -- -max_total_time=20 -max_len=4000 || exit 1; \
+	done
+
+damage:
+	@cargo build --release --locked -p beonux-video-decoder --bins --examples
+	@python3 -I scripts/damage.py 60
 
 lean:
 	@! grep -rnwE 'sorry|admit|axiom|native_decide' proofs --include='*.lean' --exclude-dir=.lake

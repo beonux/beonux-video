@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+# SPDX-License-Identifier: CC0-1.0
+# Makes the films of the tests with ffmpeg: two seconds of 25 pictures each. Picture N is grey
+# and has the light 16 + 4 N, so its light says which one it is. The first sound has 441
+# swings a second, the second one 882.
+set -euo pipefail
+cd "$(dirname "$0")"
+grey=(-f lavfi -i "color=black:s=160x90:r=25:d=2,format=yuv420p,geq=lum='16+4*N':cb=128:cr=128")
+tone=(-f lavfi -i "sine=f=441:r=44100:d=2")
+high=(-f lavfi -i "sine=f=882:r=44100:d=2")
+x264=(-c:v libx264 -preset veryslow -pix_fmt yuv420p)
+make() { ffmpeg -v error -y -bitexact "$@"; }
+make "${grey[@]}" "${tone[@]}" "${x264[@]}" -c:a aac -b:a 48k h264.mp4
+make "${grey[@]}" "${tone[@]}" "${high[@]}" -map 0 -map 1 -map 2 -c:v libx265 -x265-params log-level=none \
+  -pix_fmt yuv420p10le -c:a ac3 -b:a 64k -metadata:s:a:0 language=fra -metadata:s:a:1 language=eng \
+  -metadata:s:a:1 title=Commentary two-sounds.mkv
+make "${grey[@]}" "${tone[@]}" -c:v libvpx-vp9 -c:a libopus -b:a 32k vp9.webm
+make "${grey[@]}" -c:v libsvtav1 -svtav1-params "color-range=0" silent-av1.webm 2>/dev/null
+make "${grey[@]}" "${tone[@]}" -c:v mpeg4 -q:v 2 -c:a libmp3lame -b:a 48k mpeg4.avi
+make "${grey[@]}" "${tone[@]}" "${x264[@]}" -c:a aac -b:a 48k h264.ts
+make "${grey[@]}" "${tone[@]}" -c:v mpeg2video -q:v 2 -c:a mp2 -b:a 64k mpeg2.mpg
+make -display_rotation -90 -i h264.mp4 -c copy turned.mp4
+make "${grey[@]}" -vf setsar=4/3 "${x264[@]}" silent-wide.mp4
+make "${tone[@]}" -c:a libopus -b:a 32k sound.ogg
+printf '1\n00:00:00,000 --> 00:00:01,000\nHello\n' >words.srt

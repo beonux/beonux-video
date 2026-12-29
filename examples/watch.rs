@@ -17,6 +17,7 @@ fn main() {
     let mut playing = Playing::new(Film {
         length: Some(90 * MINUTE),
         size: Some((1920, 1080)),
+        turned: 0,
         sounds: vec![language(1, "en"), language(2, "fr")],
         subtitles: vec![language(3, "en")],
     });

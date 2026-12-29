@@ -23,4 +23,18 @@
 
 Measured on a Ryzen AI 9 HX 370 on 29 December 2026, while other work ran on the computer. With more work beside it, the same steps took up to twice as long. Times below 1 ns mean that the compiler joined several rounds into one. In the CI the limits are five times as high, because its computers are shared.
 
+## The decoder
+
+`make bench` also starts the decoder with the small films of the tests, 160 by 90 points. It shows what the way itself costs, and prints the middle of 15 runs.
+
+| Step | Time | Limit |
+| :--- | ---: | ---: |
+| Open H.264 and show the first picture | 123 ms | 300 ms |
+| Open VP9 and show the first picture | 68 ms | 300 ms |
+| Open HEVC with two sounds and show the first picture | 63 ms | 300 ms |
+| Jump to the middle, H.264 | 5.1 ms | 100 ms |
+| All 50 pictures and the sound, H.264 | 7.1 ms | 300 ms |
+
+`cargo run --release -p beonux-video-decoder --example listen -- FILM SECONDS` does the same with any film. With films of 3840 by 2160 in H.264, HEVC and AV1 all pictures stayed on the graphics chip. The first picture came after 45 to 55 ms, and a jump took 3 to 170 ms. In an AV1 film with a single whole picture it took 966 ms.
+
 What a whole film costs is measured in [the design](DESIGN.md#measurements), with GStreamer alone.

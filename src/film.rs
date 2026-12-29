@@ -23,8 +23,12 @@ pub struct Track {
 pub struct Film {
     /// How long it is. Some files do not say it.
     pub length: Option<Time>,
-    /// Points from left to right and from top to bottom. Nothing for a file with sound alone.
+    /// Points from left to right and from top to bottom, as a person sees it. Nothing for a
+    /// file with sound alone.
     pub size: Option<(u32, u32)>,
+    /// How many quarters to the right the pictures must be turned before they are shown, 0 to
+    /// 3. Phones that are held upright make such films.
+    pub turned: u8,
     /// Its sounds. The first one plays when nobody chooses.
     pub sounds: Vec<Track>,
     /// Its subtitles. None of them is shown when nobody chooses.
