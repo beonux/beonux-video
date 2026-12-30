@@ -20,10 +20,12 @@ fn decoder(name: &str) -> (Window, Decoder, Receiver<Call>) {
 
 /// The same, and the film is ready.
 fn opened(name: &str) -> (Window, Decoder, Receiver<Call>) {
-    let (window, mut decoder, calls) = decoder(name);
+    let (mut window, mut decoder, calls) = decoder(name);
     decoder.open();
     while !decoder.ready {
         assert!(decoder.heed(&calls));
+        // Nothing more would come, and the test would wait for ever.
+        assert!(!decoder.failed, "{:?}", trouble_of(&mut window));
     }
     (window, decoder, calls)
 }
@@ -83,17 +85,21 @@ fn a_film_plays_with_the_way_out_that_it_has() {
 #[test]
 fn a_film_is_told_again_when_its_pictures_come_late() {
     let (mut window, mut decoder, _calls) = opened("h264.mp4");
+    let is_told = |held: &Held| matches!(held.piece(), Piece::Bytes(_));
+    // The window reads all the time. The decoder waits for a free place when it does not.
+    let told = std::thread::spawn(move || {
+        let all = std::iter::from_fn(|| match window.hear().unwrap() {
+            Event::End => None,
+            event => Some(matches!(event, Event::Piece(held, _) if is_told(&held))),
+        });
+        all.filter(|is_told| *is_told).count()
+    });
     // As if only the sound had been there at first.
     decoder.told = Some(false);
     for _ in 0..3 {
         decoder.hear(News::Begun);
     }
-    let is_told = |held: &Held| matches!(held.piece(), Piece::Bytes(_));
-    let all = std::iter::from_fn(|| match window.hear().unwrap() {
-        Event::End => None,
-        event => Some(matches!(event, Event::Piece(held, _) if is_told(&held))),
-    });
-    let told = all.filter(|is_told| *is_told).count();
+    let told = told.join().unwrap();
     assert_eq!(told, 2, "once at the start, and once with its size");
 }
 
@@ -136,6 +142,7 @@ fn a_film_begins_in_the_turn_of_a_jump_to_its_start() {
     decoder.follow(turn, Wish::Jump(0));
     while !decoder.ready {
         assert!(decoder.heed(&calls));
+        assert!(!decoder.failed, "{:?}", trouble_of(&mut window));
     }
     let ends = std::thread::spawn(move || while !matches!(window.hear().unwrap(), Event::End) {});
     let limit = Instant::now() + PATIENCE;
