@@ -146,6 +146,8 @@ Approved later on the same day: `gstreamer-app`, `gstreamer-video` and `gstreame
 
 Shared parts, such as the lock, the hand-over, the bar, the look and the words, come from [beonux-common](https://github.com/beonux/beonux-common).
 
+The oldest Rust that we promise is that of Debian Stable, now 1.85. The library keeps to it. The window and the decoder need 1.92, by a decision of the owner on 30 December 2026, until Debian Stable has that. `gtk4` 0.11 and the crates of GStreamer 0.25 ask for it. Please do not go back to `gtk4` 0.10.3, the last one for 1.85: its `connect_compute_size` hands over a wrong pointer. The window asks there how much room it has, and with 0.10.3 the tests of the window ended with a segmentation fault. Debian Stable could not build the window anyway, as it has GTK 4.18 and the window needs 4.20.
+
 ## Test files
 
 All films for the tests are made for this repository, with a moving pattern and a tone, so nobody else holds a right in them. They are under `CC0-1.0`, two seconds long, 160 by 90 pixels, and under 40 KB each. `decoder/tests/films/make.sh` makes them. The light of each picture says its number, and each sound has its own tone, so a test sees which picture and which sound came. The list has one file for each kind of picture that plays in the table below, one with two sounds, two without sound, one with sound alone, one that is turned, and one whose points are not square. Films with subtitles follow in step 5. Damaged films are made by the tests themselves, by cutting a good one at each kilobyte and by changing bytes, and `make damage` makes thousands by chance.
