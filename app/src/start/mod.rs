@@ -9,6 +9,7 @@ use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use beonux_look::button::{self, Weight};
 use beonux_texts::Language;
 use gtk::accessible::Property;
 use gtk::prelude::*;
@@ -67,19 +68,6 @@ fn label(class: &str) -> gtk::Label {
         .css_classes([class])
         .xalign(0.0)
         .ellipsize(gtk::pango::EllipsizeMode::End)
-        .build()
-}
-
-fn opener(language: &Language) -> gtk::Button {
-    let row = gtk::Box::new(Orientation::Horizontal, 8);
-    row.append(&gtk::Image::from_icon_name("document-open-symbolic"));
-    row.append(&gtk::Label::new(Some(&language.say("Open a film"))));
-    gtk::Button::builder()
-        .child(&row)
-        .css_classes(["main", "opener"])
-        .halign(Align::Center)
-        .valign(Align::End)
-        .margin_bottom(13)
         .build()
 }
 
@@ -205,7 +193,10 @@ impl Start {
             .child(&page)
             .hscrollbar_policy(gtk::PolicyType::Never)
             .build();
-        let open = opener(&language);
+        let open = button::words(&language.say("Open a film"), Weight::Main);
+        open.set_halign(Align::Center);
+        open.set_valign(Align::End);
+        open.set_margin_bottom(8);
         let all = gtk::Overlay::builder()
             .child(&scrolled)
             .css_classes(["start"])

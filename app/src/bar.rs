@@ -102,7 +102,9 @@ fn speeds(language: &Language) -> (gtk::MenuButton, Vec<gtk::ToggleButton>) {
         list.append(&button);
         all.push(button);
     }
-    (opener(&list, &["choices", "speeds"]), all)
+    let opener = opener(&list, &["lines", "speeds"]);
+    opener.add_css_class("speed");
+    (opener, all)
 }
 
 /// The button that shows how loud the film is, and above it a line that stands upright.
@@ -118,14 +120,14 @@ fn loud(language: &Language, volume: &gtk::Scale, mute: &gtk::Button) -> gtk::Me
         .child(&list)
         .has_arrow(false)
         .position(gtk::PositionType::Top)
-        .css_classes(["choices", "loud"])
+        .css_classes(["lines", "loud"])
         .build();
     let name = language.say("Volume");
     let opener = gtk::MenuButton::builder()
         .popover(&popover)
         .icon_name(loudness(100).0)
         .tooltip_text(&name)
-        .css_classes(["speed"])
+        .css_classes(["opens"])
         .valign(gtk::Align::Center)
         .build();
     opener.update_property(&[Property::Label(&name)]);
@@ -137,7 +139,7 @@ impl Bar {
     pub fn new(language: Rc<Language>) -> Self {
         let round = |symbol, name: String| button::round(symbol, &name);
         let play = round("media-playback-start-symbolic", language.say("Play"));
-        play.add_css_class("large");
+        button::ground(&play, true);
         let (speed, speeds) = speeds(&language);
         let label = || gtk::Label::builder().css_classes(["clock"]).build();
         let volume = scale(&language.say("Volume"), 100.0, [5.0, 10.0]);

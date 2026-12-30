@@ -72,6 +72,10 @@ Please keep `Cargo.lock`. The build uses `--locked`, and only these versions are
 
 The menu entry names the icon `beonux-video-player`. It is not in this repository: it belongs to [beonux-icons](https://github.com/beonux/beonux-icons), with a licence of its own.
 
+Two symbols in the window come from the same theme, and one such as Adwaita has neither: `pip-in-symbolic` and
+`pip-out-symbolic`, for the small player. Without them the button shows the sign for a missing picture, and its name still says
+what it does.
+
 ## Tests
 
 - `cargo test --frozen` tests the library, with nothing but Rust.

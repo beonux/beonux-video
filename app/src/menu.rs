@@ -64,7 +64,7 @@ impl Menu {
             .child(&lines)
             .has_arrow(false)
             .halign(Align::Start)
-            .css_classes(["choices", "menu"])
+            .css_classes(["lines", "menu"])
             .build();
         // It begins with the first page each time.
         let own = pages.downgrade();

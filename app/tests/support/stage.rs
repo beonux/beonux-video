@@ -143,6 +143,8 @@ fn save(part: &(impl IsA<gtk::Native> + IsA<gtk::Widget>), name: &str) {
     for_a_while(Duration::from_millis(300));
     let (width, height) = (part.width(), part.height());
     let snapshot = gtk::Snapshot::new();
+    // Two points for each one of the window, as on a fine screen.
+    snapshot.scale(2.0, 2.0);
     let paintable = gtk::WidgetPaintable::new(Some(part));
     paintable.snapshot(&snapshot, width.into(), height.into());
     let node = snapshot.to_node().expect("something is drawn");

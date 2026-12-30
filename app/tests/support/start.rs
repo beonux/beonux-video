@@ -77,7 +77,8 @@ pub fn continues() {
         assert!(place.width() >= 187.0 && place.height() >= 144.0);
     }
     let open = &window.start_page().open;
-    assert!(open.height() >= 44 && open.is_mapped());
+    let button = open.compute_bounds(&window.0).unwrap();
+    assert!(button.height() >= 44.0 && open.is_mapped());
     shoot(&window, "start");
     assert!(window.lines().forget.get_visible());
     assert_eq!(

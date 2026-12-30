@@ -28,6 +28,15 @@ fn written([red, green, blue]: Colour) -> String {
     format!("#{red:02X}{green:02X}{blue:02X}")
 }
 
+/// What takes something away has our own red, dark or light as the set is.
+fn danger(tint: &Tint) -> &'static str {
+    if tint.is_dark() {
+        DUSK.danger
+    } else {
+        PORCELAIN.danger
+    }
+}
+
 /// The rules for this set, or none for our own colours.
 #[must_use]
 pub fn sheet(tint: Option<&Tint>) -> String {
@@ -43,6 +52,7 @@ pub fn sheet(tint: Option<&Tint>) -> String {
         ("quiet", written(tint.quiet)),
         ("accent", written(tint.accent)),
         ("ink", written(tint.ink)),
+        ("danger", danger(tint).to_owned()),
         ("edge", written(tint.edge)),
         ("rim", format!("rgba({red},{green},{blue},.18)")),
         // The brand allows this white and this black only.
@@ -224,7 +234,7 @@ impl Dress {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use beonux_video::tint::from_hue;
+    use beonux_video::tint::{contrast, from_hue};
 
     /// The names of the colours in a sheet.
     fn names(sheet: &str) -> Vec<&str> {
@@ -250,6 +260,19 @@ mod tests {
             (from_hue(1.0, false), "#14131A"),
         ] {
             assert!(sheet(Some(&tint)).contains(&format!("--bx-symbol: {symbol};")));
+        }
+    }
+
+    #[test]
+    fn our_red_can_be_read_with_every_set() {
+        let hues = (0..360).map(|step| f64::from(step).to_radians());
+        let covers = hues.flat_map(|hue| [true, false].map(|is_dark| from_hue(hue, is_dark)));
+        for tint in covers.chain(Set::ALL.into_iter().filter_map(Set::tint)) {
+            let red = u32::from_str_radix(&danger(&tint)[1..], 16).unwrap();
+            let [_, red @ ..] = red.to_be_bytes();
+            for ground in [tint.page, tint.card, tint.raised] {
+                assert!(contrast(red, ground) >= 7.0, "{tint:?}");
+            }
         }
     }
 

@@ -25,3 +25,4 @@ All notable changes to this project will be documented in this file.
 - Let Rust 1.85 build the library, the version of Debian Stable.
 - Add a manual, a manual page, a threat model, recipes for Arch and Debian, and a release on trial with a list of its parts.
 - A jump at the moment the decoder has ended stops the film and takes the controls away at once. The film counted as playing until the next news.
+- Take buttons, lists and their symbols from the sheet that all Beonux apps share: words stand in corners of 8, one symbol in a circle, and a control that is off or pressed looks so.

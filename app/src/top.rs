@@ -190,6 +190,11 @@ mod tests {
 
     /// White stands on black that lets a part of the film through, so a white film is the worst.
     #[test]
+    fn small_headings_have_the_font_of_text() {
+        assert!(!crate::window::STYLE.contains("Beonux Display"));
+    }
+
+    #[test]
     fn white_can_be_read_above_any_film() {
         let rule = crate::CONTROLS.split(".top.shade {").nth(1);
         let rule = rule.and_then(|rule| rule.split('}').next()).unwrap();

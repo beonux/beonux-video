@@ -28,7 +28,7 @@ pub fn opener(list: &gtk::Box, classes: &[&str]) -> gtk::MenuButton {
         .build();
     gtk::MenuButton::builder()
         .popover(&popover)
-        .css_classes(["speed"])
+        .css_classes(["opens"])
         .valign(gtk::Align::Center)
         .build()
 }

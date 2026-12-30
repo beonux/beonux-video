@@ -74,7 +74,7 @@ impl Small {
     pub fn new(language: Rc<Language>, [back, on]: [(&str, &str); 2]) -> Self {
         let round = |(symbol, name)| button::round(symbol, &language.say(name));
         let play = round(("media-playback-start-symbolic", "Play"));
-        play.add_css_class("large");
+        button::ground(&play, true);
         let small = Self {
             all: gtk::Box::new(Orientation::Vertical, 0),
             buttons: gtk::Box::builder()
