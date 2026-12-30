@@ -1,0 +1,2 @@
+# Bytes as the fuzz run found them.
+fuzz/corpus/** -text

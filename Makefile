@@ -8,19 +8,20 @@
 #                needs GTK 4.20, and xvfb for a screen that nobody sees
 # make coverage  every line, function and region is reached by a test; of the decoder every line
 # make bench     how long each public step takes, and how long a person waits for a film
+# make seeds     every kept input once through its fuzz target, with normal Rust
 # make fuzz      run each fuzz target for a while (nightly)
 # make damage    a minute of films that are damaged by chance
 # make lean      what is proved about the rules, checked by Lean
 # make licences  every file names its licence (reuse)
 
-.PHONY: check test app install verify-install window fmt lint doc deny complexity dependencies names pages coverage bench fuzz damage lean licences clean
+.PHONY: check test app install verify-install window fmt lint doc deny complexity dependencies names pages coverage bench seeds fuzz damage lean licences clean
 
 # The library and the decoder build without GTK. `make window` is for the window.
 CORE := -p beonux-video -p beonux-video-decoder
 SCREEN := GDK_BACKEND=x11 GSK_RENDERER=cairo GSETTINGS_BACKEND=memory GTK_A11Y=none \
 	GSETTINGS_SCHEMA_DIR=$(CURDIR)/target/schemas xvfb-run -a
 
-test: check
+test: check seeds
 	@cargo test --locked $(CORE)
 
 app:
@@ -85,9 +86,14 @@ coverage:
 bench:
 	@cargo bench --locked $(CORE)
 
+seeds:
+	@bash scripts/check_seeds.sh
+
 fuzz:
-	@for target in film line srt wish; do \
-		cargo +nightly fuzz run $$target -- -max_total_time=20 -max_len=4000 || exit 1; \
+	@for target in film line places srt wish; do \
+		mkdir -p fuzz/found/$$target; \
+		cargo +nightly fuzz run $$target fuzz/found/$$target fuzz/corpus/$$target -- \
+			-max_total_time=20 -max_len=4000 || exit 1; \
 	done
 
 damage:
