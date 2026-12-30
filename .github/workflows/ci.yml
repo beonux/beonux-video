@@ -43,7 +43,11 @@ jobs:
             gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav
       - run: cargo install --locked rust-code-analysis-cli --version =0.0.25
       - run: cargo install --locked cargo-deny --version =0.22.3
+      # What the locked decoder says belongs to the record when a test fails.
       - run: make test
+        env:
+          SHOW: 1
+          GST_DEBUG: 2
 
   # Every line, function and region is reached by a test, and of the decoder every line.
   coverage:
