@@ -7,6 +7,9 @@ rust-version = "1.92"
 description = "The locked process of Video Player that reads the film"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/beonux/beonux-video"
+readme = "../README.md"
+keywords = ["beonux", "decoder", "gstreamer", "sandbox"]
+categories = ["multimedia::video"]
 publish = false
 
 [dependencies]

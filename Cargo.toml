@@ -11,6 +11,9 @@ rust-version = "1.85"
 description = "Watch videos, in Beonux and on other Linux desktops"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/beonux/beonux-video"
+readme = "README.md"
+keywords = ["beonux", "player", "subtitles", "video"]
+categories = ["multimedia::video"]
 publish = false
 
 [lib]
