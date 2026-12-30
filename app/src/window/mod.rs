@@ -19,6 +19,7 @@ use crate::player::Player;
 use crate::reader::News;
 use crate::remote::Hold;
 use crate::screen::Screen;
+use crate::subtitles::Beside;
 use crate::texts::{self, Said};
 use crate::texture::texture;
 use crate::width::Width;
@@ -54,11 +55,14 @@ struct Parts {
     bottom: gtk::Revealer,
     bar: Bar,
     message: Message,
+    /// The subtitles.
+    words: gtk::Label,
 }
 
 mod deeds;
 mod desktop;
 mod listen;
+mod tracks;
 
 mod imp {
     use super::*;
@@ -81,6 +85,8 @@ mod imp {
         pub(super) hold: RefCell<Option<Hold>>,
         /// Where the film is on the disk.
         pub(super) path: RefCell<PathBuf>,
+        /// The files with subtitles beside it.
+        pub(super) files: RefCell<Vec<Beside>>,
     }
 
     #[glib::object_subclass]
@@ -131,6 +137,21 @@ fn revealer(child: &impl IsA<gtk::Widget>, place: gtk::Align) -> gtk::Revealer {
     revealer
 }
 
+/// The subtitles, on a ground of their own. A finger reaches the film through them.
+fn words() -> gtk::Label {
+    gtk::Label::builder()
+        .css_classes(["words"])
+        .justify(gtk::Justification::Center)
+        .halign(gtk::Align::Center)
+        .valign(gtk::Align::End)
+        .margin_start(21)
+        .margin_end(21)
+        .wrap(true)
+        .can_target(false)
+        .visible(false)
+        .build()
+}
+
 impl Window {
     /// An empty window.
     pub fn new(app: &gtk::Application, setup: Setup) -> Self {
@@ -165,11 +186,13 @@ impl Window {
             language,
             name,
             bar,
+            words: words(),
         };
         let handle = gtk::WindowHandle::new();
         handle.set_child(Some(&parts.film));
         let all = gtk::Overlay::new();
         all.set_child(Some(&handle));
+        all.add_overlay(&parts.words);
         all.add_overlay(&parts.message.all);
         all.add_overlay(&parts.top);
         all.add_overlay(&parts.bottom);
@@ -291,6 +314,7 @@ impl Window {
             return;
         }
         let about = if let News::Film(film) = &news {
+            self.offer(film);
             film.size.map(|size| (size, film.turned))
         } else {
             None
@@ -312,6 +336,7 @@ impl Window {
         }
         self.show_bar();
         self.run();
+        self.show_tracks();
         self.stay_awake();
         self.tell_the_desktop();
     }
@@ -349,6 +374,7 @@ impl Window {
 
     fn tick(&self) -> glib::ControlFlow {
         self.show_due();
+        self.show_words();
         let is_busy = self.ask(|player, _| player.is_busy()).unwrap_or(false);
         if !is_busy {
             // The film is over. This callback ends by itself.

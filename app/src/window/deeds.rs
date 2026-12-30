@@ -118,8 +118,7 @@ impl Window {
     fn rest(&self, moves: u32) {
         let is_wanted = self.ask(|player, _| player.is_wanted()).unwrap_or(false);
         let bar = self.bar();
-        let is_used =
-            bar.speed.is_active() || bar.all.state_flags().contains(gtk::StateFlags::PRELIGHT);
+        let is_used = bar.is_open() || bar.all.state_flags().contains(gtk::StateFlags::PRELIGHT);
         if moves == self.imp().moves.get() && is_wanted && !is_used {
             self.reveal(false);
         }
@@ -140,6 +139,7 @@ impl Window {
         if wanted {
             self.show_bar();
         }
+        self.show_words();
     }
 
     /// The film was pressed: once shows the controls, and with a finger hides them again. Twice
