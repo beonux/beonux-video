@@ -11,6 +11,7 @@ use beonux_video::film::Time;
 use beonux_video::Film;
 
 use crate::line::Picture;
+use crate::news::MOST;
 use crate::player::Player;
 use crate::reader::News;
 use crate::window::now;
@@ -35,7 +36,7 @@ pub struct Peek {
 #[must_use]
 pub fn peek(path: &Path, decoder: &Path, stopped: Option<Time>, has_copies: bool) -> Option<Peek> {
     let film = opened(path)?;
-    let (tell, heard) = mpsc::channel();
+    let (tell, heard) = mpsc::sync_channel(MOST);
     let tell = move |news| tell.send(news).unwrap_or_default();
     // Nobody hears it.
     let mut player = Player::open(film, decoder, "fakesink", tell).ok()?;

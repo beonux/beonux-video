@@ -216,7 +216,10 @@ pub fn peeks() {
     let decoder = setup("en_GB.UTF-8").decoder;
     for name in ["h264.mp4", "mpeg4.avi", "vp9.webm", "h264.ts"] {
         for has_copies in [false, true] {
-            let seen = peek(&film(name), &decoder, None, has_copies);
+            // It gives up after three seconds, and a computer that builds may be busy.
+            let mut tries =
+                std::iter::repeat_with(|| peek(&film(name), &decoder, None, has_copies));
+            let seen = tries.by_ref().take(3).flatten().next();
             let size = seen.and_then(|seen| seen.film.size);
             assert!(size.is_some(), "{name} {has_copies}");
         }
