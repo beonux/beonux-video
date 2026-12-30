@@ -8,7 +8,7 @@ use beonux_video::film::{Time, SECOND};
 use beonux_video_app::keys::Deed;
 use beonux_video_app::window::places::{mark, read};
 
-use crate::stage::{film, memory, place, playing, until, Stage};
+use crate::stage::{film, made, memory, place, playing, setup, until, Stage};
 
 const MINUTE: Time = 60 * SECOND;
 
@@ -49,6 +49,21 @@ pub fn goes_on() {
     let kept = || read(&list).place(mark(&other).unwrap());
     until("the minute is written down", || kept() >= Some(4 * MINUTE));
     drop(window);
+    fs::remove_dir_all(memory()).unwrap();
+}
+
+/// A film that is closed before anybody knows how long it is keeps its place.
+pub fn too_early() {
+    drop(stopped_at(3 * MINUTE));
+    let mut silent = setup("en_GB.UTF-8");
+    // It sleeps for as many seconds as its two numbers say.
+    silent.decoder = "/bin/sleep".into();
+    let window = made(silent, (1165, 720));
+    window.open(&film("long.mp4"));
+    until("the film is recognized", || window.is_recognized());
+    drop(window);
+    let kept = read(&memory().join("places")).place(mark(&film("long.mp4")).unwrap());
+    assert!(kept >= Some(3 * MINUTE), "{kept:?}");
     fs::remove_dir_all(memory()).unwrap();
 }
 

@@ -17,6 +17,10 @@ use crate::list::opener;
 use crate::texts;
 use crate::tracks::Tracks;
 
+/// The symbols and the names of the two buttons beside play.
+pub(crate) const BACK: (&str, &str) = ("media-seek-backward-symbolic", "Back 10 seconds");
+pub(crate) const FORWARD: (&str, &str) = ("media-seek-forward-symbolic", "Forward 10 seconds");
+
 /// What a person sees in the bar.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct State {
@@ -143,15 +147,9 @@ impl Bar {
             loud: loud(&language, &volume, &mute),
             mute,
             volume,
-            back: round(
-                "media-seek-backward-symbolic",
-                language.say("Back 10 seconds"),
-            ),
+            back: round(BACK.0, language.say(BACK.1)),
             play,
-            forward: round(
-                "media-seek-forward-symbolic",
-                language.say("Forward 10 seconds"),
-            ),
+            forward: round(FORWARD.0, language.say(FORWARD.1)),
             tracks: Tracks::new(Rc::clone(&language)),
             speed,
             speeds,

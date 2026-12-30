@@ -109,14 +109,17 @@ impl Window {
     }
 
     /// Write down where the film is, when it is this far from the last place that was written.
+    /// A film that nobody knows yet has not moved, so its old place stays.
     pub(super) fn remember(&self, step: Time) {
         let film = self.ask(|player, now| {
             let playing = player.playing();
             let place = playing.place(now);
             // A film that does not say its length is over with its last picture.
             let end = playing.is_over(now).then_some(place);
-            (place, playing.film().length.or(end))
+            let film = (place, playing.film().length.or(end));
+            player.is_known().then_some(film)
         });
+        let film = film.flatten();
         let film = film.filter(|(place, _)| place.abs_diff(self.imp().noted.get()) >= step);
         let known = self.imp().mark.get().zip(film).into_iter();
         known.for_each(|(mark, (place, length))| {

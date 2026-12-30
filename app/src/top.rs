@@ -2,6 +2,7 @@
 //! The top edge: the menu on the left, what the window can do on the right, and nothing between
 //! them, as there the desktop shows its own controls.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use beonux_look::button;
@@ -10,6 +11,7 @@ use gtk::prelude::*;
 use gtk::{Align, Orientation};
 
 use crate::menu::Menu;
+use crate::small;
 
 /// The controls of the desktop are so wide.
 const FREE: i32 = 310;
@@ -25,6 +27,11 @@ pub struct Top {
     pub menu: Menu,
     /// Full screen, or back to the window.
     pub full: gtk::Button,
+    /// The small player, or back from it. It is there with a film.
+    pub small: gtk::Button,
+    is_small: Cell<bool>,
+    middle: gtk::Box,
+    right: gtk::Box,
     name: gtk::Label,
     left: gtk::Box,
     language: Rc<Language>,
@@ -45,10 +52,14 @@ impl Top {
         left.append(&menu.opener);
         left.append(&name);
         let middle = gtk::Box::builder().width_request(FREE).build();
+        let small = small::opener(&language);
+        let right = gtk::Box::new(Orientation::Horizontal, SPACE);
+        right.append(&small);
+        right.append(&full);
         let row = gtk::CenterBox::builder()
             .start_widget(&left)
             .center_widget(&middle)
-            .end_widget(&full)
+            .end_widget(&right)
             .valign(Align::Start)
             .margin_start(SPACE)
             .margin_end(SPACE)
@@ -63,6 +74,10 @@ impl Top {
             all,
             menu,
             full,
+            small,
+            is_small: Cell::default(),
+            middle,
+            right,
             name,
             left,
             language,
@@ -83,7 +98,8 @@ impl Top {
 
     /// Lie over a film, which gets darker behind it, or on the colour of the window.
     pub fn lie_over(&self, is_film: bool) {
-        self.name.set_visible(is_film);
+        self.name.set_visible(is_film && !self.is_small.get());
+        self.small.set_visible(is_film);
         let parts: [(&gtk::Widget, &str); 2] = [
             (self.all.upcast_ref(), "shade"),
             (self.menu.opener.upcast_ref(), "over"),
@@ -95,6 +111,20 @@ impl Top {
                 part.remove_css_class(class);
             }
         }
+    }
+
+    /// The window is the small player, or not. There nothing but the menu and the way back has
+    /// room.
+    pub fn show_small(&self, is_small: bool) {
+        self.is_small.set(is_small);
+        for part in [
+            self.name.upcast_ref::<gtk::Widget>(),
+            self.middle.upcast_ref(),
+            self.full.upcast_ref(),
+        ] {
+            part.set_visible(!is_small);
+        }
+        small::turn(&self.small, is_small, &self.language);
     }
 
     /// The film fills the screen, or not.
@@ -110,7 +140,7 @@ impl Top {
     /// What can be pressed here. The rest belongs to the film.
     #[must_use]
     pub fn parts(&self) -> [&gtk::Widget; 2] {
-        [self.left.upcast_ref(), self.full.upcast_ref()]
+        [self.left.upcast_ref(), self.right.upcast_ref()]
     }
 }
 

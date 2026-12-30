@@ -59,7 +59,7 @@
 
 ## Install
 
-There is no package yet. The window plays films when you build it yourself. [The design](docs/DESIGN.md) says what follows.
+Nothing is released yet. Until then, build it yourself. [The design](docs/DESIGN.md) says what follows.
 
 ```sh
 git clone --branch feat/v0.0.1 https://github.com/beonux/beonux-video.git
@@ -149,7 +149,9 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | Window | Light and dark, English and French | Tested with real films |
 | Window | The media keys and the lock screen reach the film (MPRIS) | Seen in a test machine |
 | Window | Other sounds, and subtitles from the film or from an `.srt` or `.vtt` file beside it | Tested with made films |
+| Window | Four sets of colours: Beonux, Amber, Paper and Meadow | Contrast tested |
 | Window | Go on with a film where you stopped, for the last 100 films | Tested with a made film |
+| Window | A small player with only the film, 377 pixels on its longer side, and three controls that come when you want them | Tested with a made film |
 
 It will not play Windows Media files (`.wmv`, `.wma`), discs with copy protection, or streams from the internet.
 
@@ -173,8 +175,8 @@ See [the comparison](docs/COMPARISON.md) for more projects.
 | :--- | ---: | :--- |
 | Say when a picture is due | 2 ns | Ryzen AI 9 HX 370, 29 December 2026 |
 | Read a film with 60 tracks | 1.1 µs | The same |
-| First picture of a 4K film, on the graphics chip | 55 ms | The same |
-| A jump in the window, until the picture is there | 16 ms | The same |
+| First picture of a 4K film from the decoder, on the graphics chip | 45 to 55 ms | The same |
+| A jump in the window in a film of 160 x 90 pixels, until the picture is there | 16 ms | The same |
 
 See [every step](docs/BENCHMARKS.md).
 
@@ -196,7 +198,7 @@ A damaged film may take over the process that reads it. So the window takes a li
 
 ### A decoder that reaches nothing else
 
-A process of its own reads the film. Before it reads the first byte it gives up the files of the person, the network, other programs and all devices but the graphics chip. A film in 4K stays on that chip, and nothing is copied. Thousands of films that were damaged by chance did not make it hang.
+A process of its own reads the film. Before it reads the first byte it gives up the files of the person, the network, other programs and all devices but the graphics chip. A film that this chip can read stays on it, also in 4K, and nothing is copied. Thousands of films that were damaged by chance did not make it hang.
 
 ### Controls for a finger
 
