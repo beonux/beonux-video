@@ -100,6 +100,7 @@ impl Tracks {
             .child(&list)
             .hscrollbar_policy(gtk::PolicyType::Never)
             .propagate_natural_height(true)
+            .propagate_natural_width(true)
             .max_content_height(377)
             .build();
         let popover = gtk::Popover::builder()

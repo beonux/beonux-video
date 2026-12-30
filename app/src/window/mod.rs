@@ -26,6 +26,8 @@ use crate::width::Width;
 
 /// Long enough to look for a control and to reach it.
 pub const CALM: Duration = Duration::from_secs(3);
+/// A window waits so long for the shape of its film, and no longer.
+pub const PATIENCE: Duration = Duration::from_secs(2);
 
 /// What the window needs from outside.
 #[derive(Clone, Debug)]
@@ -79,12 +81,16 @@ mod imp {
         /// Counts what a person did, so that only the last wait hides the controls.
         pub(super) moves: Cell<u32>,
         pub(super) pointer: Cell<(f64, f64)>,
+        /// It is in the window.
+        pub(super) is_inside: Cell<bool>,
         /// The computer stays awake while this is held.
         pub(super) awake: Cell<Option<u32>>,
         /// The end that the media keys and the lock screen reach.
         pub(super) hold: RefCell<Option<Hold>>,
         /// Where the film is on the disk.
         pub(super) path: RefCell<PathBuf>,
+        /// It comes to the screen as soon as it is ready.
+        pub(super) is_awaited: Cell<bool>,
         /// The files with subtitles beside it.
         pub(super) files: RefCell<Vec<Beside>>,
     }
@@ -324,6 +330,7 @@ impl Window {
             self.fit();
         });
         self.change(|player, now| player.hear(news, now));
+        self.come_if_ready();
     }
 
     /// Bring everything in line with the film.

@@ -82,6 +82,9 @@ pub fn list() {
     opener.popup();
     for (_, button) in window.bar().tracks.buttons.borrow().iter() {
         assert!(sides.iter().all(|&side| button.measure(side, -1).0 >= 44));
+        let name = button.child().expect("a name");
+        let whole = name.measure(Orientation::Horizontal, -1).1;
+        until("the whole name", || name.width() >= whole);
     }
     shoot(&window, "tracks");
     window.open(&film("h264.mp4"));

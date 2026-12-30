@@ -178,6 +178,48 @@ pub fn calm() {
     );
 }
 
+/// The controls stay while the film plays.
+fn stay(window: &Window) {
+    window.act(Deed::Begin);
+    for_a_while(CALM + Duration::from_millis(100));
+    assert!(window.is_revealed() && is_wanted(window));
+}
+
+/// GTK takes the last place of a finger for a pointer that rests there.
+pub fn used() {
+    let window = playing("h264.mp4");
+    let bar = &window.bar().all;
+    bar.set_state_flags(gtk::StateFlags::PRELIGHT, false);
+    window.wake();
+    go_away(&window);
+    let place = bar.compute_bounds(&*window).expect("a place").center();
+    window.follow_pointer((place.x().into(), place.y().into()));
+    stay(&window);
+    window.forget_pointer();
+    go_away(&window);
+    window.forget_pointer();
+    assert!(!window.is_revealed(), "nobody wants them");
+    window.act(Deed::Toggle);
+    window.wake();
+    for_a_while(CALM + Duration::from_millis(100));
+    window.act(Deed::Begin);
+    window.act(Deed::Toggle);
+    for_a_while(CALM + Duration::from_millis(300));
+    assert!(
+        is_wanted(&window) && !window.is_revealed(),
+        "their time began"
+    );
+    for opener in [&window.bar().speed, &window.bar().tracks.opener] {
+        opener.set_visible(true);
+        window.wake();
+        until("the controls", || opener.is_mapped());
+        opener.popup();
+        stay(&window);
+        opener.popdown();
+        go_away(&window);
+    }
+}
+
 pub fn finger() {
     let window = playing("h264.mp4");
     window.wake();
