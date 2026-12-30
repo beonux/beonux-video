@@ -60,8 +60,13 @@ impl Turn {
             Piece::Picture(picture) => self.picture(held, time, picture),
             Piece::Sound(sound) => self.sound(held, time, sound),
             Piece::Bytes(Bytes { about, .. }) => {
-                let before = (about, self.pictures.len(), self.sounds.len());
-                assert_eq!(before, (FILM, 0, 0), "the film is told first");
+                assert_eq!(about, FILM);
+                let is_first = self.pictures.is_empty() && self.sounds.is_empty();
+                let is_sizeless = self.film.as_ref().is_some_and(|film| film.size.is_none());
+                assert!(
+                    is_first || is_sizeless,
+                    "told first, again only for its size"
+                );
                 let mut bytes = vec![0; held.bytes()];
                 held.copy(&mut bytes);
                 self.film = Some(read_film(&bytes).expect("a film that can be"));
