@@ -4,10 +4,12 @@
 //! The style that all apps share gives its colours names. A set gives the same names other
 //! values, so nothing in a window has to know about it.
 
+use std::cell::RefCell;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 use beonux_look::colours::{DUSK, PORCELAIN};
-use beonux_video::tint::Colour;
+use beonux_video::tint::{from_picture, Colour};
 use beonux_video::{Set, Tint};
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
@@ -103,25 +105,93 @@ fn keep(file: &Path, set: Set) {
     }
 }
 
+/// The choice of a person for the colours of every window of the program.
+#[derive(Debug)]
+pub struct Offer {
+    dress: Dress,
+    /// Holds the choice, and hears of another one.
+    action: gio::SimpleAction,
+    /// The points of the cover that plays, for the set that takes its colours from there.
+    cover: RefCell<Vec<Colour>>,
+    /// Says whether the desktop is dark. Some desktops do not say it.
+    desktop: Option<gio::Settings>,
+}
+
 /// Let a person choose the colours of every window of this program, and remember them in this
-/// file.
-pub fn offer(app: &gtk::Application, display: &gdk::Display, file: PathBuf) {
-    let dress = Dress::new(display);
+/// file. This lasts as long as what it returns.
+#[must_use]
+pub fn offer(app: &gtk::Application, display: &gdk::Display, file: PathBuf) -> Rc<Offer> {
     let before = std::fs::read_to_string(&file).unwrap_or_default();
-    let set = Set::named(before.trim());
-    dress.wear(set.tint().as_ref());
-    let kind = Some(glib::VariantTy::STRING);
-    let state = set.name().to_variant();
-    let action = gio::SimpleAction::new_stateful("colours", kind, &state);
-    action.connect_activate(move |action, wanted| {
+    let state = Set::named(before.trim()).name().to_variant();
+    let offer = Rc::new(Offer {
+        dress: Dress::new(display),
+        action: gio::SimpleAction::new_stateful("colours", Some(glib::VariantTy::STRING), &state),
+        cover: RefCell::default(),
+        desktop: desktop(),
+    });
+    offer.wear();
+    let own = Rc::downgrade(&offer);
+    offer.action.connect_activate(move |action, wanted| {
         let wanted = wanted.and_then(|name| name.str());
         wanted.map(Set::named).inspect(|&set| {
-            dress.wear(set.tint().as_ref());
             action.set_state(&set.name().to_variant());
             keep(&file, set);
         });
+        own.upgrade().inspect(|offer| offer.wear());
     });
-    app.add_action(&action);
+    let own = Rc::downgrade(&offer);
+    offer.desktop.iter().for_each(|desktop| {
+        let own = own.clone();
+        desktop.connect_changed(Some(SCHEME), move |_, _| {
+            own.upgrade().inspect(|offer| offer.wear());
+        });
+    });
+    app.add_action(&offer.action);
+    offer
+}
+
+/// The setting of the desktop that is dark or light, and the interface that has it.
+const SCHEME: &str = "color-scheme";
+const LOOK: &str = "org.gnome.desktop.interface";
+
+fn desktop() -> Option<gio::Settings> {
+    let schema = gio::SettingsSchemaSource::default()?.lookup(LOOK, true)?;
+    schema.has_key(SCHEME).then(|| gio::Settings::new(LOOK))
+}
+
+impl Offer {
+    /// The set that a person chose.
+    #[must_use]
+    pub fn set(&self) -> Set {
+        let state = self.action.state();
+        Set::named(
+            state
+                .as_ref()
+                .and_then(|name| name.str())
+                .unwrap_or_default(),
+        )
+    }
+
+    /// This cover plays now. Without points there is none, and the windows wear our own colours.
+    pub fn show_cover(&self, points: Vec<Colour>) {
+        self.cover.replace(points);
+        if self.set() == Set::Cover {
+            self.wear();
+        }
+    }
+
+    fn wear(&self) {
+        let set = self.set();
+        let tint = if set == Set::Cover {
+            // The shared style is dark as well when a desktop does not say what it wants.
+            let is_dark = |desktop: &gio::Settings| desktop.string(SCHEME) == "prefer-dark";
+            let is_dark = self.desktop.as_ref().is_none_or(is_dark);
+            from_picture(self.cover.borrow().iter().copied(), is_dark)
+        } else {
+            set.tint()
+        };
+        self.dress.wear(tint.as_ref());
+    }
 }
 
 impl Dress {

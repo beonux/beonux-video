@@ -24,6 +24,10 @@ pub struct Menu {
 
 /// A line with a symbol in front, and a hint or an arrow at its end.
 fn line(symbol: &str, name: &str, end: Option<gtk::Widget>) -> gtk::Button {
+    filled(gtk::Button::new(), symbol, name, end)
+}
+
+fn filled<B: IsA<gtk::Button>>(line: B, symbol: &str, name: &str, end: Option<gtk::Widget>) -> B {
     let row = gtk::Box::new(Orientation::Horizontal, 8);
     row.append(&gtk::Image::from_icon_name(symbol));
     let label = gtk::Label::builder()
@@ -33,8 +37,8 @@ fn line(symbol: &str, name: &str, end: Option<gtk::Widget>) -> gtk::Button {
         .build();
     row.append(&label);
     end.inspect(|end| row.append(end));
-    let line = gtk::Button::builder().child(&row).build();
-    line.update_property(&[Property::Label(name)]);
+    line.as_ref().set_child(Some(&row));
+    line.as_ref().update_property(&[Property::Label(name)]);
     line
 }
 
@@ -90,6 +94,28 @@ impl Menu {
         });
         self.first.append(&line);
         line
+    }
+
+    /// A line that is on or off. The menu stays, so that a person sees it.
+    pub fn add_switch(&self, symbol: &str, name: &str) -> gtk::ToggleButton {
+        let line = filled(gtk::ToggleButton::new(), symbol, name, None);
+        self.first.append(&line);
+        line
+    }
+
+    /// A line that says at its end how something stands. The menu stays, as a press changes it.
+    pub fn add_state(&self, symbol: &str, name: &str) -> (gtk::Button, gtk::Label) {
+        let state = gtk::Label::builder().css_classes(["quiet"]).build();
+        let line = line(symbol, name, Some(state.clone().upcast()));
+        self.first.append(&line);
+        (line, state)
+    }
+
+    /// What comes next is of another kind.
+    pub fn add_rule(&self) -> gtk::Separator {
+        let rule = gtk::Separator::new(Orientation::Horizontal);
+        self.first.append(&rule);
+        rule
     }
 
     /// A line that opens a page with these choices. On the page a line with its name leads back.

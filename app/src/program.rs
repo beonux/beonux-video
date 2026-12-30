@@ -8,7 +8,7 @@ use beonux_texts::Language;
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
-use crate::dress;
+use crate::dress::{self, Offer};
 use crate::remote::{kinds, About, Remote};
 use crate::texts;
 use crate::window::{Setup, Window, STYLE};
@@ -17,6 +17,7 @@ use crate::window::{Setup, Window, STYLE};
 struct Program {
     setup: Setup,
     remote: OnceCell<Rc<Remote>>,
+    colours: OnceCell<Rc<Offer>>,
 }
 
 impl Program {
@@ -25,7 +26,10 @@ impl Program {
         beonux_look::style::install(STYLE);
         let display = gtk::gdk::Display::default();
         let file = self.setup.memory.join("colours");
-        display.inspect(|display| dress::offer(app, display, file));
+        let offer = display.map(|display| dress::offer(app, &display, file));
+        offer
+            .into_iter()
+            .for_each(|offer| self.colours.set(offer).unwrap_or_default());
         let bus = app.dbus_connection();
         let remote = bus.and_then(|bus| Remote::new(&bus, about(&self.setup.locale)).ok());
         remote
@@ -60,6 +64,7 @@ pub fn run(setup: Setup) -> glib::ExitCode {
     let program = Rc::new(Program {
         setup,
         remote: OnceCell::new(),
+        colours: OnceCell::new(),
     });
     let own = Rc::clone(&program);
     app.connect_startup(move |app| own.begin(app));
