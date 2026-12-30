@@ -5,6 +5,8 @@ use std::rc::Rc;
 
 use beonux_texts::Language;
 use beonux_video::film::SECOND;
+use beonux_video::Set;
+use beonux_video_app::dress::Dress;
 use beonux_video_app::keys::Deed;
 use beonux_video_app::small::Small;
 use beonux_video_app::window::Window;
@@ -57,6 +59,26 @@ pub fn shrinks() {
     assert!(!window.is_small());
     until_as_large(&window, before);
     until("the large bar", || window.bar().all.is_mapped());
+}
+
+/// Over a film the controls lie on dark, also when the window wears light colours. A dark set
+/// keeps its own.
+pub fn stays_dark() {
+    let window = playing("long.mp4");
+    let dress = Dress::new(&WidgetExt::display(&*window));
+    window.act(Deed::Small);
+    let play = &window.small().play;
+    for (set, wanted) in [
+        (Set::Paper, "rgb(13,13,24)"),
+        (Set::Amber, "rgb(26,18,6)"),
+        (Set::Meadow, "rgb(4,20,11)"),
+        (Set::Paper, "rgb(13,13,24)"),
+    ] {
+        dress.wear(set.tint().as_ref());
+        until("its ink", || play.color().to_str() == wanted);
+    }
+    dress.wear(None);
+    until("our own", || play.color().to_str() == "rgb(13,13,24)");
 }
 
 /// Audio Player gives it the names of the song. What is empty takes no room.
