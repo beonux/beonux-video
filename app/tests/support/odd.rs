@@ -2,6 +2,7 @@
 //! What happens seldom: decoders, sounds and graphics cards that do not do what they should.
 
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
 use beonux_video::film::SECOND;
 use beonux_video_app::keys::Deed;
@@ -148,6 +149,24 @@ pub fn still() {
         until("the end", || !is_wanted(&window));
         assert!(window.screen().is_filled() && title(&window).is_none());
     }
+}
+
+/// How many bytes of memory this process uses.
+fn used() -> u64 {
+    let about = std::fs::read_to_string("/proc/self/statm").unwrap();
+    let pages = about.split(' ').nth(1).unwrap();
+    pages.parse::<u64>().unwrap() * 4096
+}
+
+pub fn flooded() {
+    let window = pretended("silent-film nv12 flood");
+    until("the first picture", || window.screen().is_filled());
+    let (before, start) = (used(), Instant::now());
+    until("two seconds", || start.elapsed().as_secs() >= 2);
+    // A window that is busy with something else.
+    std::thread::sleep(Duration::from_secs(1));
+    let more = used().saturating_sub(before) / 1_000_000;
+    assert!(more < 30, "the window took {more} MB for words");
 }
 
 pub fn parts() {

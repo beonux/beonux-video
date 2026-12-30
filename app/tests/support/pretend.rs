@@ -11,7 +11,7 @@ use std::os::fd::{AsFd, OwnedFd};
 use beonux_common::handover::card::{Card, Plane};
 use beonux_common::handover::words::{Bytes, Order, Picture, Piece, Points, Samples, Sound};
 use beonux_common::handover::{received, Reader, Shown};
-use beonux_video::ask::{write_film, Trouble, Wish, COPY, FILM, TROUBLE};
+use beonux_video::ask::{write_film, write_line, Line, Trouble, Wish, COPY, FILM, LINE, TROUBLE};
 use beonux_video::film::{Track, SECOND};
 use beonux_video::Film;
 
@@ -102,8 +102,29 @@ impl Pretend {
             "note" => self.reader.note(self.turn, 99, 7).unwrap(),
             "trouble" => self.fail(),
             "sound" => self.sound(),
+            "flood" => self.flood(),
             _ => self.show_form(word),
         }
+    }
+
+    /// Words without an end, until the window takes no more or is gone.
+    fn flood(&self) {
+        let line = Line {
+            shown: 0..SECOND,
+            text: "x".repeat(2000),
+        };
+        let (reader, turn, bytes) = (self.reader.clone(), self.turn, write_line(&line));
+        let length = bytes.len() as u32;
+        // On a thread of its own, as this one hears which places are free again.
+        std::thread::spawn(move || {
+            while let Ok(Some(mut room)) = reader.room(turn, 0) {
+                room.write(0, &bytes).unwrap();
+                let about = LINE;
+                if room.send(Piece::Bytes(Bytes { about, length }), 0).is_err() {
+                    break;
+                }
+            }
+        });
     }
 
     fn show_form(&self, word: &str) {

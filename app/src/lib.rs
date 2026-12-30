@@ -17,6 +17,7 @@ pub mod line;
 pub mod list;
 pub mod menu;
 pub mod message;
+pub mod news;
 pub mod player;
 pub mod program;
 pub mod reader;

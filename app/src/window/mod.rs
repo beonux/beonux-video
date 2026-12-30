@@ -16,6 +16,7 @@ use gtk::{gio, glib};
 
 use crate::bar::{self, Bar, State};
 use crate::message::Message;
+use crate::news::passed_on;
 use crate::player::Player;
 use crate::reader::News;
 use crate::remote::Hold;
@@ -362,16 +363,11 @@ impl Window {
         let film = is_file.then(|| File::open(path).ok()).flatten()?;
         let number = self.imp().film.get();
         let window = glib::SendWeakRef::from(self.downgrade());
-        let tell = move |news| {
-            let (window, mut news) = (window.clone(), Some(news));
-            // Always through the main loop, so it runs on the thread of the window.
-            glib::idle_add_full(glib::Priority::DEFAULT, move || {
-                let heard = window.upgrade().zip(news.take());
-                let heard = heard.into_iter();
-                heard.for_each(|(window, news)| window.hear(number, news));
-                glib::ControlFlow::Break
-            });
-        };
+        let tell = passed_on(move |news| {
+            if let Some(window) = window.upgrade() {
+                window.hear(number, news);
+            }
+        });
         let setup = &self.parts().setup;
         let player = Player::open(film, &setup.decoder, &setup.sink, tell);
         player
