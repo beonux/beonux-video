@@ -25,6 +25,8 @@ mod refuses;
 mod stage;
 
 /// What is tried, and how.
+use gtk::glib;
+
 const TRIES: [(&str, fn()); 37] = [
     ("an empty window asks for a film", looks::empty),
     (
@@ -107,6 +109,12 @@ fn main() {
     }
     // The dialog of GTK itself, as that of a desktop belongs to another program.
     std::env::set_var("GDK_DEBUG", "no-portals");
+    // What GTK calls a wrong order of the program ends the tests.
+    let level = glib::LogLevels::LEVEL_CRITICAL;
+    glib::log_set_handler(Some("Gtk"), level, false, false, |_, _, said| {
+        assert!(!said.contains("assertion"), "{said}");
+        eprintln!("{said}");
+    });
     gtk::init().expect("a screen, such as that of xvfb-run");
     beonux_look::style::install(beonux_video_app::window::STYLE);
     let wanted = std::env::args().nth(1).unwrap_or_default();

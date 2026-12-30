@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! What the media keys, the control centre and the lock screen reach of a film.
+//! What the media keys and the lock screen reach of a film.
 
 use std::rc::Rc;
 

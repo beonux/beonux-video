@@ -37,7 +37,7 @@ impl Window {
         })
     }
 
-    /// Whether the window keeps the computer awake.
+    /// Whether the window asks the computer to stay awake.
     pub fn is_keeping_awake(&self) -> bool {
         self.imp().awake.get().is_some()
     }
@@ -57,7 +57,9 @@ impl Window {
                 awake.set(Some(app.inhibit(Some(self), flags, Some(&reason))));
             }
             (Some(cookie), false) => {
-                app.uninhibit(cookie);
+                // 0 says that this desktop has no such hold to give.
+                let held = (cookie > 0).then_some(cookie);
+                held.inspect(|cookie| app.uninhibit(*cookie));
                 awake.set(None);
             }
             _ => (),

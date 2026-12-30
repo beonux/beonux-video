@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! The media keys, the control centre and the lock screen reach a player through this.
+//! The media keys and the lock screen reach a player through this.
 //!
 //! They speak MPRIS 2.2 on the bus of the session: <https://specifications.freedesktop.org/mpris/latest/>.
 //! One [`Remote`] belongs to the whole program, as the bus knows programs and not windows. The
