@@ -6,3 +6,4 @@ fuzz/coverage/
 .DS_Store
 # What a fuzz run finds. scripts/check_seeds.sh replays what is kept in fuzz/corpus.
 fuzz/found/
+dist/

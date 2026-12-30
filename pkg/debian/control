@@ -1,0 +1,17 @@
+Source: beonux-video
+Section: video
+Priority: optional
+Maintainer: Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+Build-Depends: cargo (>= 1.92) | rustup, libgstreamer-plugins-base1.0-dev (>= 1.24), libgstreamer1.0-dev (>= 1.24), libgtk-4-dev (>= 4.20), pkgconf
+Standards-Version: 4.7.2
+Homepage: https://github.com/beonux/beonux-video
+Rules-Requires-Root: no
+
+Package: beonux-video
+Architecture: amd64 arm64
+Depends: ${shlibs:Depends}, gstreamer1.0-libav, gstreamer1.0-plugins-bad, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good
+Recommends: pipewire-pulse | pulseaudio
+Description: play films in a window, read by a locked process
+ Video Player plays the films on this computer. A process of its own reads
+ each film, and gives up the files of the person, the network and other
+ programs before it reads the first byte.
