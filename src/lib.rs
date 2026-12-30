@@ -13,9 +13,11 @@ pub mod follow;
 pub mod lines;
 pub mod play;
 pub mod queue;
+pub mod tint;
 pub mod words;
 
 pub use film::{Film, Track};
 pub use follow::Follow;
 pub use play::{Playing, Speed};
 pub use queue::Queue;
+pub use tint::{Set, Tint};

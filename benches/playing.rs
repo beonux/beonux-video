@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use beonux_video::ask::{read_film, read_line, write_film, write_line, Line, Wish};
 use beonux_video::film::SECOND;
 use beonux_video::lines::{read_lines, words_at};
+use beonux_video::tint::{from_hue, from_picture};
 use beonux_video::words::clock;
 use beonux_video::{Film, Follow, Playing, Queue, Speed, Track};
 
@@ -138,6 +139,22 @@ fn main() {
     choose();
     hand_over();
     show();
+    dress();
+}
+
+/// The colours for a cover in the bar, which has 68 by 68 points.
+fn dress() {
+    let cover: Vec<[u8; 3]> = (0..68 * 68)
+        .map(|at: u32| [at, at / 7, at / 23].map(|part| (part % 256) as u8))
+        .collect();
+    let long = Duration::from_millis(3);
+    time_often(100, "the colours of a cover", long, |count| {
+        from_picture(cover.iter().copied(), count % 2 == 0)
+    });
+    let short = Duration::from_micros(5);
+    time("the colours of one hue", short, |hue| {
+        from_hue(hue as f64, true)
+    });
 }
 
 /// The subtitles of a long film, and a look at them for one picture.

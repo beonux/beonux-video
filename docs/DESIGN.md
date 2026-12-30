@@ -109,6 +109,8 @@ When the decoder ends by itself, or a film is damaged, the window says so in the
 
 Subtitles inside the film and `.srt` or `.vtt` files beside it are drawn by the window in the font of the desktop, as plain text, white on a dark ground of their own. The files are those with the name of the film, also with a language in it, such as `Film.fr.srt`; at most eight are offered, and 4 MB of each are read. Nothing is shown until a person chooses it, in one list with the sounds of the film. The button for that list is there when there is a choice. Subtitles that are pictures are not offered.
 
+The style that all Beonux apps share gives its ten colours names. A set of colours (`src/tint.rs`) gives the same names other values, and `Dress` in the window lays it over every window of the program, so the layout never changes. Three sets are always the same: Amber, Paper and Meadow. One comes from the cover of an album: only its hue, the strongest of 24, while how light each colour is stands fixed in OKLCH. So text has a contrast of at least 7 to 1 with every cover; a test measures 3,600 hues in dark and light. A cover without colours gives none, and the window keeps our own. Audio Player takes both parts from here.
+
 The computer does not dim its screen or go to sleep while a film plays. The media keys and the lock screen reach the app through MPRIS 2.2. The bus knows programs and not windows, so with several films the window that was used last answers. Only files of this computer are opened that way, and a value outside its range is brought into it. Files, sleep and the rest of the desktop are asked through portals, so the app runs on other Linux desktops too.
 
 ## What it does not do

@@ -3,6 +3,8 @@
 
 use std::time::Duration;
 
+use beonux_video::Set;
+use beonux_video_app::dress::Dress;
 use beonux_video_app::keys::Deed;
 use beonux_video_app::window::Window;
 use gtk::graphene::Rect;
@@ -19,6 +21,26 @@ pub fn empty() {
     window.act(Deed::Toggle);
     assert!(!window.is_revealed(), "there is nothing to play");
     shoot(&window, "empty");
+}
+
+/// The windows wear another set of colours at once, and take it off again.
+pub fn dressed() {
+    let window = playing("h264.mp4");
+    let play = &window.bar().play;
+    let ink = || play.color().to_str().to_string();
+    let before = ink();
+    let dress = Dress::new(&WidgetExt::display(&*window));
+    for (set, wanted) in [
+        (Set::Amber, "rgb(26,18,6)"),
+        (Set::Paper, "rgb(255,255,255)"),
+        (Set::Meadow, "rgb(4,20,11)"),
+    ] {
+        dress.wear(set.tint().as_ref());
+        until("the set is worn", || ink() == wanted);
+        shoot(&window, set.name());
+    }
+    dress.wear(None);
+    until("our own colours are back", || ink() == before);
 }
 
 /// Everything in the bar that can be pressed or moved.
