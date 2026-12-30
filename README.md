@@ -149,7 +149,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | Window | Light and dark, English and French | Tested with real films |
 | Window | The media keys and the lock screen reach the film (MPRIS) | Seen in a test machine |
 | Window | Other sounds, and subtitles from the film or from an `.srt` or `.vtt` file beside it | Tested with made films |
-| Window | The place where you stopped | Not built yet |
+| Window | Go on with a film where you stopped, for the last 100 films | Tested with a made film |
 
 It will not play Windows Media files (`.wmv`, `.wma`), discs with copy protection, or streams from the internet.
 
@@ -204,7 +204,7 @@ Every control has 44 by 44 pixels or more. The Beonux symbol at the top left ope
 
 ### Rules with a proof
 
-[Lean](proofs/VideoProofs/) shows on a model that the place never leaves the film, that a film never goes back by itself, that a jump lands where it was asked or at an end, and that a picture is due exactly when the film comes to it. A choice of subtitles always comes back from its message. The window hears of the end of a film once, after the last picture and the last sound. That the messages are read only where they are is proved in [beonux-common](https://github.com/beonux/beonux-common#checks). The tests try the same with 10,000 people who press what they like.
+[Lean](proofs/VideoProofs/) shows on a model that the place never leaves the film, that a film never goes back by itself, that a jump lands where it was asked or at an end, and that a picture is due exactly when the film comes to it. A choice of subtitles always comes back from its message. The list of films has 100 at most, and gives back the place that was written. The window hears of the end of a film once, after the last picture and the last sound. That the messages are read only where they are is proved in [beonux-common](https://github.com/beonux/beonux-common#checks). The tests try the same with 10,000 people who press what they like.
 
 ---
 
@@ -234,7 +234,7 @@ fn evening(film: Film, now: Time) -> Playing {
 
 ## When not to use beonux-video
 
-Do not use it yet when you want a finished player: it does not remember where you stopped, and it shows no subtitles that are pictures, as on a DVD or a Blu-ray disc.
+Do not use it yet when you want a finished player: it shows no subtitles that are pictures, as on a DVD or a Blu-ray disc.
 
 ---
 

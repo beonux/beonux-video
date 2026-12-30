@@ -4,7 +4,7 @@
 
 Video Player plays one film in one window. It opens a file from Files, from another app or from its own button, and it starts to play at once.
 
-This page says what will be built. Steps 1 to 4 exist: the state of playing, the messages between the window and the decoder, the decoder, and the window without the list of places. The measurements at the end were made with GStreamer alone, before any code; those of the decoder are in [the benchmarks](BENCHMARKS.md).
+This page says what will be built. Steps 1 to 4 exist: the state of playing, the messages between the window and the decoder, the decoder, and the window. The measurements at the end were made with GStreamer alone, before any code; those of the decoder are in [the benchmarks](BENCHMARKS.md).
 
 ## What must hold
 
@@ -47,7 +47,7 @@ sound. GTK 4: the parts that draw a window.
 
 ### The data
 
-A film is its open file, its name, its length, its size in pixels, and three lists: pictures, sound and subtitles, each entry with a number, a language and a name. Playing has one state: the place in the film, whether it plays, the speed, the volume, and which sound and subtitles are chosen. The app remembers one thing between two starts: where a person stopped, for the last 100 films. An entry holds the size of the file, a checksum of its first and last 64 KiB, the place and the day, and no name or folder. A film that was watched to the end is taken off the list, a switch turns the list off, and a button empties it.
+A film is its open file, its name, its length, its size in pixels, and three lists: pictures, sound and subtitles, each entry with a number, a language and a name. Playing has one state: the place in the film, whether it plays, the speed, the volume, and which sound and subtitles are chosen. The app remembers two things between two starts: the colours, and where a person stopped in the last 100 films. An entry holds the size of the file, a checksum of its first and last 64 KiB, and the place, so it has no name, folder or day. The film goes on by itself from there, also under another name. A film begins from its beginning when it is shorter than five minutes, when a person stopped in its first minute, or when it was almost over: its last twentieth, at most five minutes. The list is one text file, `~/.local/share/beonux-video/places`, which only the person can read. It is written when a film is put away, and once in each minute of a film. The button that empties the list comes with the start page.
 
 ### The decoder
 
@@ -154,7 +154,7 @@ Each step ends with tests of every line, benchmarks and the proofs that belong t
 2. The words between window and decoder that the hand-over does not have yet, such as the list of sounds. The reader for them is shared, in beonux-common: fuzzed there, and Anneal shows that it never goes past what it was given. Here `make fuzz` sends it damaged films, lines and wishes.
 3. The decoder, locked in, with a test for each row of "It may not".
 4. The window with its bar, in light and dark, in English and French.
-5. Subtitles and other sounds (done), and the list of places.
+5. Subtitles and other sounds (done), and the list of places (done).
 6. MPRIS and sleep (done), and portals.
 7. The image: open each test film from Files.
 8. Real computers: AMD, Intel, NVIDIA and an Intel Mac.

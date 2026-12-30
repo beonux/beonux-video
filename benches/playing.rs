@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use beonux_video::ask::{read_film, read_line, write_film, write_line, Line, Wish};
 use beonux_video::film::SECOND;
 use beonux_video::lines::{read_lines, words_at};
+use beonux_video::places::{Mark, Places, PART};
 use beonux_video::tint::{from_hue, from_picture};
 use beonux_video::words::clock;
 use beonux_video::{Film, Follow, Playing, Queue, Speed, Track};
@@ -140,6 +141,26 @@ fn main() {
     hand_over();
     show();
     dress();
+    remember();
+}
+
+/// The mark of a film, and a place in a full list.
+fn remember() {
+    let part: Vec<u8> = (0..PART).map(|at| (at % 251) as u8).collect();
+    let long = Duration::from_millis(1);
+    time_often(100, "the mark of a film", long, |size| {
+        Mark::new(size, &part, &part)
+    });
+    let mark = |size| Mark::new(size, b"first", b"last");
+    let mut places = Places::default();
+    (0..100).for_each(|size| places.note(mark(size), 3600 * SECOND, None));
+    let short = Duration::from_micros(20);
+    time("note a place in a full list", short, |size| {
+        places.note(mark(size), 3600 * SECOND, None);
+    });
+    let text = places.to_text();
+    let long = Duration::from_micros(200);
+    time_often(100, "read a full list", long, |_| Places::read(&text));
 }
 
 /// The colours for a cover in the bar, which has 68 by 68 points.

@@ -17,6 +17,8 @@ mod looks;
 mod menu;
 #[path = "support/odd.rs"]
 mod odd;
+#[path = "support/places.rs"]
+mod places;
 #[path = "support/plays.rs"]
 mod plays;
 #[path = "support/pretend.rs"]
@@ -33,7 +35,7 @@ mod words;
 /// What is tried, and how.
 use gtk::glib;
 
-const TRIES: [(&str, fn()); 51] = [
+const TRIES: [(&str, fn()); 54] = [
     ("an empty window asks for a film", looks::empty),
     (
         "every control has room for a finger",
@@ -46,6 +48,12 @@ const TRIES: [(&str, fn()); 51] = [
     ("the menu has the sounds and subtitles too", menu::tracks),
     ("a person chooses the colours in the menu", menu::colours),
     ("the next start has the same colours", menu::remembered),
+    ("a film goes on where a person stopped", places::goes_on),
+    ("a film that is over begins again", places::over),
+    (
+        "a place that cannot be written stops nothing",
+        places::unwritten,
+    ),
     ("a French person reads French", looks::french),
     ("the controls go away and come back", looks::calm),
     ("a finger shows the controls and hides them", looks::finger),

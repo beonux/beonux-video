@@ -106,6 +106,11 @@ impl Player {
         self.is_wanted
     }
 
+    /// Whether the decoder has said what film it is.
+    pub fn is_known(&self) -> bool {
+        self.is_known
+    }
+
     /// Why it does not go on.
     pub fn trouble(&self) -> Option<Trouble> {
         self.trouble
