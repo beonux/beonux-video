@@ -12,7 +12,8 @@ use gtk::prelude::*;
 use gtk::{Orientation, Widget};
 
 use crate::stage::{
-    empty as window, film, for_a_while, is_wanted, playing, shoot, shoot_list, until, CALM,
+    assert_that_the_handle_has_room, empty as window, film, for_a_while, is_wanted, playing, shoot,
+    shoot_list, until, CALM,
 };
 
 pub fn empty() {
@@ -101,6 +102,7 @@ pub fn room_for_a_finger() {
     assert_eq!(bar.width(), 610.0, "all that a small window has");
     let open = &window.message().open;
     assert!(open.measure(Orientation::Vertical, -1).0 >= 44);
+    assert_that_the_handle_has_room(&window);
     shoot(&window, "plays");
 }
 
@@ -137,6 +139,7 @@ pub fn narrow() {
             );
         }
     }
+    assert_that_the_handle_has_room(&window);
     shoot(&window, "narrow");
 }
 

@@ -12,7 +12,9 @@ use beonux_video_app::small::Small;
 use beonux_video_app::window::Window;
 use gtk::prelude::*;
 
-use crate::stage::{empty, film, is_wanted, place, playing, shoot, until};
+use crate::stage::{
+    assert_that_the_handle_has_room, empty, film, is_wanted, place, playing, shoot, until,
+};
 
 /// The window has this size, on a desktop that lets it choose.
 fn until_as_large(window: &Window, size: (i32, i32)) {
@@ -35,6 +37,7 @@ pub fn shrinks() {
         small.play.is_mapped() && small.play.width() > 0
     });
     assert!(!window.bar().all.is_mapped() && !window.top().full.is_visible());
+    assert_that_the_handle_has_room(&window);
     shoot(&window, "small");
     for part in [&small.back, &small.play, &small.on, opener] {
         let place = part.compute_bounds(&window.0).unwrap();

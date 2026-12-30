@@ -202,4 +202,9 @@ fn main() {
         attempt();
         println!("ok    {name}");
     }
+    // Some films were closed before anything was written down.
+    let memory = stage::memory();
+    if memory.exists() {
+        std::fs::remove_dir_all(memory).expect("nothing is left behind");
+    }
 }

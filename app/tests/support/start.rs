@@ -15,7 +15,9 @@ use gtk::gdk::{Key, ModifierType};
 use gtk::glib;
 use gtk::prelude::*;
 
-use crate::stage::{film, made, memory, place, setup, shoot, until, Stage};
+use crate::stage::{
+    assert_that_the_handle_has_room, film, made, memory, place, setup, shoot, until, Stage,
+};
 
 const MINUTE: Time = 60 * SECOND;
 
@@ -104,6 +106,7 @@ pub fn continues() {
 pub fn forgets() {
     let window = at_home(&FILMS[..2], "fr_FR.UTF-8", (400, 720));
     until_filled(&window, 2);
+    assert_that_the_handle_has_room(&window);
     shoot(&window, "start-narrow");
     // Beside the symbol is no room, so the heading stands above the films.
     let (title, _) = window.start_page().title();

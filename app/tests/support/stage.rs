@@ -95,6 +95,18 @@ pub fn playing(name: &str) -> Stage {
     window
 }
 
+/// The handle of a window stands at the middle of its top edge, and no control lies there.
+pub fn assert_that_the_handle_has_room(window: &Window) {
+    let middle = f64::from(window.width()) / 2.0;
+    for side in [-18.0, 0.0, 18.0] {
+        for depth in [2.0, 22.0, 42.0] {
+            let hit = window.pick(middle + side, depth, gtk::PickFlags::DEFAULT);
+            let button = hit.and_then(|hit| hit.ancestor(gtk::Button::static_type()));
+            assert!(button.is_none(), "{button:?} lies at {side}, {depth}");
+        }
+    }
+}
+
 /// Let the window work until this holds.
 pub fn until(what: &str, holds: impl Fn() -> bool) {
     let start = Instant::now();
