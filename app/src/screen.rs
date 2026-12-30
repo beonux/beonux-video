@@ -79,16 +79,16 @@ fn fitted(size: (f32, f32), room: (f32, f32)) -> (f32, f32) {
     )
 }
 
-/// A window takes this part of each side of the screen at most, and so the golden share of
-/// the whole screen.
+/// A window takes this part of each side of the room at most, and so the golden share of
+/// the whole room.
 const SHARE: f32 = 0.786;
 /// The controls and the space beside them.
 const CONTROLS: f32 = 636.0;
 
-/// The size of a window that a film of this size fills, on a screen of this size. The film is
+/// The size of a window that a film of this size fills, where a desktop gives it so much room. The film is
 /// as large as it is, but not larger than there is room, and as wide as the controls.
-pub fn window_size(film: (f32, f32), screen: (f32, f32)) -> (i32, i32) {
-    let most = (screen.0 / film.0).min(screen.1 / film.1) * SHARE;
+pub fn window_size(film: (f32, f32), room: (f32, f32)) -> (i32, i32) {
+    let most = (room.0 / film.0).min(room.1 / film.1) * SHARE;
     let factor = (CONTROLS / film.0).max(1.0).min(most);
     let side = |side: f32| (side * factor).round() as i32;
     (side(film.0), side(film.1))
