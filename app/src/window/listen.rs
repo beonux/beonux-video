@@ -25,6 +25,10 @@ impl Window {
             opener.connect_active_notify(move |_| {
                 window.upgrade().inspect(Self::wake);
             });
+            let window = self.downgrade();
+            opener.set_create_popup_func(move |opener| {
+                window.upgrade().inspect(|window| window.limit(opener));
+            });
         }
         self.connect_fullscreened_notify(|window| {
             window.show_bar();

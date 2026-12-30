@@ -18,6 +18,8 @@ popover.speeds > contents { padding: 5px; border: 1px solid var(--bx-edge); bord
 popover.speeds button { min-width: 89px; min-height: 34px; padding: 5px 13px; border: none; border-radius: 8px; box-shadow: none; background: none; color: var(--bx-text); }
 popover.speeds button:hover { background: var(--bx-raised); }
 popover.speeds button:checked { background: var(--bx-accent); color: var(--bx-ink); font-weight: 600; }
-popover.speeds button:focus-visible { outline: 2px solid var(--bx-text); outline-offset: 1px; }
+/* Inside the line, as a list that scrolls cuts off what is outside. */
+popover.speeds button:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -3px; }
+popover.speeds button:checked:focus-visible { outline-color: var(--bx-ink); }
 
 .message { padding: 34px; }
