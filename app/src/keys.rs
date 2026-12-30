@@ -64,7 +64,8 @@ pub fn deed(key: Key, held: ModifierType, focus: Focus) -> Option<Deed> {
 }
 
 /// The keys that a line with a knob has for itself.
-fn moves(key: Key) -> Option<Deed> {
+#[must_use]
+pub fn moves(key: Key) -> Option<Deed> {
     match key {
         Key::Left => Some(Deed::Jump(-10)),
         Key::Right => Some(Deed::Jump(10)),

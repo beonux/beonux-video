@@ -86,7 +86,8 @@ fn opener(language: &Language) -> gtk::Button {
 impl Tile {
     fn new(film: Film, choose: &Chooser) -> Self {
         let name = film.path.file_stem().unwrap_or_default().to_string_lossy();
-        let name = name.into_owned();
+        // A name can have more than one line. Here it has one.
+        let name = name.replace(char::is_control, " ");
         let (title, more) = (label("title"), label("more"));
         title.set_label(&name);
         let poster = Poster::default();
@@ -145,12 +146,14 @@ impl Tile {
     }
 
     /// Look into the film. A graphics card that cannot share its picture is asked for a copy.
-    async fn look(&self, decoder: &Path, language: &Language) {
+    async fn look(&self, decoder: &Path, language: &Language, is_wanted: impl Fn() -> bool) {
         for has_copies in [false, true] {
             let (path, decoder) = (self.film.path.clone(), decoder.to_owned());
             let stopped = self.film.stopped;
             let look = move || peek(&path, &decoder, stopped, has_copies);
-            let Some(seen) = gio::spawn_blocking(look).await.ok().flatten() else {
+            let seen = gio::spawn_blocking(look).await.ok().flatten();
+            // The page may be gone by now.
+            let Some(seen) = seen.filter(|_| is_wanted()) else {
                 return;
             };
             self.tell(seen.film.length, language);
@@ -246,10 +249,11 @@ impl Start {
         let tiles = self.tiles();
         glib::spawn_future_local(async move {
             for tile in tiles {
-                if start.count.get() != mine {
+                let is_wanted = || start.count.get() == mine;
+                if !is_wanted() {
                     return;
                 }
-                tile.look(&decoder, &start.language).await;
+                tile.look(&decoder, &start.language, is_wanted).await;
             }
         });
     }

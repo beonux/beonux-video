@@ -271,7 +271,7 @@ impl Window {
     fn say(&self, said: Option<Said>) {
         let parts = self.parts();
         parts.message.say(said, &parts.language);
-        parts.start.clear();
+        self.leave_start();
         // The film lies on black. Words lie on the colour of the theme, so they can be read.
         let is_film = said.is_none();
         self.set_small(is_film && self.is_small());

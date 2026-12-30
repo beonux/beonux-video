@@ -63,12 +63,13 @@ pub fn speed(speed: Speed, language: &Language) -> String {
 }
 
 /// So many minutes, and hours when there are some. A part of a minute counts as one.
-fn time(length: Time, [minutes, hours]: [&str; 2], language: &Language) -> String {
+fn time(length: Time, [minutes, hours, full]: [&str; 3], language: &Language) -> String {
     let count = length.div_ceil(60 * SECOND).max(1);
     let (whole, rest) = (count / 60, count % 60);
     if whole == 0 {
         return language.say(minutes).replace("{}", &rest.to_string());
     }
+    let hours = if rest == 0 { full } else { hours };
     let text = language.say(hours).replacen("{}", &whole.to_string(), 1);
     text.replace("{}", &rest.to_string())
 }
@@ -76,13 +77,14 @@ fn time(length: Time, [minutes, hours]: [&str; 2], language: &Language) -> Strin
 /// How long a film is.
 #[must_use]
 pub fn long(length: Time, language: &Language) -> String {
-    time(length, ["{} min", "{} h {} min"], language)
+    time(length, ["{} min", "{} h {} min", "{} h"], language)
 }
 
 /// How much of a film is left.
 #[must_use]
 pub fn left(length: Time, language: &Language) -> String {
-    time(length, ["{} min left", "{} h {} min left"], language)
+    let texts = ["{} min left", "{} h {} min left", "{} h left"];
+    time(length, texts, language)
 }
 
 #[cfg(test)]
@@ -95,10 +97,12 @@ mod tests {
         assert_eq!(long(0, &english), "1 min");
         assert_eq!(long(52 * 60 * SECOND, &english), "52 min");
         assert_eq!(long(98 * 60 * SECOND, &french), "1 h 38 min");
+        assert_eq!(long(120 * 60 * SECOND, &english), "2 h");
+        assert_eq!(left(60 * 60 * SECOND, &english), "1 h left");
         assert_eq!(left(41 * 60 * SECOND - 1, &english), "41 min left");
         assert_eq!(left(77 * 60 * SECOND, &english), "1 h 17 min left");
-        assert_eq!(left(41 * 60 * SECOND, &french), "encore 41 min");
-        assert_eq!(left(120 * 60 * SECOND, &french), "encore 2 h 0 min");
+        assert_eq!(left(41 * 60 * SECOND, &french), "Il reste 41 min");
+        assert_eq!(left(120 * 60 * SECOND, &french), "Il reste 2 h");
     }
     use beonux_video::Set;
 

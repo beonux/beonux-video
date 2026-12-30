@@ -32,10 +32,13 @@ fn locale() -> String {
         .unwrap_or_default()
 }
 
-/// The folder for films, which has another name in each language.
+/// The folder for films, which has another name in each language. When it was deleted, the
+/// desktop names the home folder, whose films are nobody's business.
 fn films() -> PathBuf {
+    let home = gtk::glib::home_dir();
     let folder = gtk::glib::user_special_dir(gtk::glib::UserDirectory::Videos);
-    folder.unwrap_or_else(|| gtk::glib::home_dir().join("Videos"))
+    let folder = folder.filter(|folder| *folder != home);
+    folder.unwrap_or_else(|| home.join("Videos"))
 }
 
 fn main() -> gtk::glib::ExitCode {

@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Finds the films of a person: those that go on from somewhere, and the new ones.
 
-use std::fs;
+use std::cell::OnceCell;
+use std::collections::{HashSet, VecDeque};
+use std::ffi::OsStr;
+use std::fs::{self, File};
+use std::io::Read;
+use std::os::unix::fs::FileExt;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -16,7 +21,11 @@ pub const CONTINUED: usize = 3;
 pub const NEW: usize = 4;
 /// Folders lie so deep in each other at most, and hold so many files that are looked at.
 const DEEP: usize = 4;
-const MANY: usize = 10_000;
+const MANY: usize = 100_000;
+/// File managers read in this file what a person has hidden in a folder.
+const HIDDEN: &str = ".hidden";
+/// So much of it is read.
+const LONG: u64 = 65_536;
 /// What the files of films are called. The decoder says later whether they are some.
 const KINDS: [&str; 12] = [
     "avi", "m2ts", "m4v", "mkv", "mov", "mp4", "mpeg", "mpg", "mts", "ogv", "ts", "webm",
@@ -38,6 +47,8 @@ pub struct Found {
     pub continued: Vec<Film>,
     /// The newest one comes first.
     pub new: Vec<Film>,
+    /// Whether a place in any film is known, also in one that is elsewhere.
+    pub has_places: bool,
 }
 
 impl Found {
@@ -52,6 +63,45 @@ struct Seen {
     path: PathBuf,
     size: u64,
     since: SystemTime,
+    /// Reading it takes long, so it happens once.
+    mark: OnceCell<Option<Mark>>,
+}
+
+impl Seen {
+    fn mark(&self) -> Option<Mark> {
+        *self.mark.get_or_init(|| mark(&self.path).ok())
+    }
+
+    /// Programs in TypeScript have the names of films that a camera wrote. Such a film begins
+    /// each packet with the same byte.
+    fn has_packets(&self) -> bool {
+        let kind = self.path.extension().unwrap_or_default();
+        let front = match kind.to_ascii_lowercase().to_str() {
+            Some("ts") => 0,
+            Some("mts" | "m2ts") => 4,
+            _ => return true,
+        };
+        let size = 188 + front;
+        let begins = |file: &File, place| {
+            let mut byte = [0];
+            file.read_exact_at(&mut byte, place).is_ok() && byte == [0x47]
+        };
+        let file = File::open(&self.path);
+        file.is_ok_and(|file| begins(&file, front) && begins(&file, front + size))
+    }
+}
+
+/// What a person has hidden in this folder.
+fn hidden(folder: &Path) -> HashSet<String> {
+    let file = folder.join(HIDDEN);
+    let is_file = fs::metadata(&file).is_ok_and(|about| about.is_file());
+    let mut names = Vec::new();
+    let file = is_file.then(|| File::open(file).ok()).flatten();
+    file.map(|file| file.take(LONG).read_to_end(&mut names));
+    String::from_utf8_lossy(&names)
+        .lines()
+        .map(Into::into)
+        .collect()
 }
 
 fn is_film(path: &Path) -> bool {
@@ -59,28 +109,37 @@ fn is_film(path: &Path) -> bool {
     kind.is_some_and(|kind| KINDS.contains(&kind.to_lowercase().as_str()))
 }
 
-/// The films in this folder and those below it. What cannot be read is left out.
-fn films(folder: &Path) -> Vec<Seen> {
-    let mut folders = vec![(folder.to_owned(), 0)];
+/// The films in this folder and those below it, the near ones first, as the search ends after so
+/// many files. What cannot be read is left out.
+fn films(folder: &Path, many: usize) -> Vec<Seen> {
+    let mut folders = VecDeque::from([(folder.to_owned(), 0)]);
     let (mut films, mut count) = (Vec::new(), 0);
-    while let Some((folder, depth)) = folders.pop() {
+    while let Some((folder, depth)) = folders.pop_front() {
+        let hidden = hidden(&folder);
         for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
             count += 1;
-            if count > MANY {
+            if count > many {
                 return films;
             }
-            let is_hidden = entry.file_name().as_encoded_bytes().starts_with(b".");
+            let name = entry.file_name();
+            if is_hidden(&name, &hidden) {
+                continue;
+            }
             // A folder behind a link could lead back to where it began.
             let is_folder = entry.file_type().is_ok_and(|kind| kind.is_dir());
-            let path = entry.path();
-            if is_folder && !is_hidden && depth < DEEP {
-                folders.push((path, depth + 1));
-            } else if !is_hidden && is_film(&path) {
-                films.extend(seen(path));
+            if is_folder && depth < DEEP {
+                folders.push_back((entry.path(), depth + 1));
+            } else if is_film(&entry.path()) {
+                films.extend(seen(entry.path()));
             }
         }
     }
     films
+}
+
+fn is_hidden(name: &OsStr, hidden: &HashSet<String>) -> bool {
+    let is_known = |name| hidden.contains(name);
+    name.as_encoded_bytes().starts_with(b".") || name.to_str().is_some_and(is_known)
 }
 
 fn seen(path: PathBuf) -> Option<Seen> {
@@ -89,20 +148,21 @@ fn seen(path: PathBuf) -> Option<Seen> {
         path,
         size: about.len(),
         since: about.modified().unwrap_or(SystemTime::UNIX_EPOCH),
+        mark: OnceCell::new(),
     })
 }
 
 /// The film with this mark. Only a file of the same size is read.
 fn known(films: &[Seen], wanted: Mark) -> Option<PathBuf> {
     let mut same = films.iter().filter(|film| film.size == wanted.size());
-    let film = same.find(|film| mark(&film.path).is_ok_and(|mark| mark == wanted))?;
+    let film = same.find(|film| film.mark() == Some(wanted))?;
     Some(film.path.clone())
 }
 
 /// Look into the folder with films. The list of places knows a film by its size and its sum.
 #[must_use]
 pub fn find(folder: &Path, places: &Places) -> Found {
-    let mut films = films(folder);
+    let mut films = films(folder, MANY);
     films.sort_by(|one, other| (other.since, &one.path).cmp(&(one.since, &other.path)));
     let continued = places.marks().filter_map(|wanted| {
         let stopped = places.place(wanted);
@@ -110,19 +170,21 @@ pub fn find(folder: &Path, places: &Places) -> Found {
     });
     let continued: Vec<_> = continued.take(CONTINUED).collect();
     let is_new = |film: &&Seen| continued.iter().all(|other| other.path != film.path);
-    let new = films.iter().filter(is_new).take(NEW).map(|film| Film {
+    let new = films.iter().filter(is_new);
+    let new = new.filter(|film| film.has_packets()).take(NEW);
+    let new = new.map(|film| Film {
         path: film.path.clone(),
         stopped: None,
     });
     Found {
         new: new.collect(),
         continued,
+        has_places: places.marks().next().is_some(),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::fs::File;
     use std::time::Duration;
 
     use beonux_video::film::SECOND;
@@ -195,13 +257,65 @@ mod tests {
         fs::remove_dir_all(folder).unwrap();
     }
 
+    /// Films of a camera that begins every packet with the same byte.
+    fn packets(front: usize) -> Vec<u8> {
+        let mut film = vec![0; front];
+        film.extend([[0x47; 188], [0x47; 188]].concat());
+        film
+    }
+
     #[test]
-    fn a_folder_without_end_is_left() {
-        let folder = folder("endless", &["a.mp4"]);
-        for file in 0..MANY {
-            File::create(folder.join(format!("{file}.txt"))).unwrap();
+    fn a_program_in_typescript_is_no_film() {
+        let files = ["index.d.ts", "main.ts", "a.mts", "old.ts", "new.m2ts"];
+        let folder = folder("typescript", &files);
+        fs::write(folder.join("old.ts"), packets(0)).unwrap();
+        fs::write(folder.join("new.m2ts"), packets(4)).unwrap();
+        let mut found = names(&find(&folder, &Places::default()).new);
+        found.sort();
+        assert_eq!(found, ["new.m2ts", "old.ts"]);
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn what_the_file_manager_hides_stays_hidden() {
+        let folder = folder("hidden", &["Private.mp4", "Holiday.mp4", "secret/a.mp4"]);
+        fs::write(folder.join(".hidden"), "Private.mp4\nsecret\n").unwrap();
+        let found = find(&folder, &Places::default());
+        assert_eq!(names(&found.new), ["Holiday.mp4"]);
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_place_is_known_without_its_film() {
+        let folder = folder("away", &["one.mp4"]);
+        let mut places = Places::default();
+        assert!(!find(&folder, &places).has_places);
+        let away = Mark::new(9, b"a film on", b" a USB key");
+        places.note(away, 5 * 60 * SECOND, None);
+        let found = find(&folder, &places);
+        assert!(found.has_places && found.continued.is_empty());
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_film_is_read_once_for_all_places() {
+        let folder = folder("once", &["one.mp4"]);
+        let film = seen(folder.join("one.mp4")).unwrap();
+        let first = film.mark();
+        fs::remove_dir_all(folder).unwrap();
+        assert!(first.is_some() && film.mark() == first);
+    }
+
+    #[test]
+    fn a_full_folder_hides_no_film_near_the_top() {
+        let folder = folder("endless", &["films/Near.mp4", "photos/more/Far.mp4"]);
+        for photo in 0..100 {
+            File::create(folder.join(format!("photos/{photo}.jpg"))).unwrap();
         }
-        assert!(films(&folder).len() <= 1);
+        let near = films(&folder, 104);
+        assert_eq!(near.len(), 1, "the search has an end");
+        assert!(near[0].path.ends_with("films/Near.mp4"));
+        assert_eq!(films(&folder, MANY).len(), 2);
         fs::remove_dir_all(folder).unwrap();
     }
 }
