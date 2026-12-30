@@ -33,9 +33,13 @@ source)
         work=$(mktemp -d)
         trap 'rm -rf "$work"' EXIT
         mkdir -p "$work/$name-$version/.cargo"
-        # The folder unpacks over the source, and tells Cargo where to look.
-        cargo vendor --locked --versioned-dirs "$work/$name-$version/vendor" 2> /dev/null |
-            sed 's|^directory = .*|directory = "vendor"|' > "$work/$name-$version/.cargo/config.toml"
+        # The folder unpacks over the source, and tells Cargo where to look. What the source tells
+        # Cargo already comes first, so that nothing is lost.
+        {
+            if [ -f .cargo/config.toml ]; then cat .cargo/config.toml && echo; fi
+            cargo vendor --locked --versioned-dirs "$work/$name-$version/vendor" 2> /dev/null |
+                sed 's|^directory = .*|directory = "vendor"|'
+        } > "$work/$name-$version/.cargo/config.toml"
         grep -q '^directory = "vendor"$' "$work/$name-$version/.cargo/config.toml"
         pack "$name-$version-crates.tar.gz" "$work" "$name-$version"
     fi
