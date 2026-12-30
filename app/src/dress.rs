@@ -52,7 +52,13 @@ pub fn sheet(tint: Option<&Tint>) -> String {
         ),
     ];
     let lines = names.map(|(name, value)| format!("  --bx-{name}: {value};\n"));
-    format!("window.beonux {{\n{}}}\n", lines.concat())
+    // Video Player keeps its small player dark, and only another dark set changes that.
+    let who = if tint.is_dark() {
+        "window.beonux, window.beonux .small"
+    } else {
+        "window.beonux"
+    };
+    format!("{who} {{\n{}}}\n", lines.concat())
 }
 
 /// The class of a set in the style, such as `amber`.
@@ -251,6 +257,22 @@ mod tests {
         assert!(samples.contains(".sample.amber { background: linear-gradient(90deg, #"));
         assert!(samples.contains(".sample.beonux { background: linear-gradient(90deg, #0D0D18"));
         assert_eq!(samples.lines().count(), Set::ALL.len());
+    }
+
+    #[test]
+    fn the_small_player_over_a_film_has_our_dark_colours() {
+        let rule = crate::window::STYLE.split("window.beonux .small {").nth(1);
+        let rule = rule.unwrap().split('}').next().unwrap();
+        let lines: Vec<_> = rule
+            .lines()
+            .map(str::trim)
+            .filter(|line| !line.is_empty())
+            .collect();
+        let dusk = DUSK.sheet();
+        assert_eq!(lines.len(), 8);
+        for line in lines {
+            assert!(dusk.contains(line), "{line}");
+        }
     }
 
     #[test]

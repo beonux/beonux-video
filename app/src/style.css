@@ -1,6 +1,19 @@
 /* The film lies on black in both themes, so that nothing beside it shines. */
 window.beonux.film { background: #000000; }
 
+/* A light ground would lie on the film like fog, so the small player has our dark colours in both
+   themes. A dark set of colours puts its own in their place. */
+window.beonux .small {
+  --bx-page: #0D0D18;
+  --bx-card: #16172A;
+  --bx-raised: #1D1E33;
+  --bx-text: #F1F0F8;
+  --bx-quiet: #B4B4CE;
+  --bx-accent: #ACB2FF;
+  --bx-ink: #0D0D18;
+  --bx-edge: #7E80A8;
+}
+
 /* The words of the speed in the place of a symbol. */
 menubutton.speed > button { min-width: 34px; min-height: 34px; padding: 5px; border: none; border-radius: 21px; box-shadow: none; background: none; color: var(--bx-text); font-weight: 600; }
 menubutton.speed image { -gtk-icon-size: 21px; }
