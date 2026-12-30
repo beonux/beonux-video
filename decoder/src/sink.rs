@@ -26,6 +26,8 @@ pub struct Turns {
 struct Ends {
     /// So many sinks are expected.
     count: usize,
+    /// For each sink that is there, whether its first piece came, or its end.
+    begun: Vec<bool>,
     /// For each sink that is there, the turn that is over for it.
     over: Vec<Option<u32>>,
     /// The film failed before it was over.
@@ -49,6 +51,7 @@ impl Turns {
             start: AtomicU64::new(start.unwrap_or(u64::MAX)),
             ends: Mutex::new(Ends {
                 count: usize::MAX,
+                begun: Vec::new(),
                 over: Vec::new(),
                 failed: false,
             }),
@@ -65,11 +68,12 @@ impl Turns {
         self.ends().count = count;
     }
 
-    /// How many sinks are there, and how many are missing.
+    /// How many sinks are there, and how many have no piece yet or are missing. GStreamer says
+    /// that all are ready as soon as the sound is, when the pictures have no sink by then.
     pub fn count(&self) -> (usize, usize) {
         let ends = self.ends();
-        let there = ends.over.len();
-        (there, ends.count.saturating_sub(there))
+        let begun = ends.begun.iter().filter(|begun| **begun).count();
+        (ends.over.len(), ends.count.saturating_sub(begun))
     }
 
     /// The time at which the film begins. It is known when every sink has its first piece.
@@ -89,7 +93,7 @@ impl Turns {
     fn end(&self, sink: usize, turn: u32) -> bool {
         // Both under one lock, so that only one of two sinks is the last.
         let mut ends = self.ends();
-        ends.over[sink] = Some(turn);
+        (ends.begun[sink], ends.over[sink]) = (true, Some(turn));
         ends.are_over(turn)
     }
 
@@ -121,6 +125,7 @@ impl Sink {
     pub fn new(turns: &Arc<Turns>) -> Self {
         let mut ends = turns.ends();
         ends.over.push(None);
+        ends.begun.push(false);
         Self {
             turns: Arc::clone(turns),
             number: ends.over.len() - 1,
@@ -159,6 +164,7 @@ impl Sink {
         if let Some(time) = time(sample) {
             self.turns.start.fetch_min(time, Ordering::SeqCst);
         }
+        self.turns.ends().begun[self.number] = true;
     }
 
     /// The turn of this sample, and its time in the film. Nothing when it lies before the
@@ -238,11 +244,26 @@ mod tests {
     }
 
     #[test]
+    fn a_sink_is_missing_until_its_first_piece_is_there() {
+        let caps = caps();
+        let turns = Turns::new(0, None);
+        let (sound, pictures) = (Sink::new(&turns), Sink::new(&turns));
+        turns.expect(2);
+        assert_eq!(turns.count(), (2, 2));
+        sound.begin(&sample(&caps, vec![0], Some(500)));
+        sound.begin(&sample(&caps, vec![0], Some(520)));
+        assert_eq!(turns.count(), (2, 1), "the pictures come later");
+        // A stream may end without any piece, and then nobody waits for one.
+        turns.end(pictures.number, 0);
+        assert_eq!(turns.count(), (2, 0));
+    }
+
+    #[test]
     fn a_turn_is_over_when_every_sink_is_at_its_end() {
         gst::init().unwrap();
         let turns = Turns::new(1, None);
         let (first, second) = (Sink::new(&turns), Sink::new(&turns));
-        assert_eq!(turns.count(), (2, usize::MAX - 2));
+        assert_eq!(turns.count(), (2, usize::MAX), "nobody knows how many come");
         turns.expect(2);
         assert!(!turns.end(first.number, 1));
         assert!(!turns.end(second.number, 0), "that was the turn before");

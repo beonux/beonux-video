@@ -98,6 +98,11 @@ impl Playing {
         &self.film
     }
 
+    /// The first picture came late, and only now its size is known. It stays the same after that.
+    pub fn complete(&mut self, size: Option<(u32, u32)>) {
+        self.film.size = self.film.size.or(size);
+    }
+
     /// Whether it plays. At its end a film stands still, also when nobody stopped it.
     #[must_use]
     pub fn is_playing(&self, now: Time) -> bool {

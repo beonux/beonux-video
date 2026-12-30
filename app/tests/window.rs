@@ -23,7 +23,7 @@ mod refuses;
 mod stage;
 
 /// What is tried, and how.
-const TRIES: [(&str, fn()); 32] = [
+const TRIES: [(&str, fn()); 33] = [
     ("an empty window asks for a film", looks::empty),
     (
         "every control has room for a finger",
@@ -80,6 +80,10 @@ const TRIES: [(&str, fn()); 32] = [
         odd::copies,
     ),
     ("a film whose sound is late begins without it", odd::late),
+    (
+        "a film whose pictures are late gets its shape",
+        odd::late_pictures,
+    ),
     ("a film without its loudspeaker plays on", odd::deaf),
     (
         "a sound that stands still does not hold the film",

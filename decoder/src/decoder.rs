@@ -71,8 +71,8 @@ pub struct Decoder {
     jump: Option<u64>,
     /// The time at which the film begins, when it is known.
     start: Option<u64>,
-    /// The window knows what the film is.
-    told: bool,
+    /// The window knows what the film is, and whether it knows the size of the pictures too.
+    told: Option<bool>,
 }
 
 impl Decoder {
@@ -95,7 +95,7 @@ impl Decoder {
             turn: 0,
             jump: None,
             start: None,
-            told: false,
+            told: None,
         }
     }
 
@@ -180,6 +180,7 @@ impl Decoder {
                     self.fail(Trouble::Unknown);
                 }
             }
+            News::Begun if self.ready => self.complete(),
             News::Begun => self.hurry(),
             News::Failed(why) => self.fail(why),
             News::Ready => self.begin(),
@@ -196,11 +197,15 @@ impl Decoder {
 
     /// Wait only a little longer for the sinks that are missing.
     fn hurry(&mut self) {
-        if self.ready {
-            return;
-        }
         let rest = Instant::now() + REST;
         self.until = self.until.map(|until| until.min(rest));
+    }
+
+    /// The pictures came so late that the film was told without their size. Tell it again.
+    fn complete(&mut self) {
+        let way = self.way.as_ref().filter(|_| self.told == Some(false));
+        let told = way.and_then(|way| self.describe(way));
+        self.told = told.or(self.told);
     }
 
     /// Do not wait any more.
@@ -247,7 +252,9 @@ impl Decoder {
         };
         (self.until, self.still) = (Some(Instant::now() + LOOK), 0);
         self.start = Some(way.start());
-        self.told = self.told || self.describe(way).is_some();
+        if self.told.is_none() {
+            self.told = self.describe(way);
+        }
         let Some(place) = self.jump else {
             self.played = true;
             return way.play();
@@ -264,7 +271,7 @@ impl Decoder {
 
     /// Tell the window what the film is. Nothing when it has begun another turn meanwhile:
     /// then its jump is on the way, and the film is told with that.
-    fn describe(&self, way: &Way) -> Option<()> {
+    fn describe(&self, way: &Way) -> Option<bool> {
         let film = describe(
             self.streams.as_ref()?,
             way.pictures().as_deref(),
@@ -281,7 +288,8 @@ impl Decoder {
             }),
             0,
         )
-        .ok()
+        .ok()?;
+        Some(film.size.is_some())
     }
 
     /// The file was read, and there is nothing in it to see or to hear. A song is only heard.
@@ -316,7 +324,7 @@ impl Decoder {
 mod tests {
     use std::sync::mpsc::channel;
 
-    use beonux_common::handover::{Event, Window};
+    use beonux_common::handover::{Event, Held, Window};
 
     use super::*;
     use crate::support;
@@ -390,6 +398,23 @@ mod tests {
         assert!(decoder.ready && !decoder.failed);
         drop(calls);
         while !matches!(window.hear().unwrap(), Event::End) {}
+    }
+
+    #[test]
+    fn a_film_is_told_again_when_its_pictures_come_late() {
+        let (mut window, mut decoder, _calls) = opened("h264.mp4");
+        // As if only the sound had been there at first.
+        decoder.told = Some(false);
+        for _ in 0..3 {
+            decoder.hear(News::Begun);
+        }
+        let is_told = |held: &Held| matches!(held.piece(), Piece::Bytes(_));
+        let all = std::iter::from_fn(|| match window.hear().unwrap() {
+            Event::End => None,
+            event => Some(matches!(event, Event::Piece(held, _) if is_told(&held))),
+        });
+        let told = all.filter(|is_told| *is_told).count();
+        assert_eq!(told, 2, "once at the start, and once with its size");
     }
 
     #[test]

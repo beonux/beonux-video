@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use beonux_video::film::SECOND;
 use beonux_video_app::keys::Deed;
 use beonux_video_app::window::Setup;
+use gtk::prelude::WidgetExt;
 
 use crate::buffer::maker;
 use crate::stage::{film, is_wanted, made, place, setup, until, Stage};
@@ -96,6 +97,19 @@ pub fn late() {
         until("it plays", || place(&window) > SECOND / 5);
         assert!(window.screen().is_filled() && is_wanted(&window));
     }
+}
+
+/// The sound was ready long before the first picture, and the film was told without its size.
+pub fn late_pictures() {
+    let window = pretended("heard-film sound nv12 film i420");
+    until("it plays", || place(&window) > SECOND / 5);
+    assert_eq!(window.screen().size(), (64.0, 36.0));
+    assert!(window.screen().is_filled() && is_wanted(&window));
+    until("the shape", || window.width() < 800);
+    assert_eq!(
+        window.ask(|player, _| player.playing().film().size),
+        Some(Some((64, 36)))
+    );
 }
 
 /// A film with a sound whose way to the loudspeaker ends in this part of GStreamer.
