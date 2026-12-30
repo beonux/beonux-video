@@ -115,8 +115,9 @@ impl Line {
     /// Add a picture. True when somebody waits for it.
     pub fn add_picture(&self, turn: u32, time: Time, picture: Picture) -> bool {
         let mut waiting = self.waiting();
-        let is_ours = turn == waiting.pictures.turn();
-        waiting.newest = waiting.newest.max(if is_ours { time } else { 0 });
+        // One of the turn before may still be on its way. It says nothing about this one.
+        let ours = (turn == waiting.pictures.turn()).then_some(time);
+        waiting.newest = waiting.newest.max(ours.unwrap_or_default());
         waiting.pictures.add(turn, time, picture)
     }
 
