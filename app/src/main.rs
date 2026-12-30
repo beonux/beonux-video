@@ -4,6 +4,7 @@
 use std::path::PathBuf;
 
 use beonux_video_app::program::run;
+use beonux_video_app::start::find::folder;
 use beonux_video_app::window::{Setup, CALM};
 
 /// Where a distribution puts the program that reads films.
@@ -32,13 +33,10 @@ fn locale() -> String {
         .unwrap_or_default()
 }
 
-/// The folder for films, which has another name in each language. When it was deleted, the
-/// desktop names the home folder, whose films are nobody's business.
+/// The folder for films.
 fn films() -> PathBuf {
-    let home = gtk::glib::home_dir();
-    let folder = gtk::glib::user_special_dir(gtk::glib::UserDirectory::Videos);
-    let folder = folder.filter(|folder| *folder != home);
-    folder.unwrap_or_else(|| home.join("Videos"))
+    let named = gtk::glib::user_special_dir(gtk::glib::UserDirectory::Videos);
+    folder(named, &gtk::glib::home_dir())
 }
 
 fn main() -> gtk::glib::ExitCode {
