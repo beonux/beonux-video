@@ -8,6 +8,9 @@ rust-version = "1.92"
 description = "The window of Video Player"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/beonux/beonux-video"
+readme = "../README.md"
+keywords = ["beonux", "gtk4", "player", "video"]
+categories = ["multimedia::video"]
 publish = false
 
 [[bin]]
