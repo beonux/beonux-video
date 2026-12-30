@@ -16,10 +16,15 @@ const TIMES: u32 = 10_000;
 
 /// The middle of 31 runs, after one that does not count. The computers of the CI are slow and
 /// shared, so the limit is five times as high there.
-fn time<T>(name: &str, limit: Duration, mut step: impl FnMut(u64) -> T) {
+fn time<T>(name: &str, limit: Duration, step: impl FnMut(u64) -> T) {
+    time_often(TIMES, name, limit, step);
+}
+
+/// The same with so many steps in one run, for those that take long.
+fn time_often<T>(times: u32, name: &str, limit: Duration, mut step: impl FnMut(u64) -> T) {
     let mut run = || {
         let start = Instant::now();
-        for count in 0..u64::from(TIMES) {
+        for count in 0..u64::from(times) {
             black_box(step(black_box(count * 16_666_667)));
         }
         start.elapsed()
@@ -32,7 +37,7 @@ fn time<T>(name: &str, limit: Duration, mut step: impl FnMut(u64) -> T) {
     } else {
         limit
     };
-    let one = runs[15].as_secs_f64() * 1e9 / f64::from(TIMES);
+    let one = runs[15].as_secs_f64() * 1e9 / f64::from(times);
     println!("{name:<34} {one:>7.1} ns   limit {limit:?}");
     assert!(one < limit.as_nanos() as f64, "{name} is too slow");
 }
@@ -146,7 +151,7 @@ fn subtitles() {
     let lines = read_lines(&file);
     assert_eq!(lines.len(), 2_000);
     let long = Duration::from_millis(5);
-    time("read 2,000 subtitles of a file", long, |_| {
+    time_often(10, "read 2,000 subtitles of a file", long, |_| {
         read_lines(&file)
     });
     let short = Duration::from_micros(20);
