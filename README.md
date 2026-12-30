@@ -280,4 +280,5 @@ None before the first release: everything can change.
 
 ## License
 
-[MIT or Apache 2.0](LICENSE), at your choice.
+[MIT or Apache 2.0](LICENSE), at your choice. The Beonux symbol in the menu button is a mark and not a part of this
+licence: all rights reserved.
