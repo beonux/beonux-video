@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use beonux_video_app::window::PATIENCE;
 use gtk::prelude::*;
 
-use crate::stage::{film, setup, unseen, until};
+use crate::stage::{film, for_a_while, setup, unseen, until};
 
 /// A desktop with tiles keeps the size that a window comes with, so it waits for its film.
 pub fn with_its_film() {
@@ -58,8 +58,36 @@ pub fn with_its_room() {
         until("the film", || window.screen().size().0 > 0.0);
         assert_eq!(window.take_room(room), Some(wanted));
         assert_eq!(window.default_size(), wanted);
-        assert_eq!(window.take_room((300, 200)), None, "it is there already");
+        assert_eq!(window.take_room(room), None, "it is there already");
     }
+}
+
+/// A film that is carried to another screen keeps its shape there, and on the way back.
+pub fn from_screen_to_screen() {
+    let (large, small) = ((1280, 706), (683, 418));
+    let window = unseen(setup("en_GB.UTF-8"));
+    window.open(&film("h264.mp4"));
+    until("the film", || window.screen().size().0 > 0.0);
+    assert_eq!(window.take_room(large), Some((636, 358)));
+    assert_eq!(window.take_room(small), Some((537, 302)));
+    assert_eq!(window.take_room(large), Some((636, 358)));
+    for_a_while(Duration::from_millis(550));
+    window.set_default_size(500, 400);
+    window.take_room(large);
+    assert_eq!(window.take_room(small), None, "a person has chosen it");
+    assert_eq!(window.default_size(), (500, 400));
+    window.set_default_size(700, 500);
+    window.take_room(large);
+    assert_eq!(
+        window.take_room(small),
+        Some((537, 302)),
+        "it was too large"
+    );
+    window.present();
+    window.set_fullscreened(true);
+    until("the full screen", || window.is_fullscreen());
+    assert_eq!(window.take_room(large), None, "the full screen stays");
+    assert_eq!(window.default_size(), (636, 358), "for later");
 }
 
 /// On a small screen the list ends above its button, and its last line comes when one goes there.

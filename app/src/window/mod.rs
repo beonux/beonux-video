@@ -5,7 +5,7 @@ use std::cell::{Cell, OnceCell, RefCell};
 use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use beonux_texts::Language;
 use beonux_video::film::Time;
@@ -89,8 +89,14 @@ mod imp {
         pub(super) hold: RefCell<Option<Hold>>,
         /// Where the film is on the disk.
         pub(super) path: RefCell<PathBuf>,
-        /// The room on the screen that it came to.
+        /// The room on the screen where it is.
         pub(super) room: Cell<Option<(i32, i32)>>,
+        /// The last size that it took from a film. A person may have chosen another one since.
+        pub(super) taken: Cell<(i32, i32)>,
+        /// The size when the desktop spoke last. GTK cuts it to a new room before it asks here.
+        pub(super) before: Cell<(i32, i32)>,
+        /// When it was carried to another screen.
+        pub(super) carried: Cell<Option<Instant>>,
         /// It comes to the screen as soon as it is ready.
         pub(super) is_awaited: Cell<bool>,
         /// The files with subtitles beside it.
