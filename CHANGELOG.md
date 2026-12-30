@@ -13,4 +13,5 @@ All notable changes to this project will be documented in this file.
 - Add the window, Video Player: it opens a film and plays it with its sound, with play, pause, jump, volume, speed and full screen, by mouse, touch and keyboard, in the shape of the film, with the screen kept on while it plays, in light and dark, in English and French.
 - Let the media keys and the lock screen reach the film.
 - Choose another sound, and subtitles from the film or from a file beside it.
+- Give the window whole pixels on a screen with a scale such as 1.5, where a dark line was at its right edge.
 - Add sets of colours for the whole window, for both players: Amber, Paper, Meadow, and one from the cover of an album. No menu offers them yet.
