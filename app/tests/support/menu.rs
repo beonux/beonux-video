@@ -78,6 +78,8 @@ fn ink(window: &Window) -> String {
 fn dressed() -> (Stage, PathBuf, Rc<Offer>) {
     let window = playing("silent-av1.webm");
     let file = memory().join("colours");
+    // The program outlives a window, so another test may have offered them.
+    program(&window).remove_action("colours");
     assert!(!window.lines().sets[1].is_sensitive(), "nobody offers them");
     let offer = offer(&program(&window), &display(), file.clone());
     until("ours are marked", || window.lines().sets[0].is_active());
