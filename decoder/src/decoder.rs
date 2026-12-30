@@ -5,13 +5,13 @@ use std::fs::File;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
-use beonux_common::handover::words::{Bytes, Piece};
 use beonux_video::ask::{write_film, Trouble, Wish, FILM, TROUBLE};
 use beonux_video::Speed;
 use gst::StreamCollection;
 
 use crate::film::describe;
 use crate::pipeline::{trouble, Choice, News, Out, Way};
+use crate::text::tell;
 
 /// So long may the whole film take to say what is in it.
 const PATIENCE: Duration = Duration::from_secs(10);
@@ -166,8 +166,7 @@ impl Decoder {
             Wish::Sound(number) => self.choice.sound = number,
             Wish::Speed(speed) => self.speed = speed,
             Wish::Copies => self.choice.copies = true,
-            // Subtitles are not read yet.
-            Wish::Subtitles(_) => {}
+            Wish::Subtitles(number) => self.choice.subtitles = number,
         }
     }
 
@@ -278,18 +277,8 @@ impl Decoder {
             way.length(),
         );
         let bytes = write_film(&film);
-        let mut room = self.out.reader.room(self.turn, 0).ok()??;
-        room.write(0, &bytes).ok()?;
-        let length = u32::try_from(bytes.len()).ok()?;
-        room.send(
-            Piece::Bytes(Bytes {
-                about: FILM,
-                length,
-            }),
-            0,
-        )
-        .ok()?;
-        Some(film.size.is_some())
+        let is_told = tell(&self.out.reader, self.turn, FILM, &bytes, 0)?;
+        is_told.then_some(film.size.is_some())
     }
 
     /// The file was read, and there is nothing in it to see or to hear. A song is only heard.
@@ -324,6 +313,7 @@ impl Decoder {
 mod tests {
     use std::sync::mpsc::channel;
 
+    use beonux_common::handover::words::Piece;
     use beonux_common::handover::{Event, Held, Window};
 
     use super::*;

@@ -25,6 +25,16 @@ make "${grey[@]}" -vf setsar=4/3 "${x264[@]}" silent-wide.mp4
 make "${tone[@]}" -c:a libopus -b:a 32k sound.ogg
 make "${grey[@]}" "${tone[@]}" "${x264[@]}" -af atrim=end=1 -ar 8000 -c:a pcm_s16le short-sound.mkv
 printf '1\n00:00:00,000 --> 00:00:01,000\nHello\n' >words.srt
+# Subtitles in two languages, of two kinds, and a third kind in the MP4 file.
+spoken=$(mktemp -d)
+trap 'rm -r "$spoken"' EXIT
+write() { printf '1\n00:00:00,200 --> 00:00:01,000\n%s\n\n2\n00:00:01,200 --> 00:00:01,800\n%s\n' "$1" "$2"; }
+write 'Good <i>day</i>' 'Fish & chips' >"$spoken/en.srt"
+write 'Bonjour' $'Deux\nrangs' >"$spoken/fr.srt"
+make "${grey[@]}" "${tone[@]}" -i "$spoken/en.srt" -i "$spoken/fr.srt" -map 0 -map 1 -map 2 -map 3 \
+  "${x264[@]}" -c:a aac -b:a 48k -c:s:0 srt -c:s:1 ass -metadata:s:s:0 language=eng \
+  -metadata:s:s:1 language=fra -metadata:s:s:1 title=Complet subtitles.mkv
+make "${grey[@]}" "${tone[@]}" -i "$spoken/en.srt" "${x264[@]}" -c:a aac -b:a 48k -c:s mov_text subtitles.mp4
 # For the test of the whole system: half a minute in three stripes, red, green and blue. They
 # touch every edge, so a black bar beside the film is seen. A white square crosses them.
 stripes=(

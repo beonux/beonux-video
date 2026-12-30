@@ -5,11 +5,12 @@
 //! fast and how loud, and which sound and subtitles a person has chosen. [`Follow`] keeps it with
 //! the sound, and [`Queue`] holds the pictures until they are due. None of them reads a file or
 //! asks for the time: the window says what time it is. [`ask`] is what the window and the
-//! decoder say to each other.
+//! decoder say to each other, and [`lines`] are subtitles.
 
 pub mod ask;
 pub mod film;
 pub mod follow;
+pub mod lines;
 pub mod play;
 pub mod queue;
 pub mod words;

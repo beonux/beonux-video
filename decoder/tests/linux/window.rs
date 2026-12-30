@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use beonux_common::handover::words::{Bytes, Picture, Piece, Points, Sound};
 use beonux_common::handover::{hand, Event, Handover, Held, Window};
-use beonux_video::ask::{read_film, Trouble, Wish, FILM, TROUBLE};
+use beonux_video::ask::{read_film, read_line, Trouble, Wish, FILM, LINE, TROUBLE};
 use beonux_video::Film;
 
 const PLACES: u8 = 6;
@@ -36,6 +36,8 @@ pub struct Seen {
 pub struct Turn {
     pub film: Option<Film>,
     pub pictures: Vec<Seen>,
+    /// The subtitles: from when until when in milliseconds, and their words.
+    pub lines: Vec<(u64, u64, String)>,
     /// The time of each piece in milliseconds, and its form.
     pub sounds: Vec<(u64, Sound)>,
     /// How often the first channel went from clearly below 0 to clearly above.
@@ -60,18 +62,28 @@ impl Turn {
             Piece::Picture(picture) => self.picture(held, time, picture),
             Piece::Sound(sound) => self.sound(held, time, sound),
             Piece::Bytes(Bytes { about, .. }) => {
-                assert_eq!(about, FILM);
-                let is_first = self.pictures.is_empty() && self.sounds.is_empty();
-                let is_sizeless = self.film.as_ref().is_some_and(|film| film.size.is_none());
-                assert!(
-                    is_first || is_sizeless,
-                    "told first, again only for its size"
-                );
                 let mut bytes = vec![0; held.bytes()];
                 held.copy(&mut bytes);
-                self.film = Some(read_film(&bytes).expect("a film that can be"));
+                self.bytes(about, &bytes, time);
             }
         }
+    }
+
+    fn bytes(&mut self, about: u8, bytes: &[u8], time: u64) {
+        if about == LINE {
+            // A line needs its exact time.
+            let line = read_line(bytes, time * 1_000_000).expect("a line that can be");
+            let end = line.shown.end / 1_000_000;
+            return self.lines.push((time, end, line.text));
+        }
+        assert_eq!(about, FILM);
+        let is_first = self.pictures.is_empty() && self.sounds.is_empty();
+        let is_sizeless = self.film.as_ref().is_some_and(|film| film.size.is_none());
+        assert!(
+            is_first || is_sizeless,
+            "told first, again only for its size"
+        );
+        self.film = Some(read_film(bytes).expect("a film that can be"));
     }
 
     fn picture(&mut self, held: &Held, time: u64, picture: Picture) {

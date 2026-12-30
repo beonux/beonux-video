@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use beonux_video::ask::{read_film, read_line, write_film, write_line, Line, Wish};
 use beonux_video::film::SECOND;
+use beonux_video::lines::{read_lines, words_at};
 use beonux_video::words::clock;
 use beonux_video::{Film, Follow, Playing, Queue, Speed, Track};
 
@@ -105,6 +106,7 @@ fn hand_over() {
     let short = Duration::from_micros(2);
     time("write a subtitle", short, |_| write_line(&line));
     time("read a subtitle", short, |_| read_line(&bytes, 0));
+    subtitles();
     time("a jump as a note and back", LIMIT, |place| {
         let (about, value) = Wish::Jump(place).note();
         Wish::from_note(about, value)
@@ -131,4 +133,24 @@ fn main() {
     choose();
     hand_over();
     show();
+}
+
+/// The subtitles of a long film, and a look at them for one picture.
+fn subtitles() {
+    let row = |at: u64| {
+        let clock = |at: u64| format!("{}:{:02}:{:02},000", at / 3_600, at / 60 % 60, at % 60);
+        let (start, end) = (clock(at * 4), clock(at * 4 + 3));
+        format!("{at}\n{start} --> {end}\n<i>Bonjour,</i>\ncomment allez-vous ?\n\n")
+    };
+    let file: String = (0..2_000).map(row).collect();
+    let lines = read_lines(&file);
+    assert_eq!(lines.len(), 2_000);
+    let long = Duration::from_millis(5);
+    time("read 2,000 subtitles of a file", long, |_| {
+        read_lines(&file)
+    });
+    let short = Duration::from_micros(20);
+    time("the words of one picture", short, |place| {
+        words_at(&lines, place)
+    });
 }
