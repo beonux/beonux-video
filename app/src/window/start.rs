@@ -3,6 +3,7 @@
 
 use std::path::Path;
 use std::rc::Rc;
+use std::time::Duration;
 
 use beonux_video::Places;
 use gtk::prelude::*;
@@ -16,9 +17,12 @@ use crate::start::{Chooser, Start};
 use crate::texts;
 use crate::top::Top;
 
+/// A disk that needs longer lets the window ask for a film meanwhile.
+const QUICK: Duration = Duration::from_secs(1);
+
 impl Window {
     /// Look for films, away from the window, as the disk may be slow. Nothing is said until it
-    /// is known what there is.
+    /// is known what there is, or for a second.
     pub(super) fn welcome(&self) {
         if self.was_used() {
             return;
@@ -31,6 +35,11 @@ impl Window {
             let found = found.await.unwrap_or_default();
             window.upgrade().inspect(|window| window.show_start(found));
         });
+        let window = self.downgrade();
+        glib::timeout_add_local_once(QUICK, move || {
+            let window = window.upgrade();
+            window.inspect(|window| window.message().all.set_opacity(1.0));
+        });
     }
 
     /// Whether a person has opened something here, also when it did not play.
@@ -41,12 +50,15 @@ impl Window {
     fn show_start(&self, found: Found) {
         let parts = self.parts();
         parts.message.all.set_opacity(1.0);
-        if found.is_empty() || self.was_used() {
+        let was_used = self.was_used();
+        parts
+            .lines
+            .forget
+            .set_visible(found.has_places && !was_used);
+        if found.is_empty() || was_used {
             return;
         }
         parts.message.say(None, &parts.language);
-        let has_places = !found.continued.is_empty();
-        parts.lines.forget.set_visible(has_places);
         let window = self.downgrade();
         let choose: Chooser = Rc::new(move |path: &Path| {
             // The page goes away with the button that was pressed, so not before it is done.
@@ -85,9 +97,16 @@ impl Window {
         }
     }
 
+    /// The page goes away, and the line of the menu with it, which would take a film away.
+    pub(super) fn leave_start(&self) {
+        let parts = self.parts();
+        parts.message.all.set_opacity(1.0);
+        parts.start.clear();
+        parts.lines.forget.set_visible(false);
+    }
+
     /// Forget where a person stopped in every film.
     pub(super) fn forget(&self) {
-        self.lines().forget.set_visible(false);
         self.top().menu.close();
         self.write(&Places::default());
         self.parts().start.clear();

@@ -11,6 +11,8 @@ use beonux_video_app::start::peek::peek;
 use beonux_video_app::start::Tile;
 use beonux_video_app::window::places::{mark, read};
 use beonux_video_app::window::Window;
+use gtk::gdk::{Key, ModifierType};
+use gtk::glib;
 use gtk::prelude::*;
 
 use crate::stage::{film, made, memory, place, setup, shoot, until, Stage};
@@ -77,8 +79,18 @@ pub fn continues() {
     let open = &window.start_page().open;
     assert!(open.height() >= 44 && open.is_mapped());
     shoot(&window, "start");
+    assert!(window.lines().forget.get_visible());
+    assert_eq!(
+        window.press(Key::Right, ModifierType::empty()),
+        glib::Propagation::Proceed,
+        "it goes from film to film"
+    );
     first.button.emit_clicked();
     until("it plays", || window.screen().is_filled());
+    assert!(
+        !window.lines().forget.get_visible(),
+        "it would take the film away"
+    );
     until("it goes on", || place(&window) >= 3 * MINUTE);
     assert!(!window.start_page().all.is_visible());
     assert_eq!(window.top().name(), "The Harbour");
@@ -105,7 +117,7 @@ pub fn forgets() {
     forget.emit_clicked();
     assert_eq!(read(&memory().join("places")).marks().count(), 0);
     until_filled(&window, 2);
-    assert_eq!(window.top().name(), "Nouveautés dans Vidéos");
+    assert_eq!(window.top().name(), "Ajouts récents dans Vidéos");
     assert!(!forget.get_visible(), "nothing is left to forget");
     let tiles = window.start_page().tiles();
     assert!(tiles.iter().all(|tile| tile.poster.part().is_none()));
@@ -133,6 +145,42 @@ pub fn unreadable() {
     assert!(!broken.poster.is_filled() && broken.more().is_empty());
     assert_ne!(window.top().name(), "New in Videos", "that page is gone");
     assert!(!window.start_page().all.is_visible());
+    drop(window);
+    fs::remove_dir_all(memory()).unwrap();
+}
+
+/// The disk needs long. The window says something meanwhile, and the films come all the same.
+pub fn slow() {
+    fs::create_dir_all(folder()).unwrap();
+    let list = memory().join("places");
+    let window = at_home(&FILMS[..1], "en_GB.UTF-8", (1165, 720));
+    drop(window);
+    fs::remove_file(&list).unwrap();
+    // Reading it waits for somebody who writes.
+    let pipe = std::process::Command::new("mkfifo").arg(&list).status();
+    assert!(pipe.unwrap().success());
+    let mut setup = setup("en_GB.UTF-8");
+    setup.films = folder();
+    let window = made(setup, (1165, 720));
+    until("it is told", || window.message().all.opacity() > 0.5);
+    assert_eq!(window.message().title().as_deref(), Some("Choose a film"));
+    fs::write(&list, "").unwrap();
+    until_filled(&window, 1);
+    assert_eq!(window.message().title(), None);
+    drop(window);
+    fs::remove_dir_all(memory()).unwrap();
+}
+
+/// A film from a USB key is not in the folder. Its place can be forgotten.
+pub fn away() {
+    let window = at_home(&[], "en_GB.UTF-8", (1165, 720));
+    until("it is told", || window.message().all.opacity() > 0.5);
+    let forget = window.lines().forget.clone();
+    assert!(forget.get_visible());
+    forget.emit_clicked();
+    assert_eq!(read(&memory().join("places")).marks().count(), 0);
+    until("it is told", || window.message().all.opacity() > 0.5);
+    assert!(!forget.get_visible());
     drop(window);
     fs::remove_dir_all(memory()).unwrap();
 }

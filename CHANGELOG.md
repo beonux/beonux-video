@@ -19,5 +19,6 @@ All notable changes to this project will be documented in this file.
 - Give Audio Player what its menu needs: lines that stay open, and colours that follow the cover and the desktop.
 - Go on with a film where a person stopped. The list of the last 100 films has no names.
 - Add the start page: the films to go on with, with what is left of each, and the newest ones in the folder Videos. One line in the menu empties the list of places.
+- Make the start page hold up: no line of the menu takes a playing film away, a full folder and a slow disk hide nothing, and what a person has hidden stays hidden.
 - Keep the small player dark over a film, by day as well.
 - Add the small player: one press, or I, shrinks the window to its film, and one press brings it back in the size that it had.

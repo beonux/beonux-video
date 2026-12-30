@@ -9,7 +9,7 @@ use gtk::subclass::prelude::*;
 use gtk::{gdk, glib};
 
 use super::Window;
-use crate::keys::{deed, Deed, Focus};
+use crate::keys::{deed, moves, Deed, Focus};
 use crate::player::Player;
 
 impl Window {
@@ -113,17 +113,23 @@ impl Window {
         self.add_controller(keys);
     }
 
-    /// A key was pressed. The controls come back for it.
-    pub fn press(&self, key: gdk::Key, held: gdk::ModifierType) -> glib::Propagation {
-        self.wake();
-        let focus = GtkWindowExt::focus(self);
-        let focus = match focus {
-            _ if self.is_open() => return glib::Propagation::Proceed,
+    fn focus_kind(&self) -> Focus {
+        match GtkWindowExt::focus(self) {
             Some(widget) if widget.is::<gtk::Scale>() => Focus::Knob,
             Some(widget) if widget.is::<gtk::Button>() => Focus::Button,
             _ => Focus::Film,
-        };
-        let deed = deed(key, held, focus);
+        }
+    }
+
+    /// A key was pressed. The controls come back for it.
+    pub fn press(&self, key: gdk::Key, held: gdk::ModifierType) -> glib::Propagation {
+        self.wake();
+        // On the start page the arrows go from one film to the next.
+        let is_for_gtk = self.start_page().all.is_visible() && moves(key).is_some();
+        if is_for_gtk || self.is_open() {
+            return glib::Propagation::Proceed;
+        }
+        let deed = deed(key, held, self.focus_kind());
         deed.inspect(|&deed| self.act(deed));
         deed.map_or(glib::Propagation::Proceed, |_| glib::Propagation::Stop)
     }

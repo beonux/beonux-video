@@ -45,7 +45,8 @@ pub fn peek(path: &Path, decoder: &Path, stopped: Option<Time>, has_copies: bool
     }
     let end = Instant::now() + PATIENCE;
     loop {
-        let left = end.saturating_duration_since(Instant::now());
+        // A decoder that never stops talking does not hold this for longer.
+        let left = end.checked_duration_since(Instant::now())?;
         let news = heard.recv_timeout(left).ok()?;
         if let Some(picture) = step(&mut player, news, stopped) {
             let film = player.playing().film().clone();
