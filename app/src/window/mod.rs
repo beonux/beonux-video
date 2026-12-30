@@ -392,16 +392,9 @@ impl Window {
         if film != self.imp().film.get() {
             return;
         }
-        let about = if let News::Film(film) = &news {
-            self.offer(film);
-            film.size.map(|size| (size, film.turned))
-        } else {
-            None
-        };
-        about.inspect(|&(size, turned)| {
-            self.parts().screen.set_shape(size, turned);
-            self.fit();
-        });
+        if let News::Film(film) = &news {
+            self.meet(film);
+        }
         self.change(|player, now| player.hear(news, now));
         self.go_on();
         self.come_if_ready();

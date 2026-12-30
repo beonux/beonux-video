@@ -65,6 +65,24 @@ pub fn read() {
     }
 }
 
+/// What is told about this film.
+fn film(word: &str) -> Vec<u8> {
+    let track = Track {
+        number: 0,
+        language: None,
+        name: None,
+    };
+    let has_sound = !["silent-film", "endless-film"].contains(&word);
+    let has_pictures = word != "heard-film";
+    let film = Film {
+        length: (word != "endless-film").then_some(SECOND),
+        size: has_pictures.then_some((WIDE, HIGH)),
+        sounds: if has_sound { vec![track] } else { Vec::new() },
+        ..Film::default()
+    };
+    write_film(&film)
+}
+
 impl Pretend {
     fn play(&mut self, words: &str, are_copies: bool) {
         for word in words.split_whitespace() {
@@ -96,30 +114,30 @@ impl Pretend {
 
     fn say(&self, word: &str) {
         match word {
-            "film" | "silent-film" | "heard-film" | "endless-film" => self.say_film(word),
+            "film" | "silent-film" | "heard-film" | "endless-film" => {
+                self.send(FILM, &film(word));
+            }
             "no-film" => self.send(FILM, &[7; 3]),
             "bytes" => self.send(99, &[7; 3]),
             "note" => self.reader.note(self.turn, 99, 7).unwrap(),
             "trouble" => self.fail(),
             "sound" => self.sound(),
-            "flood" => self.flood(),
+            "lines" => {
+                let (shown, text) = (0..SECOND, "x".repeat(2000));
+                self.flood(LINE, write_line(&Line { shown, text }));
+            }
+            "films" => self.flood(FILM, film("silent-film")),
             _ => self.show_form(word),
         }
     }
 
-    /// Words without an end, until the window takes no more or is gone.
-    fn flood(&self) {
-        let line = Line {
-            shown: 0..SECOND,
-            text: "x".repeat(2000),
-        };
-        let (reader, turn, bytes) = (self.reader.clone(), self.turn, write_line(&line));
-        let length = bytes.len() as u32;
+    /// The same without an end, until the window takes no more or is gone.
+    fn flood(&self, about: u8, bytes: Vec<u8>) {
+        let (reader, turn, length) = (self.reader.clone(), self.turn, bytes.len() as u32);
         // On a thread of its own, as this one hears which places are free again.
         std::thread::spawn(move || {
             while let Ok(Some(mut room)) = reader.room(turn, 0) {
                 room.write(0, &bytes).unwrap();
-                let about = LINE;
                 if room.send(Piece::Bytes(Bytes { about, length }), 0).is_err() {
                     break;
                 }
@@ -137,23 +155,6 @@ impl Pretend {
         let form = forms.into_iter().find(|form| form.0 == word);
         let (_, points, colours, time) = form.expect("a word that is known");
         self.show(points, colours, time);
-    }
-
-    fn say_film(&self, word: &str) {
-        let track = Track {
-            number: 0,
-            language: None,
-            name: None,
-        };
-        let has_sound = !["silent-film", "endless-film"].contains(&word);
-        let has_pictures = word != "heard-film";
-        let film = Film {
-            length: (word != "endless-film").then_some(SECOND),
-            size: has_pictures.then_some((WIDE, HIGH)),
-            sounds: if has_sound { vec![track] } else { Vec::new() },
-            ..Film::default()
-        };
-        self.send(FILM, &write_film(&film));
     }
 
     fn send(&self, about: u8, bytes: &[u8]) {

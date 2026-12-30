@@ -159,7 +159,7 @@ fn used() -> u64 {
 }
 
 pub fn flooded() {
-    let window = pretended("silent-film nv12 flood");
+    let window = pretended("silent-film nv12 lines");
     until("the first picture", || window.screen().is_filled());
     let (before, start) = (used(), Instant::now());
     until("two seconds", || start.elapsed().as_secs() >= 2);
@@ -167,6 +167,20 @@ pub fn flooded() {
     std::thread::sleep(Duration::from_secs(1));
     let more = used().saturating_sub(before) / 1_000_000;
     assert!(more < 30, "the window took {more} MB for words");
+}
+
+pub fn told_again() {
+    let window = pretended("silent-film nv12 films");
+    until("the first picture", || window.screen().is_filled());
+    // Whoever looks for subtitles beside the film from now on would find this.
+    let name = format!("beonux-video-{}.srt", std::process::id());
+    let path = std::env::temp_dir().join(name);
+    std::fs::write(&path, "").unwrap();
+    let start = Instant::now();
+    until("some time", || start.elapsed().as_millis() >= 300);
+    std::fs::remove_file(&path).unwrap();
+    let offered = window.bar().tracks.buttons.borrow().len();
+    assert_eq!(offered, 0, "the folder is read once for each film");
 }
 
 pub fn parts() {

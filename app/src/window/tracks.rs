@@ -15,8 +15,22 @@ use crate::tracks::Choice;
 const SPACE: i32 = 34;
 
 impl Window {
+    /// Meet the film. Told again, only its size can be new, when the pictures came long after
+    /// the sound. So a decoder cannot keep the window busy by telling it without an end.
+    pub(super) fn meet(&self, film: &Film) {
+        let known = self.ask(|player, _| (player.is_known(), player.playing().film().size));
+        let (is_known, old) = known.unwrap_or_default();
+        if !is_known {
+            self.offer(film);
+        }
+        if let (None, Some(size)) = (old, film.size) {
+            self.parts().screen.set_shape(size, film.turned);
+            self.fit();
+        }
+    }
+
     /// Let a person choose from what this film has, and from the files beside it.
-    pub(super) fn offer(&self, film: &Film) {
+    fn offer(&self, film: &Film) {
         let files = found(&self.imp().path.borrow());
         let window = self.downgrade();
         self.bar().tracks.offer(film, &files, move |choice| {
