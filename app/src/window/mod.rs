@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use beonux_texts::Language;
 use beonux_video::film::Time;
+use beonux_video::Mark;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use gtk::{gio, glib};
@@ -70,6 +71,7 @@ mod deeds;
 mod desktop;
 mod listen;
 mod menu;
+pub mod places;
 mod tracks;
 
 use menu::fill;
@@ -99,6 +101,12 @@ mod imp {
         pub(super) hold: RefCell<Option<Hold>>,
         /// Where the film is on the disk.
         pub(super) path: RefCell<PathBuf>,
+        /// What it is known by, as soon as that is known.
+        pub(super) mark: Cell<Option<Mark>>,
+        /// Where a person stopped in it, until the film goes there.
+        pub(super) stopped: Cell<Option<Time>>,
+        /// The last place in it that was written down.
+        pub(super) noted: Cell<Time>,
         /// The room on the screen where it is.
         pub(super) room: Cell<Option<(i32, i32)>>,
         /// So many pixels of that screen are a point, or 0 as long as nobody has said it.
@@ -312,6 +320,7 @@ impl Window {
                 self.say(None);
                 // The space bar is for the film, and not for the button that happens to be first.
                 GtkWindowExt::set_focus(self, Some(self.screen()));
+                self.recognize(path);
             }
             None => self.say(Some(texts::NOT_OPENED)),
         }
@@ -346,6 +355,8 @@ impl Window {
     /// Stop the film. Its decoder ends.
     fn put_away(&self) {
         let imp = self.imp();
+        self.remember(0);
+        (imp.mark.take(), imp.stopped.take(), imp.noted.take());
         imp.film.set(imp.film.get().wrapping_add(1));
         drop(imp.player.take());
         self.parts().screen.show_picture(None);
@@ -367,6 +378,7 @@ impl Window {
             self.fit();
         });
         self.change(|player, now| player.hear(news, now));
+        self.go_on();
         self.come_if_ready();
     }
 
@@ -418,6 +430,7 @@ impl Window {
     fn tick(&self) -> glib::ControlFlow {
         self.show_due();
         self.show_words();
+        self.remember(places::STEP);
         let is_busy = self.ask(|player, _| player.is_busy()).unwrap_or(false);
         if !is_busy {
             // The film is over. This callback ends by itself.

@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! Where a person stopped in a film.
+
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+
+use beonux_video::film::{Time, SECOND};
+use beonux_video_app::keys::Deed;
+use beonux_video_app::window::places::{mark, read};
+
+use crate::stage::{film, memory, place, playing, until, Stage};
+
+const MINUTE: Time = 60 * SECOND;
+
+/// The long film, which has stood at this place and was put away.
+fn stopped_at(there: Time) -> Stage {
+    let window = playing("long.mp4");
+    jump(&window, there);
+    window.open(&film("silent-av1.webm"));
+    window
+}
+
+/// Go to a place, after the window has found out which film it is.
+fn jump(window: &Stage, there: Time) {
+    until("the film is recognized", || window.is_recognized());
+    window.act(Deed::Begin);
+    window.act(Deed::Jump((there / SECOND) as i32));
+    until("the place", || place(window) >= there);
+}
+
+/// It goes on, also under another name. The list says neither name nor folder.
+pub fn goes_on() {
+    let window = stopped_at(3 * MINUTE);
+    let list = memory().join("places");
+    let text = fs::read_to_string(&list).unwrap();
+    let numbers = text
+        .trim()
+        .split(' ')
+        .map(|word| u64::from_str_radix(word, 16));
+    assert_eq!(numbers.filter(Result::is_ok).count(), 3, "{text}");
+    let rights = |path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
+    assert_eq!((rights(&list), rights(&memory())), (0o600, 0o700));
+    let other = memory().join("another name.mp4");
+    fs::copy(film("long.mp4"), &other).unwrap();
+    window.open(&other);
+    until("it goes on", || place(&window) >= 3 * MINUTE);
+    until("a picture", || window.screen().is_filled());
+    window.act(Deed::Jump(70));
+    let kept = || read(&list).place(mark(&other).unwrap());
+    until("the minute is written down", || kept() >= Some(4 * MINUTE));
+    drop(window);
+    fs::remove_dir_all(memory()).unwrap();
+}
+
+/// Behind the last minutes there is nothing to go on with.
+pub fn over() {
+    drop(stopped_at(3 * MINUTE));
+    let window = stopped_at(10 * MINUTE - 5 * SECOND);
+    assert_eq!(read(&memory().join("places")).marks().count(), 0);
+    window.open(&film("long.mp4"));
+    until("the film is recognized", || window.is_recognized());
+    until("a picture", || window.screen().is_filled());
+    assert!(place(&window) < MINUTE);
+    drop(window);
+    fs::remove_dir_all(memory()).unwrap();
+}
+
+/// The film plays all the same when the disk refuses the list.
+pub fn unwritten() {
+    fs::write(memory(), "no folder").unwrap();
+    let window = stopped_at(3 * MINUTE);
+    until("the next film", || window.screen().is_filled());
+    fs::remove_file(memory()).unwrap();
+    fs::create_dir_all(memory().join("places.next")).unwrap();
+    drop(window);
+    drop(stopped_at(3 * MINUTE));
+    assert!(!memory().join("places").exists());
+    fs::remove_dir_all(memory()).unwrap();
+}

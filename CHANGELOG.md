@@ -16,3 +16,4 @@ All notable changes to this project will be documented in this file.
 - Give the window whole pixels on a screen with a scale such as 1.5, where a dark line was at its right edge.
 - Add sets of colours for the whole window, for both players: Amber, Paper, Meadow, and one from the cover of an album.
 - Give both players one frame: the Beonux symbol at the top left opens the menu, full screen is at the top right, and one bar is below. The menu opens a film, and has the sounds and subtitles and the colours.
+- Go on with a film where a person stopped. The list of the last 100 films has no names.
