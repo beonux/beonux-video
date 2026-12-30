@@ -20,7 +20,9 @@ pub enum Deed {
     Faster(bool),
     /// Full screen, or back.
     Full,
-    /// Back from the full screen.
+    /// The small player, or back.
+    Small,
+    /// Back from the full screen and from the small player.
     Leave,
     /// Choose another film.
     Open,
@@ -78,10 +80,18 @@ fn presses(key: Key, focus: Focus) -> Option<Deed> {
         Key::space if focus == Focus::Button => None,
         Key::space | Key::k | Key::AudioPlay | Key::AudioPause => Some(Deed::Toggle),
         Key::m => Some(Deed::Mute),
-        Key::f | Key::F11 => Some(Deed::Full),
-        Key::Escape => Some(Deed::Leave),
         Key::greater => Some(Deed::Faster(true)),
         Key::less => Some(Deed::Faster(false)),
+        other => sizes(other),
+    }
+}
+
+/// The keys that change the size of the window.
+fn sizes(key: Key) -> Option<Deed> {
+    match key {
+        Key::f | Key::F11 => Some(Deed::Full),
+        Key::i => Some(Deed::Small),
+        Key::Escape => Some(Deed::Leave),
         _ => None,
     }
 }
@@ -105,6 +115,7 @@ mod tests {
             (Key::Home, Deed::Begin),
             (Key::m, Deed::Mute),
             (Key::F11, Deed::Full),
+            (Key::i, Deed::Small),
             (Key::Escape, Deed::Leave),
             (Key::greater, Deed::Faster(true)),
             (Key::less, Deed::Faster(false)),

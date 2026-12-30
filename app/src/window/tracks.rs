@@ -57,11 +57,17 @@ impl Window {
     pub(super) fn show_words(&self) {
         let now = |player: &Player, now: Time| player.words(now);
         let words = self.ask(now).unwrap_or_default();
-        let (label, bar) = (self.words(), &self.parts().bottom);
+        let parts = self.parts();
+        let label = self.words();
+        let (bar, space) = if self.is_small() {
+            (&parts.foot, 8)
+        } else {
+            (&parts.bottom, SPACE)
+        };
         // They stay above a bar that fades, until it is gone.
         let is_there = bar.reveals_child() || bar.is_child_revealed();
         let below = if is_there { bar.height() } else { 0 };
-        label.set_margin_bottom(SPACE + below);
+        label.set_margin_bottom(space + below);
         if label.label() != words {
             label.set_css_classes(&["words", size(self.height())]);
             label.set_label(&words);
@@ -78,7 +84,8 @@ impl Window {
 /// How large the words are in a window of this height: about a thirtieth of it.
 fn size(height: i32) -> &'static str {
     match height {
-        ..987 => "small",
+        ..=300 => "tiny",
+        301..987 => "small",
         987..1597 => "large",
         1597.. => "huge",
     }
@@ -98,7 +105,10 @@ mod tests {
 
     #[test]
     fn words_grow_with_the_window() {
-        let sizes = [360, 986, 987, 1_440, 1_597, 2_160].map(size);
-        assert_eq!(sizes, ["small", "small", "large", "large", "huge", "huge"]);
+        let sizes = [300, 360, 986, 987, 1_440, 1_597, 2_160].map(size);
+        assert_eq!(
+            sizes,
+            ["tiny", "small", "small", "large", "large", "huge", "huge"]
+        );
     }
 }

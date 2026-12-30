@@ -35,9 +35,14 @@ pub fn no_film() {
 
 pub fn not_there() {
     let window = playing("h264.mp4");
+    // Nobody writes into this pipe, so opening it would never end.
+    let pipe = std::env::temp_dir().join(format!("beonux-video-pipe-{}", std::process::id()));
+    let made = std::process::Command::new("mkfifo").arg(&pipe).status();
+    assert!(made.unwrap().success());
     for path in [
         Path::new("/nowhere/film.mp4"),
         Path::new("/tmp"),
+        &pipe,
         Path::new(""),
     ] {
         window.open(path);
@@ -45,6 +50,7 @@ pub fn not_there() {
         assert_eq!(title.as_deref(), Some("This film could not be opened"));
         assert!(!window.is_revealed() && window.ask(|_, _| ()).is_none());
     }
+    std::fs::remove_file(pipe).unwrap();
 }
 
 /// Whether a process with this number is there.

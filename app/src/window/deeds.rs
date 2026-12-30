@@ -14,6 +14,7 @@ use crate::keys::Deed;
 use crate::list::limit;
 use crate::player::Player;
 use crate::screen::window_size;
+use crate::small::shape;
 
 /// A desktop needs no longer to carry a window to another screen.
 const CARRY: Duration = Duration::from_millis(500);
@@ -26,7 +27,12 @@ impl Window {
         let (width, height) = self.imp().room.get().unwrap_or((1280, 720));
         let room = (width as f32, height as f32);
         let scale = self.imp().scale.get().max(1.0);
-        let (width, height) = window_size(self.screen().size(), room, scale);
+        let film = self.screen().size();
+        let (width, height) = if self.is_small() {
+            shape(film)
+        } else {
+            window_size(film, room, scale)
+        };
         self.set_default_size(width, height);
         self.imp().taken.set((width, height));
     }
@@ -174,8 +180,15 @@ impl Window {
     /// Do what a person asks for with a key.
     pub fn act(&self, deed: Deed) {
         match deed {
-            Deed::Full => self.set_fullscreened(!self.is_fullscreen()),
-            Deed::Leave => self.set_fullscreened(false),
+            Deed::Full => {
+                self.set_small(false);
+                self.set_fullscreened(!self.is_fullscreen());
+            }
+            Deed::Small => self.set_small(!self.is_small()),
+            Deed::Leave => {
+                self.set_small(false);
+                self.set_fullscreened(false);
+            }
             Deed::Open => self.choose(),
             Deed::Close => self.close(),
             _ => self.change(|player, now| obey(player, deed, now)),
@@ -238,6 +251,7 @@ impl Window {
         let is_shown = [
             (&parts.above, wanted || !is_there),
             (&parts.bottom, wanted && can_play),
+            (&parts.foot, wanted && can_play),
         ];
         for (part, is_shown) in is_shown {
             // What nobody sees must not catch a finger or the keys.

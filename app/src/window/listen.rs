@@ -46,6 +46,10 @@ impl Window {
             (&bar.forward, Deed::Jump(10)),
             (&bar.mute, Deed::Mute),
             (&self.top().full, Deed::Full),
+            (&self.top().small, Deed::Small),
+            (&self.small().back, Deed::Jump(-10)),
+            (&self.small().play, Deed::Toggle),
+            (&self.small().on, Deed::Jump(10)),
             (&self.message().open, Deed::Open),
             (&self.lines().open, Deed::Open),
         ];
@@ -174,7 +178,11 @@ impl Window {
     pub(super) fn is_pointed_at(&self) -> bool {
         let (x, y) = self.imp().pointer.get();
         let place = gtk::graphene::Point::new(x as f32, y as f32);
-        let bar: &gtk::Widget = self.bar().all.upcast_ref();
+        let bar: &gtk::Widget = if self.is_small() {
+            self.small().buttons.upcast_ref()
+        } else {
+            self.bar().all.upcast_ref()
+        };
         let parts = self.top().parts().into_iter().chain([bar]);
         let mut parts = parts.filter_map(|part| part.compute_bounds(self));
         self.imp().is_inside.get() && parts.any(|part| part.contains_point(&place))

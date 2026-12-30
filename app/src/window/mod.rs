@@ -14,12 +14,13 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use gtk::{gio, glib};
 
-use crate::bar::{Bar, State};
+use crate::bar::{self, Bar, State};
 use crate::message::Message;
 use crate::player::Player;
 use crate::reader::News;
 use crate::remote::Hold;
 use crate::screen::Screen;
+use crate::small::Small;
 use crate::subtitles::Beside;
 use crate::texts::{self, Said};
 use crate::texture::texture;
@@ -62,6 +63,9 @@ struct Parts {
     lines: Lines,
     bottom: gtk::Revealer,
     bar: Bar,
+    /// The controls of the small player, and what shows and hides them.
+    foot: gtk::Revealer,
+    small: Small,
     message: Message,
     /// The subtitles.
     words: gtk::Label,
@@ -72,6 +76,7 @@ mod desktop;
 mod listen;
 mod menu;
 pub mod places;
+mod small;
 mod tracks;
 
 use menu::fill;
@@ -117,6 +122,8 @@ mod imp {
         pub(super) before: Cell<(i32, i32)>,
         /// When it was carried to another screen.
         pub(super) carried: Cell<Option<Instant>>,
+        /// The size before it became small, and the one that it had taken from its film.
+        pub(super) kept: Cell<Option<[(i32, i32); 2]>>,
         /// It comes to the screen as soon as it is ready.
         pub(super) is_awaited: Cell<bool>,
         /// The files with subtitles beside it.
@@ -210,6 +217,7 @@ impl Window {
     fn fill(&self, setup: Setup, language: Rc<Language>) {
         let bar = Bar::new(Rc::clone(&language));
         let top = Top::new(Rc::clone(&language));
+        let small = Small::new(Rc::clone(&language), [bar::BACK, bar::FORWARD]);
         let screen = Screen::default();
         screen.set_focusable(true);
         let parts = Parts {
@@ -219,6 +227,8 @@ impl Window {
             lines: fill(&top, &bar.tracks, &language),
             top,
             bottom: below(&bar),
+            foot: revealer(&small.all, gtk::Align::End),
+            small,
             message: Message::new(&language),
             setup,
             language,
@@ -233,6 +243,8 @@ impl Window {
         all.add_overlay(&parts.message.all);
         all.add_overlay(&parts.above);
         all.add_overlay(&parts.bottom);
+        parts.foot.set_visible(false);
+        all.add_overlay(&parts.foot);
         self.set_child(Some(&all));
         self.imp().parts.set(parts).expect("it is filled once");
         self.say(Some(texts::EMPTY));
@@ -252,6 +264,8 @@ impl Window {
         parts.message.say(said, &parts.language);
         // The film lies on black. Words lie on the colour of the theme, so they can be read.
         let is_film = said.is_none();
+        // What is said needs more room.
+        self.set_small(is_film && self.is_small());
         parts.film.set_black_background(is_film);
         parts.film.set_visible(is_film);
         parts.top.lie_over(is_film);
@@ -270,6 +284,11 @@ impl Window {
     /// The menu and the buttons above the film.
     pub fn top(&self) -> &Top {
         &self.parts().top
+    }
+
+    /// The controls of the small player.
+    pub fn small(&self) -> &Small {
+        &self.parts().small
     }
 
     /// What the menu holds.
@@ -329,10 +348,9 @@ impl Window {
     }
 
     fn start(&self, path: &Path) -> Option<Player> {
-        let film = File::open(path).ok().filter(|file| {
-            // Reading a folder or a pipe has no end.
-            file.metadata().is_ok_and(|about| about.is_file())
-        })?;
+        // Reading a folder has no end, and opening a pipe waits for somebody who writes.
+        let is_file = std::fs::metadata(path).is_ok_and(|about| about.is_file());
+        let film = is_file.then(|| File::open(path).ok()).flatten()?;
         let number = self.imp().film.get();
         let window = glib::SendWeakRef::from(self.downgrade());
         let tell = move |news| {
@@ -410,7 +428,11 @@ impl Window {
                 speed: playing.speed(),
             }
         });
-        state.inspect(|&state| self.parts().bar.show(state));
+        state.inspect(|&state| {
+            let parts = self.parts();
+            parts.bar.show(state);
+            parts.small.show(state.is_wanted, state.place, state.length);
+        });
     }
 
     /// Ask for pictures as long as some may be due.

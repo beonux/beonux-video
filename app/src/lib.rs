@@ -19,6 +19,7 @@ pub mod program;
 pub mod reader;
 pub mod remote;
 pub mod screen;
+pub mod small;
 pub mod sound;
 pub mod subtitles;
 pub mod texts;

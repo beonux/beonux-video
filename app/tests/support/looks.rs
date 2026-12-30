@@ -161,7 +161,7 @@ pub fn french() {
     let mut found = Vec::new();
     texts(window.upcast_ref(), &mut found);
     for text in [
-        "Pause",
+        "Mettre en pause",
         "Reculer de 10 secondes",
         "Couper le son",
         "Vitesse 1×",
