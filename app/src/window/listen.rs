@@ -156,8 +156,8 @@ impl Window {
         let window = self.downgrade();
         press.connect_released(move |press, count, _, _| {
             let device = press.current_event_device();
-            let is_touch =
-                device.is_some_and(|device| device.source() == gdk::InputSource::Touchscreen);
+            let source = device.as_ref().map(DeviceExt::source);
+            let is_touch = source == Some(gdk::InputSource::Touchscreen);
             let window = window.upgrade();
             window.inspect(|window| window.tap(count, is_touch));
         });
@@ -204,7 +204,8 @@ impl Window {
         let window = self.downgrade();
         drop.connect_drop(move |_, value, _, _| {
             let files = value.get::<gdk::FileList>().map(|list| list.files());
-            let path = files.ok().and_then(|files| files.first()?.path());
+            let first = files.ok().and_then(|files| files.into_iter().next());
+            let path = first.and_then(|file| file.path());
             let window = window.upgrade();
             window
                 .zip(path)

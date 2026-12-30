@@ -230,16 +230,20 @@ impl Remote {
             told: Cell::new(0),
             holder: RefCell::default(),
         });
-        let form = gio::DBusNodeInfo::for_xml(&form(shared.about.has_lists))?;
+        let form = gio::DBusNodeInfo::for_xml(&form(shared.about.has_lists));
         let mut remote = Self {
             bus: bus.clone(),
             shared,
             objects: Vec::new(),
             name: None,
         };
-        for part in form.interfaces() {
-            remote.objects.push(remote.register(part)?);
-        }
+        // What is there when one fails goes with `remote`.
+        form.and_then(|form| {
+            form.interfaces().iter().try_for_each(|part| {
+                let object = remote.register(part);
+                object.map(|object| remote.objects.push(object))
+            })
+        })?;
         let flags = gio::BusNameOwnerFlags::NONE;
         let owner = gio::bus_own_name_on_connection(bus, &name, flags, |_, _| (), |_, _| ());
         remote.name = Some(owner);

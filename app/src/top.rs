@@ -181,7 +181,10 @@ mod tests {
     /// The numbers in a rule of our style that follow this word.
     fn numbers(rule: &str, word: &str) -> Vec<f64> {
         let rest = rule.split(word).skip(1);
-        let number = |rest: &str| rest.split([')', '%', 'p']).next()?.trim().parse().ok();
+        let number = |rest: &str| {
+            let mut words = rest.split([')', '%', 'p']);
+            words.next().and_then(|word| word.trim().parse().ok())
+        };
         rest.filter_map(number).collect()
     }
 

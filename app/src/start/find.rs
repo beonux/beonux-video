@@ -151,8 +151,8 @@ fn is_hidden(name: &OsStr, hidden: &HashSet<String>) -> bool {
 }
 
 fn seen(path: PathBuf) -> Option<Seen> {
-    let about = fs::metadata(&path).ok().filter(fs::Metadata::is_file)?;
-    Some(Seen {
+    let about = fs::metadata(&path).ok().filter(fs::Metadata::is_file);
+    about.map(|about| Seen {
         path,
         size: about.len(),
         since: about.modified().unwrap_or(SystemTime::UNIX_EPOCH),
@@ -163,8 +163,8 @@ fn seen(path: PathBuf) -> Option<Seen> {
 /// The film with this mark. Only a file of the same size is read.
 fn known(films: &[Seen], wanted: Mark) -> Option<PathBuf> {
     let mut same = films.iter().filter(|film| film.size == wanted.size());
-    let film = same.find(|film| film.mark() == Some(wanted))?;
-    Some(film.path.clone())
+    let film = same.find(|film| film.mark() == Some(wanted));
+    film.map(|film| film.path.clone())
 }
 
 /// Look into the folder with films. The list of places knows a film by its size and its sum.

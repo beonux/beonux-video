@@ -161,8 +161,10 @@ const SCHEME: &str = "color-scheme";
 const LOOK: &str = "org.gnome.desktop.interface";
 
 fn desktop() -> Option<gio::Settings> {
-    let schema = gio::SettingsSchemaSource::default()?.lookup(LOOK, true)?;
-    schema.has_key(SCHEME).then(|| gio::Settings::new(LOOK))
+    let schemas = gio::SettingsSchemaSource::default();
+    let schema = schemas.and_then(|schemas| schemas.lookup(LOOK, true));
+    let schema = schema.filter(|schema| schema.has_key(SCHEME));
+    schema.map(|_| gio::Settings::new(LOOK))
 }
 
 impl Offer {

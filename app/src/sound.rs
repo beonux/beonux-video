@@ -28,6 +28,14 @@ pub struct Sound<W> {
     is_open: bool,
 }
 
+/// What stands between a source and what plays it. The volume is the last one.
+const BEHIND: [&str; 4] = [
+    "queue max-size-time=100000000",
+    "audioconvert",
+    "audioresample",
+    "volume",
+];
+
 /// A source of sound, and the parts behind it. `sink` is what plays it, as `gst-launch-1.0`
 /// writes it, such as `pulsesink`.
 fn parts(sink: &str) -> Result<(gst::Pipeline, AppSrc, gst::Element), gst::glib::Error> {
@@ -35,16 +43,14 @@ fn parts(sink: &str) -> Result<(gst::Pipeline, AppSrc, gst::Element), gst::glib:
         .format(gst::Format::Time)
         .stream_type(AppStreamType::Seekable)
         .build();
-    let make = |name| gst::parse::launch(name);
-    let volume = make("volume")?;
-    let ways = [
-        source.clone().upcast(),
-        make("queue max-size-time=100000000")?,
-        make("audioconvert")?,
-        make("audioresample")?,
-        volume.clone(),
-        gst::parse::bin_from_description(sink, true)?.upcast(),
-    ];
+    let sink = gst::parse::bin_from_description(sink, true).map(Cast::upcast);
+    let behind = BEHIND.iter().map(|part| gst::parse::launch(part));
+    let ways = [Ok(source.clone().upcast())]
+        .into_iter()
+        .chain(behind)
+        .chain([sink]);
+    let ways = ways.collect::<Result<Vec<_>, _>>()?;
+    let volume = ways[BEHIND.len()].clone();
     let all = gst::Pipeline::new();
     let whole = all
         .add_many(&ways)
@@ -65,8 +71,7 @@ impl<W: Waits> Sound<W> {
     ///
     /// When a part of GStreamer is not there.
     pub fn new(sink: &str, line: impl FnOnce(AppSrc) -> W) -> Result<Self, gst::glib::Error> {
-        gst::init()?;
-        let (all, source, volume) = parts(sink)?;
+        let (all, source, volume) = gst::init().and_then(|()| parts(sink))?;
         let line = Arc::new(line(source.clone()));
         source.set_callbacks(callbacks(&line));
         let deaf = Arc::downgrade(&line);

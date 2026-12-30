@@ -179,8 +179,8 @@ pub fn shrunk(
     let place = graphene::Rect::new(-width / 2.0, -height / 2.0, width, height);
     snapshot.append_scaled_texture(picture, gsk::ScalingFilter::Trilinear, &place);
     let seen = graphene::Rect::new(0.0, 0.0, room.0, room.1);
-    let node = snapshot.to_node()?;
-    Some(renderer.render_texture(node, Some(&seen)))
+    let node = snapshot.to_node();
+    node.map(|node| renderer.render_texture(node, Some(&seen)))
 }
 
 impl Default for Poster {
