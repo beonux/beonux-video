@@ -84,6 +84,11 @@ impl Turns {
         }
     }
 
+    /// The turn of the last jump, or of the opening.
+    pub fn wanted(&self) -> u32 {
+        self.wanted.load(Ordering::SeqCst)
+    }
+
     /// A jump begins. What comes out of the film from the next flush on belongs to `turn`.
     pub fn begin(&self, turn: u32) {
         self.wanted.store(turn, Ordering::SeqCst);
