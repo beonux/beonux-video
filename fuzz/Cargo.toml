@@ -29,6 +29,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "srt"
+path = "fuzz_targets/srt.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "wish"
 path = "fuzz_targets/wish.rs"
 test = false

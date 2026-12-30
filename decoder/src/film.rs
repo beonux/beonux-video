@@ -5,6 +5,8 @@ use beonux_video::{Film, Track};
 use gst::tags::{ImageOrientation, LanguageCode, Title};
 use gst::{Stream, StreamCollection, StreamType, TagList};
 
+use crate::text::is_text;
+
 /// The streams of one kind, in the order of the film.
 fn streams(all: &StreamCollection, kind: StreamType) -> impl Iterator<Item = Stream> + '_ {
     all.iter()
@@ -27,7 +29,10 @@ fn tracks(all: &StreamCollection, kind: StreamType) -> Vec<Track> {
             name: tags.get::<Title>().map(|tag| tag.get().to_owned()),
         }
     };
-    (0..).zip(streams(all, kind)).map(track).collect()
+    let all = (0..).zip(streams(all, kind));
+    // Pictures of words are left out, but keep their number.
+    let all = all.filter(|(_, stream)| kind != StreamType::TEXT || is_text(stream));
+    all.map(track).collect()
 }
 
 /// How many quarters to the right the pictures must be turned.

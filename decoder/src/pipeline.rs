@@ -27,6 +27,8 @@ pub struct Out {
 pub struct Choice {
     /// The number of the sound.
     pub sound: u32,
+    /// The number of the subtitles, when some are wanted.
+    pub subtitles: Option<u32>,
     /// Every picture is copied.
     pub copies: bool,
     /// Only the sound is wanted, as for a song.
@@ -145,6 +147,7 @@ impl Way {
     pub fn expect(&self, streams: &StreamCollection) -> bool {
         let wanted = streams
             .iter()
+            .filter(|stream| !stream.stream_type().contains(StreamType::TEXT))
             .filter(|stream| is_wanted(streams, stream, self.choice));
         let (unreadable, readable): (Vec<_>, Vec<_>) =
             wanted.partition(|stream| stream.caps().is_some_and(|caps| is_unreadable(&caps)));

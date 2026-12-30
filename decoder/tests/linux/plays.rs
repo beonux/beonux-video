@@ -155,6 +155,60 @@ pub fn early_jump() {
     );
 }
 
+fn lines(turn: &Turn) -> Vec<(u64, u64, &str)> {
+    let all = turn.lines.iter();
+    all.map(|(start, end, words)| (*start, *end, words.as_str()))
+        .collect()
+}
+
+const ENGLISH: [(u64, u64, &str); 2] = [(200, 1_000, "Good day"), (1_200, 1_800, "Fish & chips")];
+const FRENCH: [(u64, u64, &str); 2] = [(200, 1_000, "Bonjour"), (1_200, 1_800, "Deux\nrangs")];
+
+pub fn subtitles() {
+    for (name, all) in [
+        ("subtitles.mkv", vec![ENGLISH, FRENCH]),
+        ("subtitles.mp4", vec![ENGLISH]),
+    ] {
+        let mut film = open(name);
+        let first = film.play().unwrap();
+        assert!(first.lines.is_empty(), "nobody has chosen some");
+        assert_eq!(first.film.unwrap().subtitles.len(), all.len(), "{name}");
+        for (number, wanted) in (0..).zip(all) {
+            film.wish(Wish::Subtitles(Some(number)));
+            film.jump(0);
+            let turn = film.play().unwrap();
+            assert_eq!(lines(&turn), wanted, "{name} {number}");
+            assert_eq!((turn.pictures.len(), turn.film.is_none()), (50, true));
+        }
+        film.wish(Wish::Subtitles(None));
+        film.jump(0);
+        assert!(film.play().unwrap().lines.is_empty(), "{name}");
+    }
+    let tracks = open("subtitles.mkv")
+        .play()
+        .unwrap()
+        .film
+        .unwrap()
+        .subtitles;
+    assert_eq!(tracks[1].language.as_deref(), Some("fr"));
+    assert_eq!(tracks[1].name.as_deref(), Some("Complet"));
+}
+
+pub fn moved_subtitles() {
+    let mut film = open("subtitles.mp4");
+    film.wish(Wish::Subtitles(Some(0)));
+    film.jump(1_400);
+    let turn = film.play().unwrap();
+    assert_eq!(
+        lines(&turn),
+        [(1_400, 1_800, "Fish & chips")],
+        "it stands already"
+    );
+    film.wish(Wish::Speed(Speed::Double));
+    film.jump(0);
+    assert_eq!(lines(&film.play().unwrap()), ENGLISH);
+}
+
 pub fn other_sound() {
     let mut film = open("two-sounds.mkv").copied();
     let first = film.play().unwrap();

@@ -83,7 +83,7 @@ bench:
 	@cargo bench --locked $(CORE)
 
 fuzz:
-	@for target in film line wish; do \
+	@for target in film line srt wish; do \
 		cargo +nightly fuzz run $$target -- -max_total_time=20 -max_len=4000 || exit 1; \
 	done
 

@@ -17,6 +17,7 @@ use crate::pipeline::{Choice, Out, BEGUN};
 use crate::sink::{Sink, Turns};
 use crate::sound::{self, Sounds};
 use crate::source::Source;
+use crate::text::{self, Words};
 
 type Done<T> = Result<T, glib::BoolError>;
 
@@ -46,6 +47,7 @@ fn follow(into: &Pipeline, decode: &gst::Element, choice: Choice, out: &Out, tur
         // When a part cannot be linked, GStreamer says so itself.
         let _ = into.upgrade().map(|into| match pad.name().get(..5) {
             Some("video") => add_pictures(&into, pad, choice, &out, &turns),
+            Some("text_") => add_text(&into, pad, &out, &turns),
             _ => add_sound(&into, pad, &out, &turns),
         });
     });
@@ -60,12 +62,17 @@ fn choose(decode: &gst::Element, choice: Choice) {
     });
 }
 
-/// The first pictures, unless it is a song, and the chosen sound. Nothing else is decoded.
+/// The first pictures, unless it is a song, the chosen sound and the chosen subtitles. Nothing
+/// else is decoded.
 pub fn is_wanted(all: &StreamCollection, stream: &gst::Stream, choice: Choice) -> bool {
     let is = |kind, wanted| {
         stream.stream_type().contains(kind) && number(all, stream, kind) == Some(wanted)
     };
-    !choice.is_song && is(StreamType::VIDEO, 0) || is(StreamType::AUDIO, choice.sound)
+    !choice.is_song && is(StreamType::VIDEO, 0)
+        || is(StreamType::AUDIO, choice.sound)
+        || choice
+            .subtitles
+            .is_some_and(|number| is(StreamType::TEXT, number))
 }
 
 /// Give the streams that nobody chose room for a gap in the times of the film. They wait until
@@ -245,6 +252,37 @@ fn add_sound(
     // Another speed with voices as high as before.
     let stretch = gst::ElementFactory::make("scaletempo").build()?;
     add(into, pad, &[convert, stretch, sink.upcast()])
+}
+
+/// Subtitles come one by one, with nothing for minutes. So no other sink waits for this one.
+fn add_text(
+    into: &Pipeline,
+    pad: &gst::Pad,
+    out: &Out,
+    turns: &Arc<Turns>,
+) -> Result<(), glib::BoolError> {
+    let shared = Sink::beside(turns);
+    let life = shared.life().clone();
+    let words = Words {
+        reader: out.reader.clone(),
+        sink: shared.clone(),
+    };
+    let callbacks = AppSinkCallbacks::builder().new_sample(move |sink| {
+        let sample = sink.pull_sample().map_err(|_| gst::FlowError::Flushing)?;
+        let done = life.wait_for(|| words.hand(&sample));
+        done.map(|()| gst::FlowSuccess::Ok)
+            .ok_or(gst::FlowError::Error)
+    });
+    let sink = AppSink::builder()
+        .name("subtitles")
+        .caps(&text::caps())
+        .sync(false)
+        .async_(false)
+        .callbacks(callbacks.build())
+        .build();
+    let way_in = sink.static_pad("sink");
+    way_in.iter().for_each(|pad| shared.follow(pad));
+    add(into, pad, &[sink.upcast()])
 }
 
 #[cfg(test)]
