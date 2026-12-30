@@ -11,7 +11,9 @@ use gtk::graphene::Rect;
 use gtk::prelude::*;
 use gtk::{Orientation, Widget};
 
-use crate::stage::{empty as window, film, for_a_while, is_wanted, playing, shoot, until, CALM};
+use crate::stage::{
+    empty as window, film, for_a_while, is_wanted, playing, shoot, shoot_list, until, CALM,
+};
 
 pub fn empty() {
     let window = window("en_GB.UTF-8", (1165, 720));
@@ -47,13 +49,13 @@ pub fn dressed() {
 fn controls(window: &Window) -> Vec<(&'static str, Widget)> {
     let bar = window.bar();
     vec![
-        ("mute", bar.mute.clone().upcast()),
-        ("volume", bar.volume.clone().upcast()),
+        ("menu", window.top().menu.opener.clone().upcast()),
+        ("full", window.top().full.clone().upcast()),
         ("back", bar.back.clone().upcast()),
         ("play", bar.play.clone().upcast()),
         ("forward", bar.forward.clone().upcast()),
+        ("loud", bar.loud.clone().upcast()),
         ("speed", bar.speed.clone().upcast()),
-        ("full", bar.full.clone().upcast()),
         ("place", bar.place.clone().upcast()),
     ]
 }
@@ -82,9 +84,21 @@ pub fn room_for_a_finger() {
         assert!(size.iter().all(|&side| side >= 44), "{size:?}");
     }
     shoot(&window, "speeds");
+    shoot_list(&window.bar().speed, "list-speeds");
     window.bar().speed.popdown();
+    window.bar().loud.popup();
+    for part in [
+        window.bar().mute.upcast_ref::<Widget>(),
+        window.bar().volume.upcast_ref(),
+    ] {
+        let size = [Orientation::Horizontal, Orientation::Vertical];
+        let size = size.map(|side| part.measure(side, -1).0);
+        assert!(size.iter().all(|&side| side >= 44), "{size:?}");
+    }
+    shoot_list(&window.bar().loud, "list-loud");
+    window.bar().loud.popdown();
     let bar = window.bar().all.compute_bounds(&window.0).expect("a place");
-    assert_eq!(bar.width(), 610.0, "as in the drawing, when there is room");
+    assert_eq!(bar.width(), 610.0, "all that a small window has");
     let open = &window.message().open;
     assert!(open.measure(Orientation::Vertical, -1).0 >= 44);
     shoot(&window, "plays");
@@ -101,7 +115,7 @@ pub fn round_play() {
     let play = window.bar().play.clone();
     let size = [Orientation::Horizontal, Orientation::Vertical].map(|way| play.measure(way, -1).0);
     gtk::style_context_remove_provider_for_display(&display, &desktop);
-    assert_eq!(size, [55, 55]);
+    assert_eq!(size, [44, 44]);
 }
 
 pub fn narrow() {
@@ -231,7 +245,8 @@ pub fn used() {
         is_wanted(&window) && !window.is_revealed(),
         "their time began"
     );
-    for opener in [&window.bar().speed, &window.bar().tracks.opener] {
+    let menu = &window.top().menu.opener;
+    for opener in window.bar().openers().into_iter().chain([menu]) {
         opener.set_visible(true);
         window.wake();
         until("the controls", || opener.is_mapped());

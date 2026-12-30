@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! The top edge: the menu on the left, what the window can do on the right, and nothing between
+//! them, as there the desktop shows its own controls.
+
+use std::rc::Rc;
+
+use beonux_look::button;
+use beonux_texts::Language;
+use gtk::prelude::*;
+use gtk::{Align, Orientation};
+
+use crate::menu::Menu;
+
+/// The controls of the desktop are so wide.
+const FREE: i32 = 310;
+/// A button of 44 so far from the edge has its middle 29 from it.
+const SPACE: i32 = 7;
+
+/// The top edge of the window.
+#[derive(Debug)]
+pub struct Top {
+    /// All of it.
+    pub all: gtk::WindowHandle,
+    /// What the player can do.
+    pub menu: Menu,
+    /// Full screen, or back to the window.
+    pub full: gtk::Button,
+    name: gtk::Label,
+    left: gtk::Box,
+    language: Rc<Language>,
+}
+
+impl Top {
+    /// With its names in this language.
+    #[must_use]
+    pub fn new(language: Rc<Language>) -> Self {
+        let name = gtk::Label::builder()
+            .css_classes(["name"])
+            .ellipsize(gtk::pango::EllipsizeMode::End)
+            .xalign(0.0)
+            .build();
+        let menu = Menu::new(&language.say("Menu"));
+        let full = button::round("view-fullscreen-symbolic", &language.say("Full screen"));
+        let left = gtk::Box::new(Orientation::Horizontal, SPACE);
+        left.append(&menu.opener);
+        left.append(&name);
+        let middle = gtk::Box::builder().width_request(FREE).build();
+        let row = gtk::CenterBox::builder()
+            .start_widget(&left)
+            .center_widget(&middle)
+            .end_widget(&full)
+            .valign(Align::Start)
+            .margin_start(SPACE)
+            .margin_end(SPACE)
+            .margin_top(SPACE)
+            .margin_bottom(SPACE)
+            .build();
+        let all = gtk::WindowHandle::builder()
+            .child(&row)
+            .css_classes(["top"])
+            .build();
+        Self {
+            all,
+            menu,
+            full,
+            name,
+            left,
+            language,
+        }
+    }
+
+    /// The film has this name.
+    pub fn show_name(&self, name: &str) {
+        self.name.set_label(name);
+        self.name.set_tooltip_text(Some(name));
+    }
+
+    /// The name of the film, as it is read here.
+    #[must_use]
+    pub fn name(&self) -> String {
+        self.name.label().into()
+    }
+
+    /// Lie over a film, which gets darker behind it, or on the colour of the window.
+    pub fn lie_over(&self, is_film: bool) {
+        self.name.set_visible(is_film);
+        let parts: [(&gtk::Widget, &str); 2] = [
+            (self.all.upcast_ref(), "shade"),
+            (self.menu.opener.upcast_ref(), "over"),
+        ];
+        for (part, class) in parts {
+            if is_film {
+                part.add_css_class(class);
+            } else {
+                part.remove_css_class(class);
+            }
+        }
+    }
+
+    /// The film fills the screen, or not.
+    pub fn show_full(&self, is_full: bool) {
+        let (symbol, name) = if is_full {
+            ("view-restore-symbolic", "Leave full screen")
+        } else {
+            ("view-fullscreen-symbolic", "Full screen")
+        };
+        button::change(&self.full, symbol, &self.language.say(name));
+    }
+
+    /// What can be pressed here. The rest belongs to the film.
+    #[must_use]
+    pub fn parts(&self) -> [&gtk::Widget; 2] {
+        [self.left.upcast_ref(), self.full.upcast_ref()]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SPACE;
+    use beonux_video::tint::contrast;
+
+    /// The numbers in a rule of our style that follow this word.
+    fn numbers(rule: &str, word: &str) -> Vec<f64> {
+        let rest = rule.split(word).skip(1);
+        let number = |rest: &str| rest.split([')', '%', 'p']).next()?.trim().parse().ok();
+        rest.filter_map(number).collect()
+    }
+
+    /// White stands on black that lets a part of the film through, so a white film is the worst.
+    #[test]
+    fn white_can_be_read_above_any_film() {
+        let rule = crate::CONTROLS.split(".top.shade {").nth(1);
+        let rule = rule.and_then(|rule| rule.split('}').next()).unwrap();
+        let shades = numbers(rule, "rgba(0,0,0,");
+        let height = numbers(rule, "min-height:")[0];
+        assert_eq!((shades.len(), height), (3, 110.0));
+        // The second shade is in the middle, and what stands there ends above it.
+        assert!(rule.contains("50%") && f64::from(2 * (SPACE + 44)) <= height);
+        for shade in &shades[..2] {
+            let grey = (255.0 * (1.0 - shade)).ceil() as u8;
+            assert!(contrast([255; 3], [grey; 3]) >= 7.0, "{shade}");
+        }
+    }
+}

@@ -39,6 +39,7 @@ fn main() -> gtk::glib::ExitCode {
         sink: "pulsesink".to_owned(),
         locale: locale(),
         calm: CALM,
+        memory: gtk::glib::user_data_dir().join("beonux-video"),
         // Beonux draws the frame of each window, and closes it.
         has_buttons: !desktop.to_lowercase().contains("beonux"),
     })

@@ -26,6 +26,11 @@ fn decoder() -> PathBuf {
     here.with_file_name("beonux-video-decoder")
 }
 
+/// A folder for what these tests remember.
+pub fn memory() -> PathBuf {
+    std::env::temp_dir().join(format!("beonux-video-memory-{}", std::process::id()))
+}
+
 /// An empty window of a person with this language. It is closed when it is dropped.
 pub struct Stage(pub Window);
 
@@ -63,6 +68,7 @@ pub fn setup(locale: &str) -> Setup {
         sink: "fakesink sync=true".to_owned(),
         locale: locale.to_owned(),
         calm: CALM,
+        memory: memory(),
         has_buttons: false,
     }
 }
@@ -120,17 +126,26 @@ pub fn is_wanted(window: &Window) -> bool {
 
 /// Save what the window looks like, when somebody wants to see it.
 pub fn shoot(window: &Window, name: &str) {
+    window.wake();
+    save(window, name);
+}
+
+/// Save what this button has opened.
+pub fn shoot_list(opener: &gtk::MenuButton, name: &str) {
+    save(&opener.popover().expect("it opens something"), name);
+}
+
+fn save(part: &(impl IsA<gtk::Native> + IsA<gtk::Widget>), name: &str) {
     let Some(folder) = std::env::var_os("SHOTS") else {
         return;
     };
-    window.wake();
     for_a_while(Duration::from_millis(300));
-    let (width, height) = (window.width(), window.height());
+    let (width, height) = (part.width(), part.height());
     let snapshot = gtk::Snapshot::new();
-    let paintable = gtk::WidgetPaintable::new(Some(window));
+    let paintable = gtk::WidgetPaintable::new(Some(part));
     paintable.snapshot(&snapshot, width.into(), height.into());
     let node = snapshot.to_node().expect("something is drawn");
-    let renderer = window.renderer().expect("a window that is shown");
+    let renderer = part.renderer().expect("something that is shown");
     let file = Path::new(&folder).join(format!("{name}.png"));
     renderer
         .render_texture(node, None)

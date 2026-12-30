@@ -5,11 +5,12 @@
   border: 1px solid var(--bx-edge); border-radius: 21px;
   box-shadow: 0 8px 21px rgba(4,4,12,.3);
 }
-.floating.name { padding: 5px 21px; min-height: 21px; font-weight: 600; }
 .floating.bar { padding: 8px 13px; }
+/* All in one row: 55 high. */
+.floating.bar.row { min-height: 45px; padding: 4px 8px; border-radius: 28px; }
 .clock { font-feature-settings: "tnum"; }
 
-button.round.large { min-width: 55px; min-height: 55px; padding: 0; background: var(--bx-accent); color: var(--bx-ink); }
+button.round.large { background: var(--bx-accent); color: var(--bx-ink); }
 button.round.large:hover, button.round.large:active { background: var(--bx-accent); box-shadow: inset 0 0 0 2px var(--bx-ink); }
 
 /* A line of 3 with a knob of 13. The whole height of 44 takes a finger. */
@@ -18,3 +19,26 @@ scale trough { min-height: 3px; border: none; border-radius: 2px; background: va
 scale highlight { min-height: 3px; margin: 0; border: none; border-radius: 2px; background: var(--bx-accent); }
 scale slider { min-width: 13px; min-height: 13px; margin: -8px; border: 3px solid var(--bx-accent); border-radius: 50%; background: var(--bx-raised); box-shadow: none; }
 scale:focus-visible slider { outline: 2px solid var(--bx-text); outline-offset: 2px; }
+/* Standing upright, it takes a finger in its whole width of 44. */
+scale.vertical { min-width: 44px; min-height: 0; padding: 8px 0; }
+scale.vertical trough, scale.vertical highlight { min-width: 3px; min-height: 0; }
+
+/* The menu, and every other list that a button opens. */
+popover.choices > contents { padding: 5px; border: 1px solid var(--bx-edge); border-radius: 13px; background: var(--bx-card); color: var(--bx-text); box-shadow: 0 8px 21px rgba(4,4,12,.3); }
+popover.choices button { min-width: 89px; min-height: 34px; padding: 5px 13px; border: none; border-radius: 8px; box-shadow: none; background: none; color: var(--bx-text); font-weight: 400; }
+popover.choices button:hover { background: var(--bx-raised); }
+popover.choices button:checked { background: var(--bx-accent); color: var(--bx-ink); font-weight: 600; }
+/* Inside the line, as a list that scrolls cuts off what is outside. */
+popover.choices button:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -3px; }
+popover.choices button:checked:focus-visible { outline-color: var(--bx-ink); }
+popover.menu > contents { min-width: 255px; }
+popover.menu button.back { font-weight: 600; }
+.sample { min-width: 21px; min-height: 21px; border-radius: 50%; box-shadow: 0 0 0 1px var(--bx-edge); }
+
+/* The top edge. The Beonux symbol stands bare, so a film gets darker behind it. White is AAA on
+   this over any film: at least 7 to 1 as far down as something stands there. */
+.top .name { font-weight: 600; }
+.top.shade { min-height: 110px; background: linear-gradient(rgba(0,0,0,.786), rgba(0,0,0,.7) 50%, rgba(0,0,0,0)); }
+.top.shade .name, .top.shade button.round { color: #FFFFFF; }
+.top.shade button.round:hover, .top.shade button.round:active { background: rgba(0,0,0,.5); }
+.top.shade button.round:focus-visible { outline-color: #FFFFFF; outline-offset: -2px; }

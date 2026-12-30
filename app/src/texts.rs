@@ -64,6 +64,7 @@ pub fn speed(speed: Speed, language: &Language) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use beonux_video::Set;
 
     const ALL: [Trouble; 6] = [
         Trouble::Broken,
@@ -81,6 +82,14 @@ mod tests {
             assert_ne!(french.say(title), title);
             assert_ne!(french.say(more), more);
         }
+    }
+
+    #[test]
+    fn every_set_of_colours_but_ours_has_a_french_name() {
+        let french = Language::new("fr", FRENCH);
+        let same = Set::ALL.into_iter();
+        let same = same.filter(|set| french.say(set.name()) == set.name());
+        assert_eq!(same.collect::<Vec<_>>(), [Set::Beonux]);
     }
 
     #[test]
@@ -111,6 +120,8 @@ mod tests {
         let french = Language::new("fr", FRENCH);
         let sources = [
             include_str!("bar.rs"),
+            include_str!("top.rs"),
+            include_str!("window/menu.rs"),
             include_str!("tracks.rs"),
             include_str!("window/mod.rs"),
             include_str!("window/deeds.rs"),

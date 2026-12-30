@@ -45,7 +45,7 @@ impl Window {
         now.item.iter_mut().for_each(|item| {
             item.number = self.imp().film.get().into();
             item.path.clone_from(&self.imp().path.borrow());
-            item.title = self.parts().name.label().into();
+            item.title = self.parts().top.name();
         });
         now
     }

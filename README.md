@@ -200,7 +200,7 @@ A process of its own reads the film. Before it reads the first byte it gives up 
 
 ### Controls for a finger
 
-Every control has 44 by 44 pixels or more. The bar goes away while a film plays, and comes back with a touch, a movement or a key. Each control has a name for people who hear the screen instead of seeing it.
+Every control has 44 by 44 pixels or more. The Beonux symbol at the top left opens the menu, as in every Beonux app. The controls go away while a film plays, and come back with a touch, a movement or a key. Each control has a name for people who hear the screen instead of seeing it.
 
 ### Rules with a proof
 
@@ -210,7 +210,7 @@ Every control has 44 by 44 pixels or more. The bar goes away while a film plays,
 
 ## Configuration
 
-There is nothing to configure.
+There is one choice, in the menu: the colours. Beonux follows the desktop, dark or light. Amber, Paper and Meadow stay as they are.
 
 ---
 

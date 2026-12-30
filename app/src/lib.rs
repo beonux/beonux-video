@@ -4,14 +4,15 @@
 //! [`player::Player`] ties the decoder, the sound and the state of the film together and needs
 //! no widget. The rest shows it: the film itself, the controls over it, and the window.
 //!
-//! Audio Player takes [`sound::Sound`], [`dress::Dress`], the line with a knob and [`CONTROLS`]
-//! from here.
+//! Audio Player takes [`sound::Sound`], [`dress`], [`menu::Menu`], the line with a knob and
+//! [`CONTROLS`] from here.
 
 pub mod bar;
 pub mod dress;
 pub mod keys;
 pub mod line;
 pub mod list;
+pub mod menu;
 pub mod message;
 pub mod player;
 pub mod program;
@@ -22,6 +23,7 @@ pub mod sound;
 pub mod subtitles;
 pub mod texts;
 pub mod texture;
+pub mod top;
 pub mod tracks;
 pub mod width;
 pub mod window;

@@ -15,7 +15,7 @@ use crate::looks::go_away;
 use crate::stage::{empty, film, is_wanted, playing, until};
 
 /// The dialog that GTK shows when no desktop has one of its own.
-fn dialog(window: &Window) -> Option<gtk::Window> {
+pub fn dialog(window: &Window) -> Option<gtk::Window> {
     let all = gtk::Window::list_toplevels().into_iter();
     let mut windows = all.filter_map(|widget| widget.downcast::<gtk::Window>().ok());
     windows.find(|one| one.transient_for().as_ref() == Some(window.upcast_ref()))

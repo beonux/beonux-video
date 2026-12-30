@@ -28,6 +28,7 @@ impl Window {
 
     fn choose_track(&self, choice: Choice) {
         self.bar().tracks.opener.popdown();
+        self.top().menu.close();
         match choice {
             Choice::File(number) => {
                 let files = self.imp().files.borrow();

@@ -12,6 +12,7 @@ use gtk::Orientation;
 
 use crate::list::opener;
 use crate::subtitles::Beside;
+use crate::window::move_into;
 
 /// What a person chooses in the list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -31,7 +32,8 @@ pub struct Tracks {
     pub opener: gtk::MenuButton,
     /// What can be chosen, and the button for it.
     pub buttons: RefCell<Vec<(Choice, gtk::ToggleButton)>>,
-    list: gtk::Box,
+    /// What the button opens. The menu shows it as well.
+    pub list: gtk::Box,
     language: Rc<Language>,
 }
 
@@ -97,7 +99,14 @@ impl Tracks {
     /// An empty list.
     pub fn new(language: Rc<Language>) -> Self {
         let list = gtk::Box::new(Orientation::Vertical, 0);
-        let opener = opener(&list, &["speeds", "tracks"]);
+        let place = gtk::Box::new(Orientation::Vertical, 0);
+        let opener = opener(&place, &["choices", "tracks"]);
+        let own = list.clone();
+        opener.connect_active_notify(move |opener| {
+            if opener.is_active() {
+                move_into(&own, &place);
+            }
+        });
         opener.set_icon_name("media-view-subtitles-symbolic");
         opener.set_visible(false);
         let name = language.say("Sound and subtitles");
