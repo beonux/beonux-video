@@ -169,7 +169,13 @@ pub fn windows() {
     });
     assert_eq!(tag::<String>("xesam:title").unwrap(), "vp9");
     first.take_turn(true);
+    assert_eq!(tag::<String>("xesam:title").unwrap(), "h264");
+    // On some screens the second window is in use now, on others none is.
     second.notify("is-active");
+    let used = if second.is_active() { "vp9" } else { "h264" };
+    assert_eq!(tag::<String>("xesam:title").unwrap(), used);
+    first.take_turn(true);
+    second.take_turn(false);
     assert_eq!(tag::<String>("xesam:title").unwrap(), "h264");
     call("Pause");
     assert_eq!((is_wanted(&first), is_wanted(&second)), (false, true));

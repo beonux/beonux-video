@@ -11,4 +11,4 @@ All notable changes to this project will be documented in this file.
 - Add songs to the decoder, for Audio Player: sound alone, without a device, and exact at both ends.
 - Add the entry of Video Player for the menu and for a click on a film: MP4, M4V, MOV, MKV, WebM, OGV, MPEG, TS and AVI.
 - Add the window, Video Player: it opens a film and plays it with its sound, with play, pause, jump, volume, speed and full screen, by mouse, touch and keyboard, in the shape of the film, with the screen kept on while it plays, in light and dark, in English and French.
-- Let the media keys, the control centre and the lock screen reach the film.
+- Let the media keys and the lock screen reach the film.

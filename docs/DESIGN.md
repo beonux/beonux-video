@@ -109,7 +109,7 @@ When the decoder ends by itself, or a film is damaged, the window says so in the
 
 Subtitles inside the film and `.srt` files beside it are drawn by the window in the font of the desktop, as plain text.
 
-The computer does not dim its screen or go to sleep while a film plays. The media keys, the control centre and the lock screen reach the app through MPRIS 2.2. The bus knows programs and not windows, so with several films the window that was used last answers. Only files of this computer are opened that way, and a value outside its range is brought into it. Files, sleep and the rest of the desktop are asked through portals, so the app runs on other Linux desktops too.
+The computer does not dim its screen or go to sleep while a film plays. The media keys and the lock screen reach the app through MPRIS 2.2. The bus knows programs and not windows, so with several films the window that was used last answers. Only files of this computer are opened that way, and a value outside its range is brought into it. Files, sleep and the rest of the desktop are asked through portals, so the app runs on other Linux desktops too.
 
 ## What it does not do
 
