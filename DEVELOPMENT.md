@@ -13,6 +13,7 @@
 | `make fuzz` | Sends each reader of messages whatever comes | cargo-fuzz, nightly Rust |
 | `make damage` | Damages films by chance for a minute; none may hang the decoder | Rust, Python |
 | `make lean` | Checks the proofs about the place in a film, the choice of subtitles and the end of a turn | Lean, by elan |
+| `make anneal` | Checks on the compiled Rust when a film goes on without its sound | cargo-anneal, as in [ci.yml](.github/workflows/ci.yml) |
 | `make licences` | Checks that every file names its licence | reuse |
 
 `make test` leaves the window out, so the library and the decoder build on a computer without GTK. A test of the window can also be run alone, and can save what it saw:
@@ -25,7 +26,7 @@ SHOTS=/tmp/pictures cargo test -p beonux-video-app --test window -- "narrow wind
 
 `pre-commit install --hook-type pre-commit --hook-type pre-push` runs the quick checks before each commit and `make test` before each push.
 
-An editor that knows containers opens `.devcontainer`, which has all that these commands need except Lean and the fuzzers.
+An editor that knows containers opens `.devcontainer`, which has all that these commands need except Lean, Anneal and the fuzzers.
 
 ## A release
 

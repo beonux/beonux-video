@@ -212,7 +212,7 @@ Every control has 44 by 44 pixels or more. The Beonux symbol at the top left ope
 
 ### Rules with a proof
 
-[Lean](proofs/VideoProofs/) shows on a model that the place never leaves the film, that a film never goes back by itself, that a jump lands where it was asked or at an end, and that a picture is due exactly when the film comes to it. A choice of subtitles always comes back from its message. The list of films has 100 at most, and gives back the place that was written. The window hears of the end of a film once, after the last picture and the last sound. That the messages are read only where they are is proved in [beonux-common](https://github.com/beonux/beonux-common#checks). The tests try the same with 10,000 people who press what they like.
+[Lean](proofs/VideoProofs/) shows on a model that the place never leaves the film, that a film never goes back by itself, that a jump lands where it was asked or at an end, and that a picture is due exactly when the film comes to it. A choice of subtitles always comes back from its message. The list of films has 100 at most, and gives back the place that was written. The window hears of the end of a film once, after the last picture and the last sound. That the messages are read only where they are is proved in [beonux-common](https://github.com/beonux/beonux-common#checks). The tests try the same with 10,000 people who press what they like. [Anneal](proofs/anneal/alone/Spec.lean) checks on the compiled code when a film goes on without its sound: never while the sound moves, and always when it is late.
 
 ---
 

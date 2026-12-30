@@ -12,9 +12,10 @@
 # make fuzz      run each fuzz target for a while (nightly)
 # make damage    a minute of films that are damaged by chance
 # make lean      what is proved about the rules, checked by Lean
+# make anneal    what is proved about the compiled Rust, checked by Anneal
 # make licences  every file names its licence (reuse)
 
-.PHONY: check test app build install verify-install window fmt lint doc deny complexity dependencies names pages coverage bench seeds fuzz damage lean licences clean
+.PHONY: check test app build install verify-install window fmt lint doc deny complexity dependencies names pages coverage bench seeds fuzz damage lean anneal licences clean
 
 # The library and the decoder build without GTK. `make window` is for the window.
 CORE := -p beonux-video -p beonux-video-decoder
@@ -104,6 +105,9 @@ fuzz:
 damage:
 	@cargo build --release --locked -p beonux-video-decoder --bins --examples
 	@python3 -I scripts/damage.py 60
+
+anneal:
+	@cargo anneal verify --request proofs/anneal/alone.json
 
 lean:
 	@! grep -rnwE 'sorry|admit|axiom|native_decide' proofs --include='*.lean' --exclude-dir=.lake
