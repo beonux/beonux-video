@@ -171,7 +171,7 @@ fn obey(player: &mut Player, deed: Deed, now: Time) {
     }
 }
 
-fn toggle(player: &mut Player, now: Time) {
+pub(super) fn toggle(player: &mut Player, now: Time) {
     if player.is_wanted() {
         player.pause(now);
     } else {
