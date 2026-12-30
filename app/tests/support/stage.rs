@@ -10,7 +10,7 @@ use gtk::prelude::*;
 use gtk::{gio, glib};
 
 /// No step takes so long.
-const LONGEST: Duration = Duration::from_secs(20);
+pub const LONGEST: Duration = Duration::from_secs(20);
 
 pub fn film(name: &str) -> PathBuf {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -93,9 +93,14 @@ pub fn until(what: &str, holds: impl Fn() -> bool) {
     let start = Instant::now();
     while !holds() {
         assert!(start.elapsed() < LONGEST, "never: {what}");
-        glib::MainContext::default().iteration(false);
-        std::thread::sleep(Duration::from_millis(1));
+        step();
     }
+}
+
+/// Let the window work for a moment.
+pub fn step() {
+    glib::MainContext::default().iteration(false);
+    std::thread::sleep(Duration::from_millis(1));
 }
 
 pub fn for_a_while(time: Duration) {

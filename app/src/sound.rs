@@ -159,9 +159,17 @@ fn callbacks<W: Waits>(line: &Arc<W>) -> AppSrcCallbacks {
         .build()
 }
 
+impl<W> Sound<W> {
+    /// Give the place at the sound server back. Nothing is heard until it is open again.
+    pub fn close(&mut self) {
+        self.is_open = false;
+        let _ = self.all.set_state(gst::State::Null);
+    }
+}
+
 impl<W> Drop for Sound<W> {
     fn drop(&mut self) {
         // It holds the sound server until it is told to stop.
-        let _ = self.all.set_state(gst::State::Null);
+        self.close();
     }
 }
