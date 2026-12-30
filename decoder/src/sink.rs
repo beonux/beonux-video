@@ -215,9 +215,15 @@ impl Sink {
 /// The time of a sample, as the film counts it. Nothing when it has none, or when it lies
 /// outside the part that was asked for.
 fn time(sample: &gst::Sample) -> Option<u64> {
-    let segment = sample.segment()?.downcast_ref::<gst::ClockTime>()?;
+    let segment = part(sample)?;
     let time = segment.to_stream_time(sample.buffer()?.pts()?)?;
     Some(time.nseconds())
+}
+
+/// The part of the film that this belongs to, when it is told in time.
+pub fn part(sample: &gst::Sample) -> Option<&gst::FormattedSegment<gst::ClockTime>> {
+    let part = sample.segment();
+    part.and_then(|part| part.downcast_ref())
 }
 
 #[cfg(test)]
@@ -262,6 +268,22 @@ mod tests {
             None,
             "it lies before the part that was asked for"
         );
+    }
+
+    #[test]
+    fn a_sample_without_a_piece_or_a_part_has_no_time() {
+        let caps = caps();
+        let mut sink = Sink::new(&Turns::new(0, None));
+        let whole = sample(&caps, vec![0], Some(500));
+        let buffer = whole.buffer_owned().unwrap();
+        let time = gst::FormattedSegment::<gst::ClockTime>::new();
+        let bytes = gst::FormattedSegment::<gst::format::Bytes>::new();
+        let of = gst::Sample::builder;
+        for given in [of().segment(&time), of().buffer(&buffer).segment(&bytes)] {
+            let given = given.build();
+            sink.begin(&given);
+            assert_eq!((sink.place(&given), sink.start()), (None, 0));
+        }
     }
 
     #[test]

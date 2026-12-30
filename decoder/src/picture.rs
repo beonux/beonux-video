@@ -50,19 +50,25 @@ impl Pictures {
         let Some((turn, time)) = self.sink.place(sample) else {
             return Some(());
         };
-        if !gst_video::is_dma_drm_caps(sample.caps()?) {
-            return self.copy(sample, turn, time);
+        let (buffer, caps) = sample.buffer().zip(sample.caps())?;
+        if !gst_video::is_dma_drm_caps(caps) {
+            return self.copy(buffer, caps, turn, time);
         }
-        if self.stay(sample, turn, time)? == Shown::Copy {
-            self.reader.note(turn, COPY, 0).ok()?;
+        match self.stay(sample, (buffer, caps), turn, time)? {
+            Shown::Copy => self.reader.note(turn, COPY, 0).ok(),
+            _ => Some(()),
         }
-        Some(())
     }
 
     /// Leave the picture on the graphics card and tell the window where it is.
-    fn stay(&self, sample: &gst::Sample, turn: u32, time: u64) -> Option<Shown> {
-        let buffer = sample.buffer()?;
-        let Some(card) = card(sample.caps()?, buffer) else {
+    fn stay(
+        &self,
+        sample: &gst::Sample,
+        (buffer, caps): (&gst::BufferRef, &gst::CapsRef),
+        turn: u32,
+        time: u64,
+    ) -> Option<Shown> {
+        let Some(card) = card(caps, buffer) else {
             return Some(Shown::Copy);
         };
         let memory = buffer.peek_memory(0);
@@ -76,27 +82,34 @@ impl Pictures {
 
     /// Copy the picture into a free place. When the window has begun another turn, it is not
     /// wanted any more.
-    fn copy(&self, sample: &gst::Sample, turn: u32, time: u64) -> Option<()> {
-        let info = VideoInfo::from_caps(sample.caps()?).ok()?;
+    fn copy(
+        &self,
+        buffer: &gst::BufferRef,
+        caps: &gst::CapsRef,
+        turn: u32,
+        time: u64,
+    ) -> Option<()> {
+        let info = VideoInfo::from_caps(caps).ok()?;
         let (piece, parts) = self.fitting(picture(&info)?, turn)?;
-        let frame = VideoFrameRef::from_buffer_ref_readable(sample.buffer()?, &info).ok()?;
+        let frame = VideoFrameRef::from_buffer_ref_readable(buffer, &info).ok()?;
         let Some(mut room) = self.reader.room(turn, SPARE).ok()? else {
             return Some(());
         };
         let mut parts = (0..).zip(parts);
-        parts.try_for_each(|(number, part)| write(&mut room, &frame, number, part))?;
-        room.send(piece, time).ok()
+        let written = parts.try_for_each(|(number, part)| write(&mut room, &frame, number, part));
+        written.and_then(|()| room.send(piece, time).ok())
     }
 
     /// The piece and its parts, when a place has room for them. When not, the window hears why.
     fn fitting(&self, picture: Picture, turn: u32) -> Option<(Piece, [Part; 3])> {
         let piece = Piece::Picture(picture);
-        let fits = piece.bytes()? <= self.size;
+        let (bytes, parts) = piece.bytes().zip(picture.parts())?;
+        let fits = bytes <= self.size;
         if !fits {
             // GStreamer tells of a failure after this. The window goes by the first word.
             let _ = self.reader.note(turn, TROUBLE, Trouble::Large.number());
         }
-        fits.then_some((piece, picture.parts()?))
+        fits.then_some((piece, parts))
     }
 }
 
@@ -110,11 +123,15 @@ fn write(
     if part.rows == 0 {
         return Some(());
     }
-    let from = frame.plane_data(number).ok()?;
-    let row = usize::try_from(frame.plane_stride()[number as usize]).ok()?;
+    let row = frame.plane_stride().get(number as usize);
+    let row = row.and_then(|&row| usize::try_from(row).ok());
+    let (from, row) = frame.plane_data(number).ok().zip(row)?;
     let places = (part.start..).step_by(part.row);
     let mut rows = places.zip(from.chunks(row)).take(part.rows);
-    rows.try_for_each(|(place, from)| room.write(place, from.get(..part.row)?).ok())
+    rows.try_for_each(|(place, from)| {
+        let from = from.get(..part.row);
+        from.and_then(|from| room.write(place, from).ok())
+    })
 }
 
 /// How the window knows this format. Nothing for one that is not in [`copies`].
@@ -140,8 +157,8 @@ fn colours(meant: &VideoColorimetry) -> [u8; 4] {
 
 /// The picture with rows as short as they can be.
 fn picture(info: &VideoInfo) -> Option<Picture> {
-    let points = points(info.format())?;
-    let pairs = info.width().checked_next_multiple_of(2)?;
+    let pairs = info.width().checked_next_multiple_of(2);
+    let (points, pairs) = points(info.format()).zip(pairs)?;
     Some(Picture {
         points,
         width: info.width(),
@@ -159,18 +176,21 @@ fn picture(info: &VideoInfo) -> Option<Picture> {
 /// form, or when it is in more than one piece.
 fn card(caps: &gst::CapsRef, buffer: &gst::BufferRef) -> Option<Card> {
     let form = VideoInfoDmaDrm::from_caps(caps).ok()?;
-    let points = points(gst_video::dma_drm_fourcc_to_format(form.fourcc()).ok()?)?;
+    let format = gst_video::dma_drm_fourcc_to_format(form.fourcc()).ok();
+    let points = format.and_then(points)?;
     let meta = buffer.meta::<gst_video::VideoMeta>()?;
     if buffer.n_memory() != 1 || points == Points::I420 {
         return None;
     }
-    Some(Card {
+    let count = u8::try_from(meta.n_planes()).ok();
+    let planes = planes(meta.offset(), meta.stride());
+    count.zip(planes).map(|(count, planes)| Card {
         points,
         width: form.width(),
         height: form.height(),
         order: form.modifier(),
-        count: u8::try_from(meta.n_planes()).ok()?,
-        planes: planes(meta.offset(), meta.stride())?,
+        count,
+        planes,
         colours: colours(&form.colorimetry()),
     })
 }
@@ -198,7 +218,7 @@ mod tests {
     use super::*;
     use crate::pipeline::Out;
     use crate::sink::Turns;
-    use crate::support::{next_note, next_piece, pair, sample};
+    use crate::support::{next_note, next_piece, pair, sample, wait_for_the_end};
 
     fn pictures() -> (Window, Pictures) {
         let (window, out) = pair();
@@ -268,14 +288,16 @@ mod tests {
     #[test]
     fn a_picture_is_copied_row_by_row() {
         let (mut window, mut pictures) = pictures();
-        let bytes: Vec<u8> = (0..192).map(|number| number as u8).collect();
-        let given = sample(&form("NV12"), bytes.clone(), Some(140));
-        pictures.hand(&given).unwrap();
-        let (held, time) = next_piece(&mut window);
-        assert_eq!((held.bytes(), time), (192, 140_000_000));
-        let mut seen = vec![0; 192];
-        held.copy(&mut seen);
-        assert_eq!(seen, bytes);
+        for (kind, length) in [("NV12", 192), ("I420", 192), ("P010_10LE", 384)] {
+            let bytes: Vec<u8> = (0..length).map(|number| number as u8).collect();
+            let given = sample(&form(kind), bytes.clone(), Some(140));
+            pictures.hand(&given).unwrap();
+            let (held, time) = next_piece(&mut window);
+            assert_eq!((held.bytes(), time), (length, 140_000_000), "{kind}");
+            let mut seen = vec![0; length];
+            held.copy(&mut seen);
+            assert_eq!(seen, bytes, "{kind}");
+        }
     }
 
     #[test]
@@ -309,8 +331,9 @@ mod tests {
         let (window, pictures) = pictures();
         window.remote().new_turn(1, 0).unwrap();
         let given = sample(&form("NV12"), vec![0; 192], Some(140));
-        while pictures.reader.room(0, 0).unwrap().is_some() {}
-        assert_eq!(pictures.copy(&given, 0, 140), Some(()));
+        wait_for_the_end(&pictures.reader);
+        let (buffer, caps) = given.buffer().zip(given.caps()).unwrap();
+        assert_eq!(pictures.copy(buffer, caps, 0, 140), Some(()));
     }
 
     #[test]
@@ -321,6 +344,58 @@ mod tests {
         pictures.size = 191;
         let given = sample(&form("NV12"), vec![0; 192], Some(140));
         assert_eq!(pictures.hand(&given), None, "it is one byte too large");
+    }
+
+    #[test]
+    fn a_picture_that_is_not_whole_is_not_handed_over() {
+        let (_window, mut pictures) = pictures();
+        let buffer = gst::Buffer::from_slice([0; 16]);
+        let given = gst::Sample::builder().buffer(&buffer).build();
+        assert_eq!(pictures.hand(&given), None, "it has no form");
+        let wide = gst::Caps::builder("video/x-raw").field("format", "NV12");
+        let wide = wide.field("width", 70_000).field("height", 8).build();
+        let sound = gst::Caps::new_empty_simple("audio/x-raw");
+        for caps in [form("NV12"), wide, sound] {
+            let given = sample(&caps, vec![0; 16], None);
+            assert_eq!(pictures.hand(&given), None, "{caps}");
+        }
+        let of_card = on_a_card("NV12", 1);
+        let of_card = &of_card.caps_owned().unwrap();
+        let mut plain = gst::Buffer::from_slice([0; 192]);
+        let (flags, format) = (gst_video::VideoFrameFlags::empty(), VideoFormat::Nv12);
+        let into = plain.get_mut().unwrap();
+        assert!(
+            card(of_card, into).is_none(),
+            "nobody says where its parts are"
+        );
+        gst_video::VideoMeta::add_full(into, flags, format, 16, 8, &[0, 128], &[16, 16]).unwrap();
+        let bare = gst::Caps::new_empty_simple("video/x-raw");
+        assert!(card(&bare, into).is_none(), "it is of no form");
+        let given = gst::Sample::builder().buffer(&plain);
+        let given = given.caps(of_card).build();
+        assert_eq!(pictures.hand(&given), None, "it is not on a card");
+    }
+
+    #[test]
+    fn a_picture_for_a_window_that_is_gone_is_an_end() {
+        let (window, mut pictures) = pictures();
+        drop(window);
+        wait_for_the_end(&pictures.reader);
+        let given = sample(&form("NV12"), vec![0; 192], Some(140));
+        assert_eq!(pictures.hand(&given), None);
+    }
+
+    #[test]
+    fn a_part_that_a_picture_does_not_have_is_not_written() {
+        let (_window, pictures) = pictures();
+        let given = sample(&form("NV12"), vec![0; 192], None);
+        let info = VideoInfo::from_caps(given.caps().unwrap()).unwrap();
+        let frame = VideoFrameRef::from_buffer_ref_readable(given.buffer().unwrap(), &info);
+        let mut room = pictures.reader.room(0, 0).unwrap().unwrap();
+        let [part, ..] = picture(&info).unwrap().parts().unwrap();
+        assert_eq!(write(&mut room, &frame.unwrap(), 9, part), None);
+        assert!(planes(&[usize::MAX], &[16]).is_none());
+        assert!(planes(&[0], &[-16]).is_none(), "its rows go backwards");
     }
 
     /// The films of the tests show this with real buffers, where there is a graphics chip.
@@ -339,5 +414,11 @@ mod tests {
             pictures.hand(&on_a_card(kind, pieces)).unwrap();
             assert_eq!(next_note(&mut window), (COPY, 0), "{kind}");
         }
+        let (mut window, mut pictures) = pictures();
+        pictures.hand(&on_a_card("NV12", 2)).unwrap();
+        let copy = sample(&form("NV12"), vec![0; 192], Some(140));
+        pictures.hand(&copy).unwrap();
+        let (held, _) = next_piece(&mut window);
+        assert_eq!(held.bytes(), 192, "the decoder sends copies from there on");
     }
 }

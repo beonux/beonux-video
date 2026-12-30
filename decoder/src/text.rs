@@ -8,7 +8,7 @@ use beonux_common::handover::Reader;
 use beonux_video::ask::{write_line, Line, LINE};
 use beonux_video::lines::without_marks;
 
-use crate::sink::Sink;
+use crate::sink::{part, Sink};
 
 /// Text that this process hands on. Pictures of words are not among it.
 const KINDS: [&str; 4] = [
@@ -75,16 +75,17 @@ fn times(sample: &gst::Sample, start: u64) -> Option<Range<u64>> {
     let buffer = sample.buffer()?;
     let from = buffer.pts()?;
     let to = from.saturating_add(buffer.duration()?);
-    let segment = sample.segment()?.downcast_ref::<gst::ClockTime>()?;
+    let segment = part(sample)?;
     let (from, to) = segment.clip(from, to)?;
-    let time = |time| Some(segment.to_stream_time(time)?.nseconds());
+    let time = |time| segment.to_stream_time(time).map(gst::ClockTime::nseconds);
     let (from, to) = time(from).zip(time(to))?;
     Some(from.saturating_sub(start)..to.saturating_sub(start))
 }
 
 /// Its words without marks.
 fn words(sample: &gst::Sample) -> Option<String> {
-    let bytes = sample.buffer()?.map_readable().ok()?;
+    let bytes = sample.buffer();
+    let bytes = bytes.and_then(|bytes| bytes.map_readable().ok())?;
     let text = String::from_utf8_lossy(&bytes);
     let form = sample.caps()?.structure(0)?.get::<&str>("format").ok()?;
     Some(if form == MARKED {
@@ -100,8 +101,8 @@ pub fn tell(reader: &Reader, turn: u32, about: u8, bytes: &[u8], time: u64) -> O
     let Some(mut room) = reader.room(turn, 0).ok()? else {
         return Some(false);
     };
-    room.write(0, bytes).ok()?;
-    let length = u32::try_from(bytes.len()).ok()?;
+    let length = u32::try_from(bytes.len()).ok();
+    let length = length.filter(|_| room.write(0, bytes).is_ok())?;
     let piece = Piece::Bytes(Bytes { about, length });
     room.send(piece, time).ok().map(|()| true)
 }
@@ -112,7 +113,7 @@ mod tests {
 
     use super::*;
     use crate::sink::Turns;
-    use crate::support::{next_piece, pair, sample};
+    use crate::support::{next_piece, pair, sample, wait_for_the_end};
 
     fn words(text: &str, format: &str, [time, length]: [u64; 2]) -> gst::Sample {
         let caps = gst::Caps::builder("text/x-raw").field("format", format);
@@ -122,6 +123,50 @@ mod tests {
         buffer.make_mut().set_duration(length);
         sample.make_mut().set_buffer(Some(&buffer));
         sample
+    }
+
+    #[test]
+    fn a_sample_without_words_or_times_shows_nothing() {
+        let whole = words("Good day", "utf8", [200, 50]);
+        let (buffer, caps) = (whole.buffer_owned().unwrap(), whole.caps_owned().unwrap());
+        assert!(read(&whole, 0).is_some());
+        let mut endless = buffer.clone();
+        endless.make_mut().set_duration(gst::ClockTime::NONE);
+        let mut timeless = buffer.clone();
+        timeless.make_mut().set_pts(gst::ClockTime::NONE);
+        let bytes = gst::FormattedSegment::<gst::format::Bytes>::new();
+        let mut nowhere = gst::FormattedSegment::<gst::ClockTime>::new();
+        nowhere.set_time(gst::ClockTime::NONE);
+        let part = gst::FormattedSegment::<gst::ClockTime>::new();
+        let of = gst::Sample::builder;
+        for (what, given) in [
+            ("no words", of().segment(&part)),
+            ("no time", of().buffer(&timeless).segment(&part)),
+            ("no end", of().buffer(&endless).segment(&part)),
+            ("of a part in bytes", of().buffer(&buffer).segment(&bytes)),
+            ("of a part nowhere", of().buffer(&buffer).segment(&nowhere)),
+            ("of no form", of().buffer(&buffer).segment(&part)),
+        ] {
+            assert!(read(&given.build(), 0).is_none(), "{what}");
+        }
+        for caps in [
+            gst::Caps::new_empty(),
+            gst::Caps::new_empty_simple("text/x-raw"),
+        ] {
+            let given = of().buffer(&buffer).segment(&part).caps(&caps);
+            assert!(read(&given.build(), 0).is_none(), "{caps}");
+        }
+        assert!(super::words(&of().caps(&caps).build()).is_none());
+    }
+
+    #[test]
+    fn words_that_nobody_can_take_are_an_end() {
+        let (window, out) = pair();
+        let long = vec![0; out.size + 1];
+        assert_eq!(tell(&out.reader, 0, LINE, &long, 0), None, "too long");
+        drop(window);
+        wait_for_the_end(&out.reader);
+        assert_eq!(tell(&out.reader, 0, LINE, &[0], 0), None);
     }
 
     #[test]
@@ -148,7 +193,7 @@ mod tests {
             assert_eq!((line.shown, line.text.as_str()), (shown, text));
         }
         window.remote().new_turn(1, 0).unwrap();
-        while all.reader.room(0, 0).unwrap().is_some() {}
+        wait_for_the_end(&all.reader);
         assert_eq!(
             tell(&all.reader, 0, LINE, &[], 0),
             Some(false),
