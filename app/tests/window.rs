@@ -23,11 +23,13 @@ mod program;
 mod refuses;
 #[path = "support/stage.rs"]
 mod stage;
+#[path = "support/words.rs"]
+mod words;
 
 /// What is tried, and how.
 use gtk::glib;
 
-const TRIES: [(&str, fn()); 37] = [
+const TRIES: [(&str, fn()); 40] = [
     ("an empty window asks for a film", looks::empty),
     (
         "every control has room for a finger",
@@ -73,6 +75,12 @@ const TRIES: [(&str, fn()); 37] = [
     ("a person chooses a film in the dialog", program::choose),
     ("the desktop reaches the film through GTK", program::events),
     ("the program plays the films that it is given", program::run),
+    ("the subtitles of a film stand under it", words::inside),
+    ("a person chooses between two sounds", words::list),
+    (
+        "the subtitles of a file stand above the bar",
+        words::from_a_file,
+    ),
     ("the media keys reach the film", desk::keys),
     ("the keys reach the window that was used last", desk::turns),
     ("the keys reach one of two films", desk::windows),

@@ -5,13 +5,14 @@ use std::fs::File;
 use std::path::Path;
 use std::sync::Arc;
 
-use beonux_video::ask::{Trouble, Wish};
+use beonux_video::ask::{self, Trouble, Wish};
 use beonux_video::film::{Time, SECOND};
 use beonux_video::{Film, Follow, Playing, Speed};
 
 use crate::line::{Line, Picture};
 use crate::reader::{News, Reader};
 use crate::sound::{Sound, Waits};
+use crate::subtitles::Subtitles;
 
 /// Some files say that they are longer than what is in them. The last picture then stays no
 /// longer than this.
@@ -46,6 +47,7 @@ pub struct Player {
     is_gone: bool,
     /// The decoder was asked to copy the pictures.
     has_copies: bool,
+    subtitles: Subtitles,
 }
 
 /// Why a film could not be opened.
@@ -85,6 +87,7 @@ impl Player {
             trouble: None,
             is_gone: false,
             has_copies: false,
+            subtitles: Subtitles::default(),
         })
     }
 
@@ -133,8 +136,14 @@ impl Player {
                 self.hold(now);
                 self.begin(self.playing.place(now));
             }
+            News::Line(turn, line) => self.hear_words(turn, line),
             News::Trouble(..) | News::Picture | News::End => (),
         }
+    }
+
+    fn hear_words(&mut self, turn: u32, line: ask::Line) {
+        let line = Some(line).filter(|_| turn == self.line.turn());
+        line.into_iter().for_each(|line| self.subtitles.add(line));
     }
 
     fn meet(&mut self, film: Film) {
@@ -204,6 +213,7 @@ impl Player {
     fn begin(&mut self, place: Time) {
         (self.next, self.since, self.over) = (None, None, None);
         self.is_fresh = true;
+        self.subtitles.begin();
         let speed = self.playing.speed();
         let sent = self.line.begin(self.reader.remote(), place, speed);
         self.trouble = sent.err().map(|_| Trouble::Broken);
@@ -215,6 +225,44 @@ impl Player {
         self.playing.set_speed(speed, now);
         self.reader.wish(Wish::Speed(speed));
         self.jump_to(self.playing.place(now), now);
+    }
+
+    /// Play another sound of the film, from the same place on.
+    pub fn choose_sound(&mut self, number: u32, now: Time) {
+        if self.playing.sound() != Some(number) && self.playing.choose_sound(number) {
+            self.reader.wish(Wish::Sound(number));
+            self.jump_to(self.playing.place(now), now);
+        }
+    }
+
+    /// Show these subtitles of the film, or none.
+    pub fn choose_subtitles(&mut self, number: Option<u32>, now: Time) {
+        self.subtitles = Subtitles::default();
+        self.send_subtitles(number, now);
+    }
+
+    /// Show the subtitles of a file beside the film.
+    pub fn show_file(&mut self, number: usize, lines: Vec<ask::Line>, now: Time) {
+        self.subtitles = Subtitles::of_file(number, lines);
+        self.send_subtitles(None, now);
+    }
+
+    /// Have the decoder send these. It begins with a jump to the same place.
+    fn send_subtitles(&mut self, number: Option<u32>, now: Time) {
+        if self.playing.subtitles() != number && self.playing.choose_subtitles(number) {
+            self.reader.wish(Wish::Subtitles(number));
+            self.jump_to(self.playing.place(now), now);
+        }
+    }
+
+    /// The number of the file that the subtitles come from.
+    pub fn file(&self) -> Option<usize> {
+        self.subtitles.file()
+    }
+
+    /// What stands under the film now.
+    pub fn words(&self, now: Time) -> String {
+        self.subtitles.at(self.playing.place(now))
     }
 
     /// Make it louder or quieter, from 0 to 100. This ends muting.

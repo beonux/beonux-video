@@ -14,6 +14,7 @@ use gtk::prelude::*;
 use gtk::{Align, Orientation};
 
 use crate::texts;
+use crate::tracks::Tracks;
 
 /// What a person sees in the bar.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -47,6 +48,8 @@ pub struct Bar {
     pub play: gtk::Button,
     /// Ten seconds on.
     pub forward: gtk::Button,
+    /// The sounds and the subtitles.
+    pub tracks: Tracks,
     /// Opens the list of speeds.
     pub speed: gtk::MenuButton,
     /// One button for each speed, as in [`Speed::ALL`].
@@ -135,6 +138,7 @@ impl Bar {
                 "media-seek-forward-symbolic",
                 language.say("Forward 10 seconds"),
             ),
+            tracks: Tracks::new(Rc::clone(&language)),
             speed,
             speeds,
             full: round("view-fullscreen-symbolic", language.say("Full screen")),
@@ -157,7 +161,11 @@ impl Bar {
                 self.play.upcast_ref(),
                 self.forward.upcast_ref(),
             ],
-            &[self.speed.upcast_ref(), self.full.upcast_ref()],
+            &[
+                self.tracks.opener.upcast_ref(),
+                self.speed.upcast_ref(),
+                self.full.upcast_ref(),
+            ],
         ];
         let [left, middle, right] = sides.map(|widgets| {
             let side = row(3);
@@ -179,6 +187,11 @@ impl Bar {
         }
         self.all.append(&controls);
         self.all.append(&places);
+    }
+
+    /// Whether one of its lists is open.
+    pub fn is_open(&self) -> bool {
+        self.speed.is_active() || self.tracks.opener.is_active()
     }
 
     /// Show this. What is the same as before is left alone.

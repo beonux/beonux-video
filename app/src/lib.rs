@@ -16,8 +16,10 @@ pub mod reader;
 pub mod remote;
 pub mod screen;
 pub mod sound;
+pub mod subtitles;
 pub mod texts;
 pub mod texture;
+pub mod tracks;
 pub mod width;
 pub mod window;
 
