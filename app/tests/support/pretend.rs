@@ -19,6 +19,8 @@ use crate::buffer::made;
 
 const WIDE: u32 = 64;
 const HIGH: u32 = 36;
+/// An order of the points that no graphics card has.
+const STRANGE: u64 = 0x7f00_0000_0000_0007;
 
 /// Whether the window has started this program as a decoder: with two numbers.
 pub fn is_wanted() -> bool {
@@ -72,9 +74,12 @@ impl Pretend {
 
     fn obey(&mut self, word: &str, are_copies: bool) {
         match word {
-            "copy" | "card" if are_copies => self.show(Points::Nv12, [2, 2, 2, 0], 0),
+            "copy" | "card" | "strange-card" if are_copies => {
+                self.show(Points::Nv12, [2, 2, 2, 0], 0)
+            }
             "copy" => self.reader.note(self.turn, COPY, 0).unwrap(),
-            "card" => self.show_card(),
+            "card" => self.show_card(0),
+            "strange-card" => self.show_card(STRANGE),
             "old-end" => (0..self.turn).for_each(|turn| self.reader.end(turn).unwrap()),
             "end" => self.reader.end(self.turn).unwrap(),
             _ => self.say(word),
@@ -91,9 +96,7 @@ impl Pretend {
 
     fn say(&self, word: &str) {
         match word {
-            "film" => self.say_film(true, true),
-            "silent-film" => self.say_film(false, true),
-            "heard-film" => self.say_film(true, false),
+            "film" | "silent-film" | "heard-film" | "endless-film" => self.say_film(word),
             "no-film" => self.send(FILM, &[7; 3]),
             "bytes" => self.send(99, &[7; 3]),
             "note" => self.reader.note(self.turn, 99, 7).unwrap(),
@@ -115,14 +118,16 @@ impl Pretend {
         self.show(points, colours, time);
     }
 
-    fn say_film(&self, has_sound: bool, has_pictures: bool) {
+    fn say_film(&self, word: &str) {
         let track = Track {
             number: 0,
             language: None,
             name: None,
         };
+        let has_sound = !["silent-film", "endless-film"].contains(&word);
+        let has_pictures = word != "heard-film";
         let film = Film {
-            length: Some(SECOND),
+            length: (word != "endless-film").then_some(SECOND),
             size: has_pictures.then_some((WIDE, HIGH)),
             sounds: if has_sound { vec![track] } else { Vec::new() },
             ..Film::default()
@@ -165,14 +170,14 @@ impl Pretend {
     }
 
     /// A buffer that no graphics card has made. Some cards show it, and others do not.
-    fn show_card(&self) {
+    fn show_card(&self, order: u64) {
         let plane = |start| Plane { start, row: 256 };
         let empty = Plane { start: 0, row: 0 };
         let card = Card {
             points: Points::Nv12,
             width: WIDE,
             height: HIGH,
-            order: 0,
+            order,
             count: 2,
             planes: [plane(0), plane(256 * HIGH), empty, empty],
             colours: [2, 2, 2, 0],

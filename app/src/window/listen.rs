@@ -39,6 +39,10 @@ impl Window {
     }
 
     fn listen_to_buttons(&self) {
+        let window = self.downgrade();
+        self.lines().forget.connect_clicked(move |_| {
+            window.upgrade().inspect(Self::forget);
+        });
         let bar = self.bar();
         let buttons = [
             (&bar.play, Deed::Toggle),
@@ -51,6 +55,7 @@ impl Window {
             (&self.small().play, Deed::Toggle),
             (&self.small().on, Deed::Jump(10)),
             (&self.message().open, Deed::Open),
+            (&self.start_page().open, Deed::Open),
             (&self.lines().open, Deed::Open),
         ];
         for (button, deed) in buttons {

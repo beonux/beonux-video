@@ -20,6 +20,8 @@ pub struct Lines {
     pub open: gtk::Button,
     /// Opens the page with sounds and subtitles. It is there when there is something to choose.
     pub tracks: gtk::Button,
+    /// Empties the list of places. It is there on the start page, when that shows some.
+    pub forget: gtk::Button,
     /// Opens the page with the colours.
     pub colours: gtk::Button,
     /// One for each of [`SETS`].
@@ -48,10 +50,15 @@ pub(super) fn fill(top: &Top, tracks: &Tracks, language: &Language) -> Lines {
     let sets = SETS.map(|set| choice(set, &language.say(set.name())));
     sets.iter().for_each(|set| page.append(set));
     let name = language.say("Colours");
+    let colours = menu.add_page("preferences-color-symbolic", &name, &page);
+    let name = language.say("Forget where I stopped");
+    let forget = menu.add_line("user-trash-symbolic", &name, "");
+    forget.set_visible(false);
     Lines {
         open,
         tracks: choices,
-        colours: menu.add_page("preferences-color-symbolic", &name, &page),
+        forget,
+        colours,
         sets: sets.into(),
     }
 }

@@ -31,13 +31,15 @@ mod refuses;
 mod small;
 #[path = "support/stage.rs"]
 mod stage;
+#[path = "support/start.rs"]
+mod start;
 #[path = "support/words.rs"]
 mod words;
 
 /// What is tried, and how.
 use gtk::glib;
 
-const TRIES: [(&str, fn()); 60] = [
+const TRIES: [(&str, fn()); 66] = [
     ("an empty window asks for a film", looks::empty),
     (
         "every control has room for a finger",
@@ -56,6 +58,12 @@ const TRIES: [(&str, fn()); 60] = [
     ("every way out of the small player", small::leaves),
     ("a line of the menu can stay open", menu::lines),
     ("a film goes on where a person stopped", places::goes_on),
+    ("the first page goes on with a film", start::continues),
+    ("the places are forgotten", start::forgets),
+    ("a file that is no film says so", start::unreadable),
+    ("a film without a length has a picture", start::endless),
+    ("the first page asks for a film", start::without_films),
+    ("one picture comes out of a film", start::peeks),
     (
         "a film that is closed at once keeps its place",
         places::too_early,

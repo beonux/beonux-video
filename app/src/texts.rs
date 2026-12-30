@@ -3,6 +3,7 @@
 
 use beonux_texts::Language;
 use beonux_video::ask::Trouble;
+use beonux_video::film::{Time, SECOND};
 use beonux_video::Speed;
 
 /// The French of every text, `English = French`.
@@ -61,9 +62,44 @@ pub fn speed(speed: Speed, language: &Language) -> String {
     format!("{number}×")
 }
 
+/// So many minutes, and hours when there are some. A part of a minute counts as one.
+fn time(length: Time, [minutes, hours]: [&str; 2], language: &Language) -> String {
+    let count = length.div_ceil(60 * SECOND).max(1);
+    let (whole, rest) = (count / 60, count % 60);
+    if whole == 0 {
+        return language.say(minutes).replace("{}", &rest.to_string());
+    }
+    let text = language.say(hours).replacen("{}", &whole.to_string(), 1);
+    text.replace("{}", &rest.to_string())
+}
+
+/// How long a film is.
+#[must_use]
+pub fn long(length: Time, language: &Language) -> String {
+    time(length, ["{} min", "{} h {} min"], language)
+}
+
+/// How much of a film is left.
+#[must_use]
+pub fn left(length: Time, language: &Language) -> String {
+    time(length, ["{} min left", "{} h {} min left"], language)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_length_is_told_in_minutes_and_hours() {
+        let (english, french) = (Language::default(), Language::new("fr", FRENCH));
+        assert_eq!(long(0, &english), "1 min");
+        assert_eq!(long(52 * 60 * SECOND, &english), "52 min");
+        assert_eq!(long(98 * 60 * SECOND, &french), "1 h 38 min");
+        assert_eq!(left(41 * 60 * SECOND - 1, &english), "41 min left");
+        assert_eq!(left(77 * 60 * SECOND, &english), "1 h 17 min left");
+        assert_eq!(left(41 * 60 * SECOND, &french), "encore 41 min");
+        assert_eq!(left(120 * 60 * SECOND, &french), "encore 2 h 0 min");
+    }
     use beonux_video::Set;
 
     const ALL: [Trouble; 6] = [
@@ -126,6 +162,7 @@ mod tests {
             include_str!("window/mod.rs"),
             include_str!("window/deeds.rs"),
             include_str!("message.rs"),
+            include_str!("start/mod.rs"),
         ];
         let texts = sources
             .iter()

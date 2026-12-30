@@ -19,3 +19,18 @@ popover.choices .title { padding: 8px 13px 3px; font-size: 13px; font-weight: 60
 popover.loud button { min-width: 34px; padding: 5px; border-radius: 50%; }
 
 .message { padding: 34px; }
+
+/* The start page. Its first heading stands in the top edge, beside the symbol. */
+.top .name.page, .start .heading { font-family: "Beonux Display", "Beonux Sans"; font-size: 21px; font-weight: 700; }
+.start { margin-top: 58px; }
+.start scrolledwindow > viewport > box { padding: 10px 21px 89px; }
+.start .heading { margin: 34px 0 13px; }
+.start .heading.first { margin-top: 0; }
+button.film image { color: var(--bx-quiet); }
+poster { border-radius: 8px; background: var(--bx-raised); }
+button.film { padding: 0; border: none; border-radius: 8px; box-shadow: none; background: none; color: var(--bx-text); font-weight: 400; }
+button.film:hover poster, button.film:active poster { box-shadow: 0 0 0 2px var(--bx-edge); }
+button.film:focus-visible { outline: 2px solid var(--bx-text); outline-offset: 5px; }
+button.film .title { margin-top: 8px; font-size: 15px; font-weight: 600; }
+button.film .more { color: var(--bx-quiet); font-size: 13px; }
+button.opener { min-height: 44px; padding: 0 21px; border-radius: 22px; box-shadow: 0 8px 21px rgba(4,4,12,.3); }

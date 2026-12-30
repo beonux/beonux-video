@@ -17,6 +17,8 @@ use crate::small;
 const FREE: i32 = 310;
 /// A button of 44 so far from the edge has its middle 29 from it.
 const SPACE: i32 = 7;
+/// A button takes so much for a finger.
+const BUTTON: i32 = 44;
 
 /// The top edge of the window.
 #[derive(Debug)]
@@ -90,6 +92,32 @@ impl Top {
         self.name.set_tooltip_text(Some(name));
     }
 
+    /// Without a film, this is what the page below shows.
+    pub fn show_page(&self, title: &str) {
+        self.name.set_label(title);
+        self.name.set_tooltip_text(None);
+        self.name.add_css_class("page");
+    }
+
+    /// Whether a title that is so wide has room beside the symbol, in a window of this width.
+    #[must_use]
+    pub fn has_room(title: i32, width: i32) -> bool {
+        (width - FREE) / 2 >= SPACE + BUTTON + SPACE + title
+    }
+
+    /// Show that title, or leave its place free.
+    pub fn show_title(&self, is_shown: bool) {
+        self.name.set_visible(is_shown);
+    }
+
+    /// In a window of this width. A narrow one has less room for the controls of the desktop.
+    pub fn make_room(&self, width: i32) {
+        // A button and the beginning of a name on the left, two buttons on the right.
+        let others = 3 * BUTTON + 6 * SPACE;
+        self.middle
+            .set_width_request(FREE.min(width - others).max(0));
+    }
+
     /// The name of the film, as it is read here.
     #[must_use]
     pub fn name(&self) -> String {
@@ -99,6 +127,7 @@ impl Top {
     /// Lie over a film, which gets darker behind it, or on the colour of the window.
     pub fn lie_over(&self, is_film: bool) {
         self.name.set_visible(is_film && !self.is_small.get());
+        self.name.remove_css_class("page");
         self.small.set_visible(is_film);
         let parts: [(&gtk::Widget, &str); 2] = [
             (self.all.upcast_ref(), "shade"),

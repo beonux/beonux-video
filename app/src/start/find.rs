@@ -1,0 +1,207 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! Finds the films of a person: those that go on from somewhere, and the new ones.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
+
+use beonux_video::film::Time;
+use beonux_video::{Mark, Places};
+
+use crate::window::places::mark;
+
+/// So many films to go on with.
+pub const CONTINUED: usize = 3;
+/// So many new ones.
+pub const NEW: usize = 4;
+/// Folders lie so deep in each other at most, and hold so many files that are looked at.
+const DEEP: usize = 4;
+const MANY: usize = 10_000;
+/// What the files of films are called. The decoder says later whether they are some.
+const KINDS: [&str; 12] = [
+    "avi", "m2ts", "m4v", "mkv", "mov", "mp4", "mpeg", "mpg", "mts", "ogv", "ts", "webm",
+];
+
+/// A film on the disk.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Film {
+    /// The file.
+    pub path: PathBuf,
+    /// Where a person stopped in it.
+    pub stopped: Option<Time>,
+}
+
+/// What the start page shows.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Found {
+    /// The film that was seen last comes first.
+    pub continued: Vec<Film>,
+    /// The newest one comes first.
+    pub new: Vec<Film>,
+}
+
+impl Found {
+    /// Whether there is nothing to show.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.continued.is_empty() && self.new.is_empty()
+    }
+}
+
+struct Seen {
+    path: PathBuf,
+    size: u64,
+    since: SystemTime,
+}
+
+fn is_film(path: &Path) -> bool {
+    let kind = path.extension().and_then(|kind| kind.to_str());
+    kind.is_some_and(|kind| KINDS.contains(&kind.to_lowercase().as_str()))
+}
+
+/// The films in this folder and those below it. What cannot be read is left out.
+fn films(folder: &Path) -> Vec<Seen> {
+    let mut folders = vec![(folder.to_owned(), 0)];
+    let (mut films, mut count) = (Vec::new(), 0);
+    while let Some((folder, depth)) = folders.pop() {
+        for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
+            count += 1;
+            if count > MANY {
+                return films;
+            }
+            let is_hidden = entry.file_name().as_encoded_bytes().starts_with(b".");
+            // A folder behind a link could lead back to where it began.
+            let is_folder = entry.file_type().is_ok_and(|kind| kind.is_dir());
+            let path = entry.path();
+            if is_folder && !is_hidden && depth < DEEP {
+                folders.push((path, depth + 1));
+            } else if !is_hidden && is_film(&path) {
+                films.extend(seen(path));
+            }
+        }
+    }
+    films
+}
+
+fn seen(path: PathBuf) -> Option<Seen> {
+    let about = fs::metadata(&path).ok().filter(fs::Metadata::is_file)?;
+    Some(Seen {
+        path,
+        size: about.len(),
+        since: about.modified().unwrap_or(SystemTime::UNIX_EPOCH),
+    })
+}
+
+/// The film with this mark. Only a file of the same size is read.
+fn known(films: &[Seen], wanted: Mark) -> Option<PathBuf> {
+    let mut same = films.iter().filter(|film| film.size == wanted.size());
+    let film = same.find(|film| mark(&film.path).is_ok_and(|mark| mark == wanted))?;
+    Some(film.path.clone())
+}
+
+/// Look into the folder with films. The list of places knows a film by its size and its sum.
+#[must_use]
+pub fn find(folder: &Path, places: &Places) -> Found {
+    let mut films = films(folder);
+    films.sort_by(|one, other| (other.since, &one.path).cmp(&(one.since, &other.path)));
+    let continued = places.marks().filter_map(|wanted| {
+        let stopped = places.place(wanted);
+        known(&films, wanted).map(|path| Film { path, stopped })
+    });
+    let continued: Vec<_> = continued.take(CONTINUED).collect();
+    let is_new = |film: &&Seen| continued.iter().all(|other| other.path != film.path);
+    let new = films.iter().filter(is_new).take(NEW).map(|film| Film {
+        path: film.path.clone(),
+        stopped: None,
+    });
+    Found {
+        new: new.collect(),
+        continued,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs::File;
+    use std::time::Duration;
+
+    use beonux_video::film::SECOND;
+
+    use super::*;
+
+    /// A folder of its own with these files, each a minute older than the one before.
+    fn folder(name: &str, files: &[&str]) -> PathBuf {
+        let folder = std::env::temp_dir().join(format!("beonux-{name}-{}", std::process::id()));
+        for (age, file) in files.iter().enumerate() {
+            let path = folder.join(file);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(&path, file).unwrap();
+            let since = SystemTime::now() - Duration::from_secs(60 * age as u64);
+            File::options()
+                .write(true)
+                .open(path)
+                .unwrap()
+                .set_modified(since)
+                .unwrap();
+        }
+        folder
+    }
+
+    fn names(films: &[Film]) -> Vec<String> {
+        let name = |film: &Film| film.path.file_name().unwrap().to_string_lossy().into();
+        films.iter().map(name).collect()
+    }
+
+    #[test]
+    fn the_newest_films_come_first() {
+        let deep = "1/2/3/4/deep.mkv";
+        let deeper = "1/2/3/4/5/deeper.mkv";
+        let files = [
+            "notes.txt",
+            ".hidden.mp4",
+            deeper,
+            "New.MP4",
+            deep,
+            "a/b.webm",
+            "c.avi",
+            "d.mov",
+        ];
+        let folder = folder("newest", &files);
+        fs::create_dir(folder.join("folder.mp4")).unwrap();
+        let found = find(&folder, &Places::default());
+        assert_eq!(
+            names(&found.new),
+            ["New.MP4", "deep.mkv", "b.webm", "c.avi"]
+        );
+        assert!(found.continued.is_empty() && !found.is_empty());
+        fs::remove_dir_all(&folder).unwrap();
+        assert!(find(&folder, &Places::default()).is_empty());
+    }
+
+    #[test]
+    fn a_film_goes_on_where_its_mark_is_known() {
+        let folder = folder("known", &["one.mp4", "two.mp4", "six.mp4"]);
+        let mut places = Places::default();
+        let minutes = |count: u64| count * 60 * SECOND;
+        for (name, place) in [("two.mp4", 5), ("six.mp4", 9)] {
+            let mark = mark(&folder.join(name)).unwrap();
+            places.note(mark, minutes(place), None);
+        }
+        let found = find(&folder, &places);
+        // They are all of the same size, and only their sums tell them apart.
+        assert_eq!(names(&found.continued), ["six.mp4", "two.mp4"]);
+        assert_eq!(found.continued[0].stopped, Some(minutes(9)));
+        assert_eq!(names(&found.new), ["one.mp4"]);
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_folder_without_end_is_left() {
+        let folder = folder("endless", &["a.mp4"]);
+        for file in 0..MANY {
+            File::create(folder.join(format!("{file}.txt"))).unwrap();
+        }
+        assert!(films(&folder).len() <= 1);
+        fs::remove_dir_all(folder).unwrap();
+    }
+}
