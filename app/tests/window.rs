@@ -7,6 +7,8 @@
 
 #[path = "support/buffer.rs"]
 mod buffer;
+#[path = "support/comes.rs"]
+mod comes;
 #[path = "support/desk.rs"]
 mod desk;
 #[path = "support/looks.rs"]
@@ -29,7 +31,7 @@ mod words;
 /// What is tried, and how.
 use gtk::glib;
 
-const TRIES: [(&str, fn()); 40] = [
+const TRIES: [(&str, fn()); 43] = [
     ("an empty window asks for a film", looks::empty),
     (
         "every control has room for a finger",
@@ -75,6 +77,15 @@ const TRIES: [(&str, fn()); 40] = [
     ("a person chooses a film in the dialog", program::choose),
     ("the desktop reaches the film through GTK", program::events),
     ("the program plays the films that it is given", program::run),
+    ("the controls stay while they are used", looks::used),
+    (
+        "a window comes with the shape of its film",
+        comes::with_its_film,
+    ),
+    (
+        "a window comes without a film that is late",
+        comes::after_all,
+    ),
     ("the subtitles of a film stand under it", words::inside),
     ("a person chooses between two sounds", words::list),
     (

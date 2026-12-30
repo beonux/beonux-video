@@ -65,7 +65,7 @@ pub fn run(setup: Setup) -> glib::ExitCode {
         for file in files {
             let window = program.window(app);
             window.open(&file.path().unwrap_or_default());
-            window.present();
+            window.appear();
         }
     });
     app.run()

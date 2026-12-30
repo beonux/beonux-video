@@ -7,7 +7,7 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use gtk::{gdk, gio, glib};
 
-use super::Window;
+use super::{Window, PATIENCE};
 use crate::keys::Deed;
 use crate::player::Player;
 use crate::screen::window_size;
@@ -18,6 +18,30 @@ impl Window {
     pub(super) fn fit(&self) {
         let (width, height) = window_size(self.parts().screen.size(), self.room());
         self.set_default_size(width, height);
+    }
+
+    /// Come to the screen in the shape of the film: a desktop with tiles keeps the size that a
+    /// window comes with. One that has something to say, or no film for too long, comes as well.
+    pub fn appear(&self) {
+        self.imp().is_awaited.set(true);
+        self.come_if_ready();
+        let window = self.downgrade();
+        glib::timeout_add_local_once(PATIENCE, move || {
+            window.upgrade().inspect(Self::come);
+        });
+    }
+
+    pub(super) fn come_if_ready(&self) {
+        let is_known = self.screen().size().0 > 0.0;
+        if self.is_visible() || is_known || self.message().title().is_some() {
+            self.come();
+        }
+    }
+
+    fn come(&self) {
+        if self.imp().is_awaited.take() {
+            self.present();
+        }
     }
 
     /// The size of the screen that the window is on, or of the smallest one as long as the
@@ -75,6 +99,8 @@ impl Window {
             Deed::Close => self.close(),
             _ => self.change(|player, now| obey(player, deed, now)),
         }
+        // A person sees what it did, and then the controls go away.
+        self.wake();
     }
 
     /// Let a person choose a film.
@@ -117,8 +143,7 @@ impl Window {
     /// Nobody did anything since this move, so the controls go away.
     fn rest(&self, moves: u32) {
         let is_wanted = self.ask(|player, _| player.is_wanted()).unwrap_or(false);
-        let bar = self.bar();
-        let is_used = bar.is_open() || bar.all.state_flags().contains(gtk::StateFlags::PRELIGHT);
+        let is_used = self.bar().is_open() || self.is_pointed_at();
         if moves == self.imp().moves.get() && is_wanted && !is_used {
             self.reveal(false);
         }

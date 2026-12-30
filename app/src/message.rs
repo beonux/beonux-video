@@ -61,8 +61,8 @@ impl Message {
         }
     }
 
-    /// The title that is read now.
+    /// The title that is read, or will be when the window is there.
     pub fn title(&self) -> Option<String> {
-        self.all.is_visible().then(|| self.title.label().into())
+        self.all.get_visible().then(|| self.title.label().into())
     }
 }
