@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! A person watches a film.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use beonux_video::film::SECOND;
 use beonux_video::Speed;
@@ -12,7 +12,9 @@ use gtk::gdk::{Key, ModifierType};
 use gtk::prelude::*;
 use gtk::ScrollType;
 
-use crate::stage::{empty, film, for_a_while, is_wanted, place, playing, setup, unseen, until};
+use crate::stage::{
+    empty, film, for_a_while, is_wanted, place, playing, setup, step, unseen, until, LONGEST,
+};
 
 /// The films of the tests take two seconds.
 const LENGTH: u64 = 2 * SECOND;
@@ -241,9 +243,18 @@ pub fn fits() {
         (screen.width(), screen.height()) == (636, 358)
     });
     window.open(&film("turned.mp4"));
-    until("the shape of the other film", || {
-        window.height() > 640 && window.width() < 636
+    until("the other film is known", || {
+        screen.size().1 > screen.size().0
     });
+    let start = Instant::now();
+    while window.height() <= 640 || window.width() >= 636 {
+        let (now, wanted) = ((window.width(), window.height()), window.default_size());
+        assert!(
+            start.elapsed() < LONGEST,
+            "the window is {now:?} and wants {wanted:?}"
+        );
+        step();
+    }
 }
 
 /// A film is known before the desktop has told on which screen the window is.
