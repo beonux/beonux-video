@@ -11,7 +11,8 @@ use gtk::graphene::Rect;
 use gtk::prelude::*;
 use gtk::Orientation;
 
-use crate::stage::{empty, film, for_a_while, playing, shoot, until, Stage};
+use crate::looks::go_away;
+use crate::stage::{empty, film, for_a_while, is_wanted, playing, shoot, until, Stage};
 
 /// The names in the list.
 fn offered(window: &Window) -> Vec<String> {
@@ -107,8 +108,6 @@ fn beside(files: &[(&str, &str)]) -> (PathBuf, Stage) {
 
 /// The words lie in the window, and above the bar.
 fn have_room(window: &Window) {
-    window.wake();
-    for_a_while(Duration::from_millis(300));
     let place = |widget: &gtk::Widget| widget.compute_bounds(window).expect("a place");
     let words = place(window.words().upcast_ref());
     let bar = place(window.bar().all.upcast_ref());
@@ -129,11 +128,24 @@ pub fn from_a_file() {
     let words = window.words().label();
     assert!(words.starts_with("Des mots qui restent tout"));
     assert_eq!(marked(&window), [Choice::File(0)]);
+    until("the bar begins to go", || {
+        if !is_wanted(&window) {
+            window.act(Deed::Toggle);
+        }
+        !window.is_revealed()
+    });
+    for_a_while(Duration::from_millis(50));
+    assert!(window.bar().play.is_mapped(), "it fades");
+    have_room(&window);
+    go_away(&window);
     window.act(Deed::Toggle);
+    for_a_while(Duration::from_millis(300));
     have_room(&window);
     shoot(&window, "words");
     window.set_default_size(520, 841);
     until("a narrow window", || window.width() == 520);
+    window.wake();
+    for_a_while(Duration::from_millis(300));
     have_room(&window);
     shoot(&window, "words-narrow");
     window.act(Deed::Begin);
