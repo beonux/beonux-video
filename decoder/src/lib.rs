@@ -20,6 +20,7 @@ mod sound;
 mod source;
 #[cfg(test)]
 mod support;
+mod text;
 
 pub use life::Life;
 pub use source::Source;

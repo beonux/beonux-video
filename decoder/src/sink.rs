@@ -134,6 +134,22 @@ impl Sink {
         }
     }
 
+    /// A way out that nobody waits for, such as that of the subtitles: many films have none
+    /// for minutes.
+    pub fn beside(turns: &Arc<Turns>) -> Self {
+        Self {
+            turns: Arc::clone(turns),
+            number: usize::MAX,
+            now: Arc::new(AtomicU32::new(turns.wanted.load(Ordering::SeqCst))),
+            last: (0, 0),
+        }
+    }
+
+    /// The time at which the film begins.
+    pub fn start(&self) -> u64 {
+        self.turns.start()
+    }
+
     /// Follow the jumps that come through this pad. A jump empties the film first, and only
     /// what comes after that belongs to it.
     pub fn follow(&self, pad: &gst::Pad) {
