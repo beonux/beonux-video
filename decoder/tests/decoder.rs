@@ -32,7 +32,7 @@ mod linux {
         }
     }
 
-    const TRIES: [(&str, fn()); 25] = [
+    const TRIES: [(&str, fn()); 26] = [
         ("every kind of film plays to its end", plays::every_kind),
         ("pictures go on when the sound is over", plays::short_sound),
         (
@@ -93,6 +93,10 @@ mod linux {
         (
             "a decoder with too few files says why",
             refuses::too_few_files,
+        ),
+        (
+            "a decoder with wrong numbers says why",
+            refuses::wrong_numbers,
         ),
         ("a decoder without a window says why", refuses::alone),
         ("a decoder ends when its window is gone", refuses::gone),

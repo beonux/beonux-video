@@ -32,18 +32,16 @@ fn opened(name: &str) -> (Window, Decoder, Receiver<Call>) {
 
 /// The trouble that the window hears of.
 fn trouble_of(window: &mut Window) -> Trouble {
-    loop {
-        if let Event::Note { about, value } = window.hear().unwrap() {
-            assert_eq!(about, TROUBLE);
-            return Trouble::from_number(value);
-        }
-    }
+    let (about, value) = support::next_note(window);
+    assert_eq!(about, TROUBLE);
+    Trouble::from_number(value)
 }
 
 #[test]
 fn a_film_without_a_way_out_is_empty() {
     let (mut window, mut decoder, _calls) = decoder("silent-wide.mp4");
     decoder.settle();
+    decoder.look();
     assert!(!decoder.failed, "no film is open");
     decoder.open();
     decoder.begin();
@@ -56,6 +54,14 @@ fn a_film_without_a_way_out_is_empty() {
         matches!(window.hear().unwrap(), Event::End),
         "it says why once"
     );
+}
+
+#[test]
+fn a_folder_is_no_film() {
+    let (mut window, mut decoder, _calls) = decoder("");
+    decoder.open();
+    assert!(decoder.way.is_none());
+    assert_eq!(trouble_of(&mut window), Trouble::Broken);
 }
 
 #[test]
@@ -127,7 +133,8 @@ fn a_ready_film_is_looked_after() {
     }
     // As `serve` does, without opening the film again.
     while decoder.heed(&calls) {}
-    assert!(decoder.until.is_some() || decoder.way.as_ref().unwrap().is_over(0));
+    let is_over = decoder.way.as_ref().unwrap().is_over(0);
+    assert!(is_over || decoder.until.is_some());
     // On a slow computer the film waits for a free place by now, and only this ends that.
     drop(window);
 }

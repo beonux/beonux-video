@@ -279,8 +279,10 @@ impl Decoder {
             way.length(),
         );
         let bytes = write_film(&film);
-        let is_told = tell(&self.out.reader, self.turn, FILM, &bytes, 0)?;
-        is_told.then_some(film.size.is_some())
+        let is_told = tell(&self.out.reader, self.turn, FILM, &bytes, 0);
+        is_told
+            .filter(|&is_told| is_told)
+            .map(|_| film.size.is_some())
     }
 
     /// The file was read, and there is nothing in it to see or to hear. A song is only heard.
