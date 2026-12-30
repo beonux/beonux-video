@@ -31,7 +31,7 @@ mod words;
 /// What is tried, and how.
 use gtk::glib;
 
-const TRIES: [(&str, fn()); 43] = [
+const TRIES: [(&str, fn()); 44] = [
     ("an empty window asks for a film", looks::empty),
     (
         "every control has room for a finger",
@@ -81,6 +81,10 @@ const TRIES: [(&str, fn()); 43] = [
     (
         "a window comes with the shape of its film",
         comes::with_its_film,
+    ),
+    (
+        "a window takes the room of its own screen",
+        comes::with_its_room,
     ),
     (
         "a window comes without a film that is late",

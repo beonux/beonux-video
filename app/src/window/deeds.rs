@@ -16,7 +16,10 @@ impl Window {
     /// Take the shape of the film, so that nothing black is beside it. A desktop with tiles
     /// may give the window another size. Then the film lies in the middle.
     pub(super) fn fit(&self) {
-        let (width, height) = window_size(self.parts().screen.size(), self.room());
+        // A window that has not come yet asks again when it does.
+        let (width, height) = self.imp().room.get().unwrap_or((1280, 720));
+        let room = (width as f32, height as f32);
+        let (width, height) = window_size(self.screen().size(), room);
         self.set_default_size(width, height);
     }
 
@@ -44,20 +47,26 @@ impl Window {
         }
     }
 
-    /// The size of the screen that the window is on, or of the smallest one as long as the
-    /// desktop has not told which it is.
-    fn room(&self) -> (f32, f32) {
-        let display = WidgetExt::display(self);
-        let here = self.surface();
-        let here = here.and_then(|surface| display.monitor_at_surface(&surface));
-        let all = display.monitors();
-        let all = all.iter::<gdk::Monitor>().flatten();
-        let sizes = here.map_or_else(|| all.collect(), |here| vec![here]);
-        let sizes = sizes.iter().map(|monitor| monitor.geometry());
-        let smallest = sizes.min_by_key(|size| size.width() * size.height());
-        // A desktop without any screen: a small one is as good as any.
-        smallest.map_or((1280.0, 720.0), |size| {
-            (size.width() as f32, size.height() as f32)
+    /// The desktop chooses the screen when the window comes, and says then how much room there is.
+    pub(super) fn ask_for_room(&self) {
+        let surface = self.surface().and_downcast::<gdk::Toplevel>();
+        let window = self.downgrade();
+        surface
+            .expect("a window")
+            .connect_compute_size(move |_, size| {
+                let window = window.upgrade();
+                let wanted = window.and_then(|window| window.take_room(size.bounds()));
+                wanted.inspect(|&(width, height)| size.set_size(width, height));
+            });
+    }
+
+    /// There is so much room. When the window has just come with its film, this is its size.
+    pub fn take_room(&self, room: (i32, i32)) -> Option<(i32, i32)> {
+        let is_new = self.imp().room.replace(Some(room)).is_none();
+        let is_known = self.screen().size().0 > 0.0;
+        (is_new && is_known).then(|| {
+            self.fit();
+            self.default_size()
         })
     }
 

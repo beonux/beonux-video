@@ -89,6 +89,8 @@ mod imp {
         pub(super) hold: RefCell<Option<Hold>>,
         /// Where the film is on the disk.
         pub(super) path: RefCell<PathBuf>,
+        /// The room on the screen that it came to.
+        pub(super) room: Cell<Option<(i32, i32)>>,
         /// It comes to the screen as soon as it is ready.
         pub(super) is_awaited: Cell<bool>,
         /// The files with subtitles beside it.
@@ -207,6 +209,7 @@ impl Window {
         self.say(Some(texts::EMPTY));
         self.listen();
         self.connect_map(Self::stay_awake);
+        self.connect_realize(Self::ask_for_room);
         self.reveal(false);
     }
 
