@@ -92,7 +92,7 @@ The hand-over carries notes of one number and pieces of bytes. `src/ask` says wh
 
 | From | Message | What it holds |
 | :--- | :--- | :--- |
-| Decoder | The film, before the first picture | Length, size, how far it must be turned, at most 64 sounds and 64 subtitles, each with its number, language and name |
+| Decoder | The film, before the first picture, and once more when the pictures came so late that their size was not known | Length, size, how far it must be turned, at most 64 sounds and 64 subtitles, each with its number, language and name |
 | Decoder | A subtitle | From when until when, and at most 2,000 bytes of plain text |
 | Decoder | A trouble | Broken, unknown, empty, protected, too large, or not locked in |
 | Decoder | Copies are needed | Nothing. The window cannot be shown this picture on the chip |

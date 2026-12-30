@@ -138,8 +138,9 @@ impl Player {
     }
 
     fn meet(&mut self, film: Film) {
-        // After a trouble the decoder opens the film again, and nothing about it has changed.
+        // Told again, only the size can be new: when the pictures came long after the sound.
         if std::mem::replace(&mut self.is_known, true) {
+            self.playing.complete(film.size);
             return;
         }
         let has_sound = !film.sounds.is_empty();

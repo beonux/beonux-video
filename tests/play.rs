@@ -127,6 +127,20 @@ fn a_film_that_does_not_say_its_length_plays_on() {
 }
 
 #[test]
+fn a_size_that_comes_late_is_taken_once() {
+    let heard = Film {
+        size: None,
+        ..film()
+    };
+    let mut playing = Playing::new(heard);
+    playing.complete(None);
+    assert_eq!(playing.film().size, None);
+    playing.complete(Some((640, 360)));
+    playing.complete(Some((64, 36)));
+    assert_eq!(playing.film().size, Some((640, 360)));
+}
+
+#[test]
 fn muting_keeps_the_volume() {
     let mut one = Playing::new(film());
     assert_eq!((one.volume(), one.is_muted()), (LOUDEST, false));

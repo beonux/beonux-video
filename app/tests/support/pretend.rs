@@ -91,8 +91,9 @@ impl Pretend {
 
     fn say(&self, word: &str) {
         match word {
-            "film" => self.say_film(true),
-            "silent-film" => self.say_film(false),
+            "film" => self.say_film(true, true),
+            "silent-film" => self.say_film(false, true),
+            "heard-film" => self.say_film(true, false),
             "no-film" => self.send(FILM, &[7; 3]),
             "bytes" => self.send(99, &[7; 3]),
             "note" => self.reader.note(self.turn, 99, 7).unwrap(),
@@ -114,7 +115,7 @@ impl Pretend {
         self.show(points, colours, time);
     }
 
-    fn say_film(&self, has_sound: bool) {
+    fn say_film(&self, has_sound: bool, has_pictures: bool) {
         let track = Track {
             number: 0,
             language: None,
@@ -122,7 +123,7 @@ impl Pretend {
         };
         let film = Film {
             length: Some(SECOND),
-            size: Some((WIDE, HIGH)),
+            size: has_pictures.then_some((WIDE, HIGH)),
             sounds: if has_sound { vec![track] } else { Vec::new() },
             ..Film::default()
         };
