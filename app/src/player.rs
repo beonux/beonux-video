@@ -222,6 +222,9 @@ impl Player {
         let speed = self.playing.speed();
         let sent = self.line.begin(self.reader.remote(), place, speed);
         self.trouble = sent.err().map(|_| Trouble::Broken);
+        // Nobody took the wish, so nobody will send a picture any more.
+        self.is_gone = self.trouble.is_some();
+        self.is_wanted &= !self.is_gone;
         self.sound.restart();
     }
 

@@ -24,3 +24,4 @@ All notable changes to this project will be documented in this file.
 - Add the small player: one press, or I, shrinks the window to its film, and one press brings it back in the size that it had.
 - Let Rust 1.85 build the library, the version of Debian Stable.
 - Add a manual, a manual page, a threat model, recipes for Arch and Debian, and a release on trial with a list of its parts.
+- A jump at the moment the decoder has ended stops the film and takes the controls away at once. The film counted as playing until the next news.

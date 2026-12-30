@@ -72,8 +72,10 @@ pub fn ended() {
     while !is_dead() {
         std::thread::sleep(std::time::Duration::from_millis(1));
     }
+    // What reads its news ends as well, a moment later, and the jump finds nobody.
+    std::thread::sleep(std::time::Duration::from_millis(200));
     window.act(Deed::Jump(10));
-    until("a word", || window.message().title().is_some());
+    assert!(window.message().title().is_some(), "it says so at once");
     assert_eq!(
         window.message().title().as_deref(),
         Some("This film is damaged")
