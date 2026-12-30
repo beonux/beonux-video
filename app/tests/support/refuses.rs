@@ -64,6 +64,15 @@ pub fn ended() {
     let id = window.ask(|player, _| player.decoder()).unwrap();
     let ended = Command::new("kill").args(["-9", &id.to_string()]).status();
     assert!(ended.unwrap().success());
+    // The window does not know it yet, and wants to jump.
+    let is_dead = || {
+        let state = std::fs::read_to_string(format!("/proc/{id}/stat"));
+        state.is_ok_and(|state| state.contains(") Z "))
+    };
+    while !is_dead() {
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    window.act(Deed::Jump(10));
     until("a word", || window.message().title().is_some());
     assert_eq!(
         window.message().title().as_deref(),
