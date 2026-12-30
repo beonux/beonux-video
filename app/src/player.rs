@@ -142,8 +142,8 @@ impl Player {
     }
 
     fn hear_words(&mut self, turn: u32, line: ask::Line) {
-        let line = Some(line).filter(|_| turn == self.line.turn());
-        line.into_iter().for_each(|line| self.subtitles.add(line));
+        let is_new = turn == self.line.turn();
+        is_new.then(|| self.subtitles.add(line));
     }
 
     fn meet(&mut self, film: Film) {

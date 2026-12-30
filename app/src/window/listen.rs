@@ -19,6 +19,13 @@ impl Window {
         self.listen_to_keys();
         self.listen_to_the_pointer();
         self.listen_to_files();
+        // A list that was open has held the controls. Now their time begins.
+        for opener in [&self.bar().speed, &self.bar().tracks.opener] {
+            let window = self.downgrade();
+            opener.connect_active_notify(move |_| {
+                window.upgrade().inspect(Self::wake);
+            });
+        }
         self.connect_fullscreened_notify(|window| {
             window.show_bar();
             window.wake();
@@ -112,6 +119,10 @@ impl Window {
             let window = window.upgrade();
             window.inspect(|window| window.follow_pointer((x, y)));
         });
+        let window = self.downgrade();
+        motion.connect_leave(move |_| {
+            window.upgrade().inspect(Self::forget_pointer);
+        });
         self.add_controller(motion);
         let press = gtk::GestureClick::new();
         let window = self.downgrade();
@@ -127,9 +138,26 @@ impl Window {
 
     /// GTK tells of a pointer that rests as well, whenever something below it changes.
     pub fn follow_pointer(&self, place: (f64, f64)) {
+        self.imp().is_inside.set(true);
         if self.imp().pointer.replace(place) != place {
             self.wake();
         }
+    }
+
+    /// The pointer has left the window.
+    pub fn forget_pointer(&self) {
+        self.imp().is_inside.set(false);
+        if self.is_revealed() {
+            self.wake();
+        }
+    }
+
+    /// Whether the pointer rests on the bar. GTK's own answer stays yes after a finger.
+    pub(super) fn is_pointed_at(&self) -> bool {
+        let (x, y) = self.imp().pointer.get();
+        let place = gtk::graphene::Point::new(x as f32, y as f32);
+        let bar = self.bar().all.compute_bounds(self);
+        self.imp().is_inside.get() && bar.is_some_and(|bar| bar.contains_point(&place))
     }
 
     fn listen_to_files(&self) {
