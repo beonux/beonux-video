@@ -356,7 +356,9 @@ impl Window {
     fn put_away(&self) {
         let imp = self.imp();
         self.remember(0);
-        (imp.mark.take(), imp.stopped.take(), imp.noted.take());
+        imp.mark.set(None);
+        imp.stopped.set(None);
+        imp.noted.set(0);
         imp.film.set(imp.film.get().wrapping_add(1));
         drop(imp.player.take());
         self.parts().screen.show_picture(None);

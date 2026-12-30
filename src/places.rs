@@ -96,14 +96,13 @@ impl Places {
 }
 
 fn entry(line: &str) -> Option<(Mark, Time)> {
-    let mut words = line.split(' ');
-    let size = words.next()?.parse().ok()?;
-    let sum = u64::from_str_radix(words.next()?, 16).ok()?;
-    let place = words.next()?.parse().ok()?;
-    words
-        .next()
-        .is_none()
-        .then_some((Mark { size, sum }, place))
+    let words: Vec<&str> = line.split(' ').collect();
+    let [size, sum, place] = words[..] else {
+        return None;
+    };
+    let size = size.parse().ok()?;
+    let sum = u64::from_str_radix(sum, 16).ok()?;
+    Some((Mark { size, sum }, place.parse().ok()?))
 }
 
 /// Whether a person who stops here wants to go on from here. The names at the end of a film take
