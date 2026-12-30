@@ -36,10 +36,16 @@ pub fn mark(path: &Path) -> io::Result<Mark> {
 }
 
 /// The list in this file. Without one it is empty.
-#[must_use]
-pub fn read(file: &Path) -> Places {
-    let text = fs::read(file).unwrap_or_default();
-    Places::read(&String::from_utf8_lossy(&text))
+///
+/// # Errors
+///
+/// When there is a list and it cannot be read.
+pub fn read(file: &Path) -> io::Result<Places> {
+    let text = fs::read(file).or_else(|error| match error.kind() {
+        io::ErrorKind::NotFound => Ok(Vec::new()),
+        _ => Err(error),
+    });
+    text.map(|text| Places::read(&String::from_utf8_lossy(&text)))
 }
 
 /// Write the list, which nobody but the person can read. It is there whole or not at all.
@@ -57,7 +63,11 @@ fn write(file: &Path, places: &Places) -> io::Result<()> {
     let new = options.write(true).create_new(true).mode(0o600);
     let text = places.to_text();
     let opened = new.open(&next);
-    let written = opened.and_then(|new| new.write_all_at(text.as_bytes(), 0));
+    let written = opened.and_then(|new| {
+        // On the disk before it takes the place of the old one, in case the computer goes off.
+        new.write_all_at(text.as_bytes(), 0)
+            .and_then(|()| new.sync_all())
+    });
     written.and_then(|()| fs::rename(next, file))
 }
 
@@ -71,7 +81,8 @@ impl Window {
         let (path, list) = (path.to_owned(), self.list());
         let known = gio::spawn_blocking(move || {
             let mark = mark(&path).ok();
-            mark.map(|mark| (mark, read(&list).place(mark)))
+            // Without its list a film begins at the beginning, and is known all the same.
+            mark.map(|mark| (mark, read(&list).unwrap_or_default().place(mark)))
         });
         let (window, film) = (self.downgrade(), self.imp().film.get());
         glib::spawn_future_local(async move {
@@ -127,17 +138,23 @@ impl Window {
         let known = self.imp().mark.get().zip(film).into_iter();
         known.for_each(|(mark, (place, length))| {
             self.imp().noted.set(place);
-            let mut places = read(&self.list());
-            places.note(mark, place, length);
-            self.write(&places);
+            let places = read(&self.list()).map(|mut places| {
+                places.note(mark, place, length);
+                places
+            });
+            // One new place is not worth all others: a list that cannot be read stays.
+            self.tell(places.and_then(|places| write(&self.list(), &places)));
         });
     }
 
-    /// Write the list. A film plays all the same when the disk refuses it.
-    pub(super) fn write(&self, places: &Places) {
+    /// Write an empty list.
+    pub(super) fn forget_places(&self) {
+        self.tell(write(&self.list(), &Places::default()));
+    }
+
+    /// A film plays all the same when the disk refuses the list.
+    fn tell(&self, written: io::Result<()>) {
         let list = self.list();
-        if let Err(error) = write(&list, places) {
-            eprintln!("beonux-video: {}: {error}", list.display());
-        }
+        written.unwrap_or_else(|error| eprintln!("beonux-video: {}: {error}", list.display()));
     }
 }

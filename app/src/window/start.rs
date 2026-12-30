@@ -5,7 +5,6 @@ use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
 
-use beonux_video::Places;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use gtk::{gio, glib};
@@ -29,7 +28,7 @@ impl Window {
         }
         self.message().all.set_opacity(0.0);
         let (folder, list) = (self.parts().setup.films.clone(), self.list());
-        let found = gio::spawn_blocking(move || find(&folder, &read(&list)));
+        let found = gio::spawn_blocking(move || find(&folder, &read(&list).unwrap_or_default()));
         let window = self.downgrade();
         glib::spawn_future_local(async move {
             let found = found.await.unwrap_or_default();
@@ -108,7 +107,7 @@ impl Window {
     /// Forget where a person stopped in every film.
     pub(super) fn forget(&self) {
         self.top().menu.close();
-        self.write(&Places::default());
+        self.forget_places();
         self.parts().start.clear();
         self.say(Some(texts::EMPTY));
         self.welcome();

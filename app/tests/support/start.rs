@@ -119,7 +119,7 @@ pub fn forgets() {
     let forget = window.lines().forget.clone();
     assert!(forget.get_visible());
     forget.emit_clicked();
-    assert_eq!(read(&memory().join("places")).marks().count(), 0);
+    assert_eq!(read(&memory().join("places")).unwrap().marks().count(), 0);
     until_filled(&window, 2);
     assert_eq!(window.top().name(), "Ajouts récents dans Vidéos");
     assert!(!forget.get_visible(), "nothing is left to forget");
@@ -182,7 +182,7 @@ pub fn away() {
     let forget = window.lines().forget.clone();
     assert!(forget.get_visible());
     forget.emit_clicked();
-    assert_eq!(read(&memory().join("places")).marks().count(), 0);
+    assert_eq!(read(&memory().join("places")).unwrap().marks().count(), 0);
     until("it is told", || window.message().all.opacity() > 0.5);
     assert!(!forget.get_visible());
     drop(window);

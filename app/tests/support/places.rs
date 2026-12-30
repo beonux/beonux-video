@@ -46,7 +46,7 @@ pub fn goes_on() {
     until("it goes on", || place(&window) >= 3 * MINUTE);
     until("a picture", || window.screen().is_filled());
     window.act(Deed::Jump(70));
-    let kept = || read(&list).place(mark(&other).unwrap());
+    let kept = || read(&list).unwrap().place(mark(&other).unwrap());
     until("the minute is written down", || kept() >= Some(4 * MINUTE));
     drop(window);
     fs::remove_dir_all(memory()).unwrap();
@@ -62,7 +62,9 @@ pub fn too_early() {
     window.open(&film("long.mp4"));
     until("the film is recognized", || window.is_recognized());
     drop(window);
-    let kept = read(&memory().join("places")).place(mark(&film("long.mp4")).unwrap());
+    let kept = read(&memory().join("places"))
+        .unwrap()
+        .place(mark(&film("long.mp4")).unwrap());
     assert!(kept >= Some(3 * MINUTE), "{kept:?}");
     fs::remove_dir_all(memory()).unwrap();
 }
@@ -79,7 +81,7 @@ pub fn unmarked() {
 pub fn over() {
     drop(stopped_at(3 * MINUTE));
     let window = stopped_at(10 * MINUTE - 5 * SECOND);
-    assert_eq!(read(&memory().join("places")).marks().count(), 0);
+    assert_eq!(read(&memory().join("places")).unwrap().marks().count(), 0);
     window.open(&film("long.mp4"));
     until("the film is recognized", || window.is_recognized());
     until("a picture", || window.screen().is_filled());
@@ -98,5 +100,20 @@ pub fn unwritten() {
     drop(window);
     drop(stopped_at(3 * MINUTE));
     assert!(!memory().join("places").exists());
+    fs::remove_dir_all(memory()).unwrap();
+}
+
+/// A list that is there and cannot be read stays as it is. One new place is not worth all others.
+pub fn unread() {
+    drop(stopped_at(3 * MINUTE));
+    let list = memory().join("places");
+    let before = fs::read(&list).unwrap();
+    let lock = |rights| fs::set_permissions(&list, fs::Permissions::from_mode(rights)).unwrap();
+    lock(0o200);
+    let window = stopped_at(6 * MINUTE);
+    until("the next film", || window.screen().is_filled());
+    drop(window);
+    lock(0o600);
+    assert_eq!(fs::read(&list).unwrap(), before);
     fs::remove_dir_all(memory()).unwrap();
 }
