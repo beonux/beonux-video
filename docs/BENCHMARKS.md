@@ -20,8 +20,10 @@
 | Write a subtitle | 34 ns | 2 µs |
 | Read a subtitle | 120 ns | 2 µs |
 | Turn a jump into a note and back | 0.5 ns | 200 ns |
+| Find the colours for a cover of 68 by 68 points | 0.56 ms | 3 ms |
+| Make the colours of one hue | 470 ns | 5 µs |
 
-Measured on a Ryzen AI 9 HX 370 on 29 December 2026, while other work ran on the computer. With more work beside it, the same steps took up to twice as long. Times below 1 ns mean that the compiler joined several rounds into one. In the CI the limits are five times as high, because its computers are shared.
+Measured on a Ryzen AI 9 HX 370 on 29 December 2026, and the two for colours, one of them in runs of 100, on 30 December, while other work ran on the computer. With more work beside it, the same steps took up to twice as long. Times below 1 ns mean that the compiler joined several rounds into one. In the CI the limits are five times as high, because its computers are shared.
 
 ## The decoder
 

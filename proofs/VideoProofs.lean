@@ -5,3 +5,4 @@ import VideoProofs.Place
 import VideoProofs.Decoder
 import VideoProofs.Follow
 import VideoProofs.Lines
+import VideoProofs.Tint
