@@ -124,6 +124,11 @@ impl Way {
         done.is_ok()
     }
 
+    /// The turn to which belongs what comes out next.
+    pub fn turn(&self) -> u32 {
+        self.turns.wanted()
+    }
+
     /// The time at which the film begins.
     pub fn start(&self) -> u64 {
         self.turns.start()

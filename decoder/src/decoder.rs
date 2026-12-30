@@ -261,7 +261,9 @@ impl Decoder {
         if self.is_new_way_needed(way, place) {
             return self.open();
         }
-        if self.played || place > 0 || self.speed != Speed::Normal {
+        // What comes out belongs to the turn in which the way was opened, until a jump.
+        let is_at_its_start = !self.played && place == 0 && way.turn() == self.turn;
+        if !is_at_its_start || self.speed != Speed::Normal {
             way.jump(self.turn, place, f64::from(self.speed.percent()) / 100.0);
         }
         (self.jump, self.played) = (None, true);
@@ -434,6 +436,26 @@ mod tests {
         assert!(decoder.until.is_some() || decoder.way.as_ref().unwrap().is_over(0));
         // On a slow computer the film waits for a free place by now, and only this ends that.
         drop(window);
+    }
+
+    #[test]
+    fn a_film_begins_in_the_turn_of_a_jump_to_its_start() {
+        let (mut window, mut decoder, calls) = decoder("silent-wide.mp4");
+        decoder.open();
+        // A person goes back to the start before the first picture is there.
+        let (about, place) = Wish::Jump(0).note();
+        let turn = window.remote().new_turn(about, place).unwrap();
+        decoder.follow(turn, Wish::Jump(0));
+        while !decoder.ready {
+            assert!(decoder.heed(&calls));
+        }
+        let ends =
+            std::thread::spawn(move || while !matches!(window.hear().unwrap(), Event::End) {});
+        let limit = Instant::now() + PATIENCE;
+        while !ends.is_finished() && Instant::now() < limit {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(ends.is_finished(), "the window waits for ever");
     }
 
     #[test]
