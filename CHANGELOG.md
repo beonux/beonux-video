@@ -22,3 +22,4 @@ All notable changes to this project will be documented in this file.
 - Make the start page hold up: no line of the menu takes a playing film away, a full folder and a slow disk hide nothing, and what a person has hidden stays hidden.
 - Keep the small player dark over a film, by day as well.
 - Add the small player: one press, or I, shrinks the window to its film, and one press brings it back in the size that it had.
+- Let Rust 1.85 build the library, the version of Debian Stable.
