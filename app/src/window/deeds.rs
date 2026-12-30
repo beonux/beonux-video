@@ -25,7 +25,8 @@ impl Window {
         // A window that has not come yet asks again when it does.
         let (width, height) = self.imp().room.get().unwrap_or((1280, 720));
         let room = (width as f32, height as f32);
-        let (width, height) = window_size(self.screen().size(), room);
+        let scale = self.imp().scale.get().max(1.0);
+        let (width, height) = window_size(self.screen().size(), room, scale);
         self.set_default_size(width, height);
         self.imp().taken.set((width, height));
     }
@@ -63,17 +64,34 @@ impl Window {
     /// The desktop chooses the screen when the window comes, and says then how much room there is.
     pub(super) fn ask_for_room(&self) {
         let surface = self.surface().and_downcast::<gdk::Toplevel>();
+        let surface = surface.expect("a window");
+        // The desktop says how large its points are after it has chosen the screen.
         let window = self.downgrade();
-        surface
-            .expect("a window")
-            .connect_compute_size(move |_, size| {
-                let window = window.upgrade();
-                window.inspect(|window| {
-                    let wanted = window.take_room(size.bounds());
-                    wanted.inspect(|&(width, height)| size.set_size(width, height));
-                    window.settle();
-                });
+        surface.connect_scale_notify(move |surface| {
+            let window = window.upgrade();
+            window.inspect(|window| window.take_scale(surface.scale()));
+        });
+        let window = self.downgrade();
+        surface.connect_compute_size(move |_, size| {
+            let window = window.upgrade();
+            window.inspect(|window| {
+                let wanted = window.take_room(size.bounds());
+                wanted.inspect(|&(width, height)| size.set_size(width, height));
+                window.settle();
             });
+        });
+    }
+
+    /// So many pixels of the screen are a point now. A size that a person has chosen stays.
+    pub fn take_scale(&self, scale: f64) {
+        self.imp().scale.set(scale);
+        let is_own = self.default_size() == self.imp().taken.get();
+        if is_own && self.screen().size().0 > 0.0 {
+            self.fit();
+            // Some desktops say this before they say how much room there is. Nobody has chosen
+            // this size.
+            self.imp().before.set(self.default_size());
+        }
     }
 
     /// A desktop that carries the window to another screen cuts it to the room there, and says so

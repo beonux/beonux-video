@@ -85,13 +85,34 @@ const SHARE: f32 = 0.786;
 /// The controls and the space beside them.
 const CONTROLS: f32 = 636.0;
 
+/// So many points smaller may a window be, so that it ends where a pixel ends.
+const SLACK: i32 = 55;
+
+/// Whether so many points are whole pixels. The scale of a desktop is a number of 120ths.
+fn is_whole(points: i32, scale: f64) -> bool {
+    let parts = (scale * 120.0).round() as i64;
+    (i64::from(points) * parts) % 120 == 0
+}
+
 /// The size of a window that a film of this size fills, where a desktop gives it so much room. The film is
 /// as large as it is, but not larger than there is room, and as wide as the controls.
-pub fn window_size(film: (f32, f32), room: (f32, f32)) -> (i32, i32) {
+///
+/// On a screen with a scale such as 1.5 a window can end in the middle of a pixel, and black
+/// shines through there. So it is the next smaller one with whole pixels that has the shape of
+/// the film, when there is one.
+pub fn window_size(film: (f32, f32), room: (f32, f32), scale: f64) -> (i32, i32) {
     let most = (room.0 / film.0).min(room.1 / film.1) * SHARE;
     let factor = (CONTROLS / film.0).max(1.0).min(most);
     let side = |side: f32| (side * factor).round() as i32;
-    (side(film.0), side(film.1))
+    let wanted = (side(film.0), side(film.1));
+    let height = |width: i32| (width as f32 * film.1 / film.0).round() as i32;
+    let smaller = (wanted.0 - SLACK..wanted.0).rev();
+    let sizes = smaller.map(|width| (width, height(width)));
+    let mut sizes = std::iter::once(wanted).chain(sizes);
+    let whole = sizes.find(|size| is_whole(size.0, scale) && is_whole(size.1, scale));
+    whole
+        .filter(|size| size.0.min(size.1) > 0)
+        .unwrap_or(wanted)
 }
 
 impl Screen {
@@ -127,7 +148,7 @@ impl Screen {
 
 #[cfg(test)]
 mod tests {
-    use super::{fitted, window_size};
+    use super::{fitted, is_whole, window_size};
 
     #[test]
     fn a_line_beside_the_film_is_never_thinner_than_a_point() {
@@ -138,13 +159,67 @@ mod tests {
 
     #[test]
     fn a_window_has_the_shape_of_its_film() {
+        let size = |film, room| window_size(film, room, 1.0);
         let screen = (1920.0, 1080.0);
-        assert_eq!(window_size((1280.0, 720.0), screen), (1280, 720));
-        assert_eq!(window_size((3840.0, 2160.0), screen), (1509, 849));
-        assert_eq!(window_size((320.0, 240.0), screen), (636, 477));
-        assert_eq!(window_size((1080.0, 1920.0), screen), (477, 849));
+        assert_eq!(size((1280.0, 720.0), screen), (1280, 720));
+        assert_eq!(size((3840.0, 2160.0), screen), (1509, 849));
+        assert_eq!(size((320.0, 240.0), screen), (636, 477));
+        assert_eq!(size((1080.0, 1920.0), screen), (477, 849));
         // Hardly any room: the film is not larger than it.
-        assert_eq!(window_size((320.0, 240.0), (400.0, 800.0)), (314, 236));
+        assert_eq!(size((320.0, 240.0), (400.0, 800.0)), (314, 236));
+        assert_eq!(size((320.0, 240.0), (1.0, 1.0)), (1, 1));
+    }
+
+    /// The shapes that films have, and the scales that desktops offer.
+    #[test]
+    fn a_window_ends_where_a_pixel_ends() {
+        let films = [
+            (1280.0, 720.0),
+            (1920.0, 1038.0),
+            (1920.0, 800.0),
+            (640.0, 480.0),
+            (1080.0, 1920.0),
+        ];
+        for film in films {
+            for scale in [
+                1.0,
+                1.25,
+                4.0 / 3.0,
+                1.5,
+                5.0 / 3.0,
+                1.75,
+                2.0,
+                2.25,
+                2.5,
+                3.0,
+            ] {
+                for room in [
+                    (683.0, 426.0),
+                    (1280.0, 706.0),
+                    (1536.0, 800.0),
+                    (2560.0, 1400.0),
+                ] {
+                    let (width, height) = window_size(film, room, scale);
+                    assert!(
+                        is_whole(width, scale) && is_whole(height, scale),
+                        "{film:?} {scale}"
+                    );
+                    // So little is no line beside the film, see `fitted`.
+                    let all = (width as f32, height as f32);
+                    assert_eq!(fitted(film, all), all, "{film:?} {scale} {room:?}");
+                }
+            }
+        }
+        assert_eq!(
+            window_size((1280.0, 720.0), (683.0, 426.0), 1.5),
+            (536, 302)
+        );
+        // No size fits this one, so it is as it was.
+        let odd = 121.0 / 120.0;
+        assert_eq!(
+            window_size((1280.0, 720.0), (683.0, 426.0), odd),
+            (537, 302)
+        );
     }
 
     #[test]

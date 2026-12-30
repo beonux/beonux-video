@@ -71,8 +71,18 @@ pub fn from_screen_to_screen() {
     assert_eq!(window.take_room(large), Some((636, 358)));
     assert_eq!(window.take_room(small), Some((537, 302)));
     assert_eq!(window.take_room(large), Some((636, 358)));
+    window.take_scale(1.5);
+    assert_eq!(window.take_room(small), Some((536, 302)), "whole pixels");
+    for_a_while(Duration::from_millis(550));
+    // This desktop speaks of the pixels of the other screen before it speaks of the room there.
+    window.take_scale(1.0);
+    assert_eq!(window.default_size(), (537, 302));
+    assert_eq!(window.take_room(large), Some((636, 358)), "nobody chose it");
     for_a_while(Duration::from_millis(550));
     window.set_default_size(500, 400);
+    window.take_scale(1.5);
+    assert_eq!(window.default_size(), (500, 400), "a person has chosen it");
+    window.take_scale(1.0);
     window.take_room(large);
     assert_eq!(window.take_room(small), None, "a person has chosen it");
     assert_eq!(window.default_size(), (500, 400));
@@ -101,6 +111,10 @@ pub fn scrolls() {
     window.set_default_size(537, 302);
     window.present();
     until("a picture", || window.screen().is_filled());
+    let surface = window.surface().expect("a window on the screen");
+    let size = window.default_size();
+    surface.notify("scale");
+    assert_eq!(window.default_size(), size, "it is the same scale");
     window.wake();
     let (opener, speeds) = (&window.bar().speed, &window.bar().speeds);
     until("the controls", || opener.is_mapped());

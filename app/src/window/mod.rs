@@ -91,6 +91,8 @@ mod imp {
         pub(super) path: RefCell<PathBuf>,
         /// The room on the screen where it is.
         pub(super) room: Cell<Option<(i32, i32)>>,
+        /// So many pixels of that screen are a point, or 0 as long as nobody has said it.
+        pub(super) scale: Cell<f64>,
         /// The last size that it took from a film. A person may have chosen another one since.
         pub(super) taken: Cell<(i32, i32)>,
         /// The size when the desktop spoke last. GTK cuts it to a new room before it asks here.
