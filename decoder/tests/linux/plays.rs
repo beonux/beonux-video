@@ -265,7 +265,10 @@ pub fn slow_window() {
     film.jump(0);
     let (mut held, mut sounds) = (Vec::new(), 0);
     while sounds < 40 || held.is_empty() {
-        match film.window.hear().unwrap() {
+        let Ok(event) = film.window.hear() else {
+            panic!("it stops after {} pictures and {sounds} sounds", held.len())
+        };
+        match event {
             Event::Piece(piece, _) if matches!(piece.piece(), Piece::Sound(_)) => sounds += 1,
             Event::End => panic!("{} pictures and {sounds} sounds", held.len()),
             picture => held.push(picture),
