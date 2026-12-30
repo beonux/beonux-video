@@ -4,7 +4,8 @@ beonux-video is Video Player, one of the three media apps of Beonux 0.0.1. What 
 
 - **Versioning:** Starts at `0.0.1` and increments by `0.0.1`.
 - **Branching:** Work on `feat/v<next-version>`; `main` stays empty until PR merge.
-- **Design:** `docs/DESIGN.md` says what must hold. Change it before the code when they differ.
+- **Architecture:** `docs/ARCHITECTURE.md` says what must hold. Change it before the code when they differ.
+- **Decisions:** `docs/adr/` has the ones that are easy to undo by mistake. Read them before you change a version or a border.
 - **Verification:** Run `make test`, `make coverage`, `make bench` and `make lean`, and name what you did not run.
 - **Films:** The app never writes one. Tests use only films made for this repository.
 - **Dependencies:** The state of playing uses none. A new one needs the owner's yes by name. Approved for the app: `gtk4`, `gstreamer`, `gstreamer-play`.

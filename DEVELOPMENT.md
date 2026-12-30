@@ -4,6 +4,8 @@
 | :--- | :--- | :--- |
 | `make test` | Format, lints, documentation, licences of crates, complexity, pages, tests | cargo-deny, rust-code-analysis-cli |
 | `make app`, `make install DESTDIR=…` | Builds the program and its decoder, and puts them where a package has them | GTK 4.20 |
+| `make verify-install` | Installs into `target/stage`, and compares the files and the manual page with what they must be | GTK 4.20; groff for the layout of the page |
+| `scripts/release.sh beonux-video source` | Writes the archives of a release into `dist/`, and sends nothing | Rust, Git |
 | `make window` | The window: lints, every line, function and region reached by a test on a screen that nobody sees, and how long a person waits | GTK 4.20, xvfb, llvm-tools |
 | `make coverage` | Fails below 100 percent of lines, functions and regions, of the decoder too | cargo-llvm-cov, llvm-tools |
 | `make bench` | Times each public step, and how long a person waits for a film, and fails above the limits | Rust |
@@ -24,5 +26,12 @@ SHOTS=/tmp/pictures cargo test -p beonux-video-app --test window -- "narrow wind
 `pre-commit install --hook-type pre-commit --hook-type pre-push` runs the quick checks before each commit and `make test` before each push.
 
 An editor that knows containers opens `.devcontainer`, which has all that these commands need except Lean and the fuzzers.
+
+## A release
+
+1. The branch `feat/v<next>` holds everything for the release. Raise `version` in Cargo.toml by 0.0.1; `make pages` names every other file that must follow.
+2. Start the workflow Release by hand. It is a trial, and keeps its files for a week.
+3. Merge into `main`, and wait until its checks are green.
+4. The owner signs and pushes the tag `v<version>`. The workflow checks the signature and makes a draft, and the owner publishes it.
 
 See `AGENTS.md` for repository rules and versioning (`0.0.1` increments).

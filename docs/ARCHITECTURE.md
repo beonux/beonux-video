@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
 
-# Design of beonux-video
+# Architecture of beonux-video
 
 Video Player plays one film in one window. It opens a file from Files, from another app or from its own button, and it starts to play at once.
 
-This page says what will be built. Steps 1 to 4 exist: the state of playing, the messages between the window and the decoder, the decoder, and the window. The measurements at the end were made with GStreamer alone, before any code; those of the decoder are in [the benchmarks](BENCHMARKS.md).
+This page says how it is built and what must hold. What is done and what is left stands in [the plan](IMPLEMENTATION-PLAN.md), what the locks are for in [the threat model](THREAT_MODEL.md). The measurements at the end were made with GStreamer alone, before any code; those of the decoder are in [the benchmarks](BENCHMARKS.md).
 
 ## What must hold
 
@@ -75,7 +75,7 @@ The sound server can also record, so the decoder never reaches it. The window pl
 
 ### Pictures and sound
 
-The decoder sends pictures and sound through the hand-over of [beonux-common](https://github.com/beonux/beonux-common), not through GStreamer's own `unixfdsink`. That one lets a process that was taken over change a picture while the window reads it. In the hand-over the window checks each size and each place before it uses them, and it never waits for the other process without a limit.
+The decoder sends pictures and sound through the hand-over of [beonux-common](https://github.com/beonux/beonux-common), not through GStreamer's own `unixfdsink`; [ADR 0002](adr/0002-hand-over.md) says why. The window checks each size and each place before it uses them, and it never waits for the other process without a limit.
 
 A picture takes one of two ways:
 
@@ -146,24 +146,11 @@ Approved later on the same day: `gstreamer-app`, `gstreamer-video` and `gstreame
 
 Shared parts, such as the lock, the hand-over, the bar, the look and the words, come from [beonux-common](https://github.com/beonux/beonux-common).
 
-The oldest Rust that we promise is that of Debian Stable, now 1.85. The library keeps to it. The window and the decoder need 1.92, by a decision of the owner on 30 December 2026, until Debian Stable has that. `gtk4` 0.11 and the crates of GStreamer 0.25 ask for it. Please do not go back to `gtk4` 0.10.3, the last one for 1.85: its `connect_compute_size` hands over a wrong pointer. The window asks there how much room it has, and with 0.10.3 the tests of the window ended with a segmentation fault. Debian Stable could not build the window anyway, as it has GTK 4.18 and the window needs 4.20.
+The library keeps to the Rust of Debian Stable, now 1.85. The window and the decoder need 1.92; [ADR 0001](adr/0001-two-oldest-rusts.md) says why, and why `gtk4` must not go back to 0.10.3.
 
 ## Test files
 
-All films for the tests are made for this repository, with a moving pattern and a tone, so nobody else holds a right in them. They are under `CC0-1.0`, two seconds long, 160 by 90 pixels, and under 40 KB each. `decoder/tests/films/make.sh` makes them. The light of each picture says its number, and each sound has its own tone, so a test sees which picture and which sound came. The list has one file for each kind of picture that plays in the table below, one with two sounds, two without sound, one with sound alone, one that is turned, and one whose points are not square. Films with subtitles follow in step 5. Damaged films are made by the tests themselves, by cutting a good one at each kilobyte and by changing bytes, and `make damage` makes thousands by chance.
-
-## Steps
-
-Each step ends with tests of every line, benchmarks and the proofs that belong to it. The next one starts when it is green.
-
-1. The state of playing, without a window: place, speed, volume, choice. Lean: the place stays inside the film, and a jump lands where it was asked or at an end.
-2. The words between window and decoder that the hand-over does not have yet, such as the list of sounds. The reader for them is shared, in beonux-common: fuzzed there, and Anneal shows that it never goes past what it was given. Here `make fuzz` sends it damaged films, lines and wishes.
-3. The decoder, locked in, with a test for each row of "It may not".
-4. The window with its bar, in light and dark, in English and French.
-5. Subtitles and other sounds (done), and the list of places (done).
-6. MPRIS and sleep (done), and portals.
-7. The image: open each test film from Files.
-8. Real computers: AMD, Intel, NVIDIA and an Intel Mac.
+All films for the tests are made for this repository, with a moving pattern and a tone, so nobody else holds a right in them. They are under `CC0-1.0`, two seconds long, 160 by 90 pixels, and under 40 KB each. `decoder/tests/films/make.sh` makes them. The light of each picture says its number, and each sound has its own tone, so a test sees which picture and which sound came. The list has one file for each kind of picture that plays in the table below, one with two sounds, two without sound, one with sound alone, one that is turned, and one whose points are not square. Damaged films are made by the tests themselves, by cutting a good one at each kilobyte and by changing bytes, and `make damage` makes thousands by chance.
 
 ## Measurements
 

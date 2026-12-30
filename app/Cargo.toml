@@ -3,7 +3,7 @@ name = "beonux-video-app"
 version = "0.0.1"
 edition = "2021"
 # As gtk4 and the crates of GStreamer ask for it. Debian Stable has 1.85, and the last gtk4 for
-# that, 0.10.3, crashes when a window asks for its room. See Dependencies in docs/DESIGN.md.
+# that, 0.10.3, crashes when a window asks for its room. See docs/adr/0001-two-oldest-rusts.md.
 rust-version = "1.92"
 description = "The window of Video Player"
 license = "MIT OR Apache-2.0"

@@ -23,3 +23,4 @@ All notable changes to this project will be documented in this file.
 - Keep the small player dark over a film, by day as well.
 - Add the small player: one press, or I, shrinks the window to its film, and one press brings it back in the size that it had.
 - Let Rust 1.85 build the library, the version of Debian Stable.
+- Add a manual, a manual page, a threat model, recipes for Arch and Debian, and a release on trial with a list of its parts.

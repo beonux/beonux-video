@@ -60,7 +60,7 @@
 
 ## Install
 
-Nothing is released yet. Until then, build it yourself. [The design](docs/DESIGN.md) says what follows.
+Nothing is released yet. Until then, build it yourself. [The plan](docs/IMPLEMENTATION-PLAN.md) says what is left, and [the page for packagers](docs/PACKAGING.md) how it gets into a distribution.
 
 ```sh
 git clone --branch feat/v0.0.1 https://github.com/beonux/beonux-video.git
@@ -255,13 +255,17 @@ make coverage
 
 ## Security
 
-The library refuses `unsafe`, opens no file and uses no network. The decoder is locked in with Landlock and seccomp; [the design](docs/DESIGN.md#the-decoder) lists what it may, and a test tries each row of what it may not. Report a weakness [privately](SECURITY.md).
+The library refuses `unsafe`, opens no file and uses no network. The decoder is locked in with Landlock and seccomp; [the architecture](docs/ARCHITECTURE.md#the-decoder) lists what it may, and a test tries each row of what it may not. [The threat model](docs/THREAT_MODEL.md) says what is stopped and what is not. Report a weakness [privately](SECURITY.md).
 
 ---
 
 ## Documentation
 
-- [The design](docs/DESIGN.md)
+- [User manual](docs/USER-MANUAL.md)
+- [Architecture](docs/ARCHITECTURE.md), and why [two versions of Rust](docs/adr/0001-two-oldest-rusts.md) and [a hand-over of our own](docs/adr/0002-hand-over.md)
+- [Threat model](docs/THREAT_MODEL.md)
+- [Packaging](docs/PACKAGING.md)
+- [Plan](docs/IMPLEMENTATION-PLAN.md): what is done and what is left
 - [Benchmarks](docs/BENCHMARKS.md)
 - [How to contribute](CONTRIBUTING.md)
 - [Beonux organisation](https://github.com/beonux)
