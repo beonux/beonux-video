@@ -3,7 +3,9 @@
 //!
 //! The film has 160 by 90 points, so this is the time of the way and not that of the decoder
 //! of the graphics chip. `docs/BENCHMARKS.md` has the times of large films.
-#![allow(missing_docs)]
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 #[cfg(target_os = "linux")]
 #[allow(dead_code)]

@@ -2,6 +2,9 @@
 //! The decoder as the window uses it: a process of its own, with the films of `films/`.
 //!
 //! This program has no test harness: it starts itself again for what a locked process may.
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![cfg_attr(not(target_os = "linux"), allow(missing_docs))]
 
 #[cfg(not(target_os = "linux"))]

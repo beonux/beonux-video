@@ -7,6 +7,9 @@
 //!
 //! Audio Player reads its songs with [`Source`] too.
 
+#![deny(unsafe_code)]
+#![warn(missing_docs)]
+
 mod decoder;
 mod film;
 mod life;

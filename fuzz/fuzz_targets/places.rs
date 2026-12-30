@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Whatever stands in the list of places, it gives 100 films at most, each of them once, and it
 //! is written as it was read.
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![no_main]
 
 use beonux_video::places::{Places, MOST};

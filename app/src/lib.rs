@@ -7,6 +7,9 @@
 //! Audio Player takes [`sound::Sound`], [`dress`], [`menu::Menu`], the line with a knob and
 //! [`CONTROLS`] from here.
 
+#![deny(unsafe_code)]
+#![warn(missing_docs)]
+
 pub mod bar;
 pub mod dress;
 pub mod keys;

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Whatever stands in a file with subtitles, the window reads lines that it can show, in the
 //! order of their times, or none.
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![no_main]
 
 use beonux_video::lines::{read_lines, read_text, words_at};

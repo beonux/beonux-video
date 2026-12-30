@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The pictures stay with the sound.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use beonux_video::film::{Time, SECOND};
 use beonux_video::follow::PATIENCE;
 use beonux_video::words::clock;

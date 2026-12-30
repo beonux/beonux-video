@@ -7,7 +7,9 @@
 //! were shown, and the memory of the window and of its decoder. With JUMPS it does not watch
 //! the film but goes to so many places in it, and says how long a person waits for the picture.
 //! With `SHOTS=FOLDER` it saves what the window looks like each time.
-#![allow(missing_docs)]
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};

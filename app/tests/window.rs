@@ -3,7 +3,9 @@
 //!
 //! With `SHOTS=FOLDER` some steps also save what the window looks like, and `FILM=FILE` plays
 //! another film.
-#![allow(missing_docs)]
+
+#![deny(unsafe_code)]
+#![warn(missing_docs)]
 
 #[path = "support/buffer.rs"]
 mod buffer;

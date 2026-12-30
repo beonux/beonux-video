@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Whatever the locked decoder says of a film, the window reads a film that can be, or none.
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![no_main]
 
 use beonux_video::ask::{read_film, write_film, SIDE, TRACKS};
