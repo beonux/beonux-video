@@ -74,6 +74,8 @@ pages:
 	@python3 scripts/check-readme.py
 	@python3 scripts/check-name.py
 	@python3 scripts/check-diagrams.py
+	@grep -qx "version: $$(sed -n 's/^version = "\(.*\)"$$/\1/p' Cargo.toml | head -1)" CITATION.cff \
+		|| { echo "CITATION.cff names another version than Cargo.toml"; exit 1; }
 
 coverage:
 	@cargo llvm-cov --locked --fail-under-lines 100 --fail-under-functions 100 --fail-under-regions 100

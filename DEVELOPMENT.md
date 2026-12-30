@@ -20,4 +20,6 @@ SHOTS=/tmp/pictures cargo test -p beonux-video-app --test window -- "narrow wind
 
 `cargo run --release -p beonux-video-app --example cinema -- FILM` plays a whole film in the window. Each minute it says how far the film is behind the clock, how many pictures were shown, and the memory. With `60 40` after the name it goes to 40 places instead, and says how long each picture took.
 
+`pre-commit install --hook-type pre-commit --hook-type pre-push` runs the quick checks before each commit and `make test` before each push.
+
 See `AGENTS.md` for repository rules and versioning (`0.0.1` increments).
