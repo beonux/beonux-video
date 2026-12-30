@@ -2,7 +2,7 @@
 //! Where a person stopped in a film.
 
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{symlink, PermissionsExt};
 
 use beonux_video::film::{Time, SECOND};
 use beonux_video_app::keys::Deed;
@@ -92,7 +92,8 @@ pub fn over() {
 
 /// The film plays all the same when the disk refuses the list.
 pub fn unwritten() {
-    fs::write(memory(), "no folder").unwrap();
+    // There is no list, and no folder can be made for one.
+    symlink("/nowhere/beonux", memory()).unwrap();
     let window = stopped_at(3 * MINUTE);
     until("the next film", || window.screen().is_filled());
     fs::remove_file(memory()).unwrap();

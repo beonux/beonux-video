@@ -94,12 +94,20 @@ pub fn ended() {
 }
 
 pub fn ended_before_a_jump() {
-    let window = bereft();
-    // What reads its news ends as well, a moment later. The window has not heard of it, and the
-    // jump finds nobody.
-    std::thread::sleep(std::time::Duration::from_millis(200));
-    window.act(Deed::Jump(10));
-    is_damaged(&window);
+    // What reads its news ends as well, a moment later, and then a jump finds nobody. The window
+    // does no other work meanwhile, so it has not heard of the end. Only the first jump asks, so a
+    // slow computer gets another film and twice the time.
+    let says_so = |wait: u64| {
+        let window = bereft();
+        std::thread::sleep(std::time::Duration::from_millis(wait));
+        window.act(Deed::Jump(10));
+        let has_said = window.message().title().is_some();
+        if has_said {
+            is_damaged(&window);
+        }
+        has_said
+    };
+    assert!([200, 400, 800, 1600, 3200, 6400].into_iter().any(says_so));
 }
 
 pub fn closed() {

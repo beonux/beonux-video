@@ -43,6 +43,9 @@ pub fn shrinks() {
         let place = part.compute_bounds(&window.0).unwrap();
         assert!(place.width() >= 44.0 && place.height() >= 44.0, "{place:?}");
     }
+    // Play is what the small player is there for.
+    let play = small.play.compute_bounds(&window.0).unwrap();
+    assert_eq!([play.width(), play.height()], [55.0, 55.0]);
     small.on.emit_clicked();
     small.on.emit_clicked();
     assert!(place(&window) >= 20 * SECOND);

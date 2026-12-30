@@ -26,3 +26,9 @@ All notable changes to this project will be documented in this file.
 - Add a manual, a manual page, a threat model, recipes for Arch and Debian, and a release on trial with a list of its parts.
 - A jump at the moment the decoder has ended stops the film and takes the controls away at once. The film counted as playing until the next news.
 - Take buttons, lists and their symbols from the sheet that all Beonux apps share: words stand in corners of 8, one symbol in a circle, and a control that is off or pressed looks so.
+- Show a button that has words without a symbol beside them, and let the speed stand in corners like other words.
+- Make play in the bar as large as the buttons beside it. In the small player, which is there for it, it is 55 to see and to touch.
+- Set small headings in the font of the text. The font of titles is for large words.
+- Keep a little room between a knob at its end and the time beside it, and let the pressed knob and the pressed film look so.
+- Never write over a list of places that is there and cannot be read. It counted as empty, and the next film replaced it.
+- Take every size from the golden steps: the names below the films are 13 and not 15, and the menu is 233 wide.

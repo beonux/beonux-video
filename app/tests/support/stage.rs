@@ -107,6 +107,22 @@ pub fn assert_that_the_handle_has_room(window: &Window) {
     }
 }
 
+/// Let GTK's dialog know no recent files. It asks for each of them, and when the dialog is closed
+/// before the answer, GTK 4.24 uses a list that is gone. What a person opened is not ours to read
+/// either. Only GLib looks in the empty folder: the fonts stay where they are.
+pub fn forget_recent_files() {
+    const DATA: &str = "XDG_DATA_HOME";
+    let before = std::env::var_os(DATA);
+    let empty = std::env::temp_dir().join("beonux-tests-without-recent-files");
+    std::env::set_var(DATA, &empty);
+    // It asks once and keeps the answer.
+    assert_eq!(glib::user_data_dir(), empty);
+    match before {
+        Some(before) => std::env::set_var(DATA, before),
+        None => std::env::remove_var(DATA),
+    }
+}
+
 /// Let the window work until this holds.
 pub fn until(what: &str, holds: impl Fn() -> bool) {
     let start = Instant::now();

@@ -199,6 +199,7 @@ fn main() {
         assert!(!said.contains("assertion"), "{said}");
         eprintln!("{said}");
     });
+    stage::forget_recent_files();
     gtk::init().expect("a screen, such as that of xvfb-run");
     beonux_look::style::install(beonux_video_app::window::STYLE);
     let wanted = std::env::args().nth(1).unwrap_or_default();

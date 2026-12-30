@@ -16,9 +16,9 @@ use crate::small;
 /// The controls of the desktop are so wide.
 const FREE: i32 = 310;
 /// A button of 44 so far from the edge has its middle 29 from it.
-const SPACE: i32 = 7;
+pub(crate) const SPACE: i32 = 7;
 /// A button takes so much for a finger.
-const BUTTON: i32 = 44;
+pub(crate) const BUTTON: i32 = 44;
 
 /// The top edge of the window.
 #[derive(Debug)]

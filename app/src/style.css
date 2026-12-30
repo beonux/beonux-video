@@ -39,7 +39,7 @@ popover.loud button, popover.loud button:hover, popover.loud button:active { pad
 /* The start page. Its first heading stands in the top edge, beside the symbol. */
 .top .name.page, .start .heading { font-size: 21px; font-weight: 700; }
 .start { margin-top: 58px; }
-.start scrolledwindow > viewport > box { padding: 10px 21px 89px; }
+.start scrolledwindow > viewport > box { padding: 8px 21px 89px; }
 .start .heading { margin: 34px 0 13px; }
 .start .heading.first { margin-top: 0; }
 button.film image { color: var(--bx-quiet); }
@@ -48,5 +48,5 @@ button.film { padding: 0; border: none; border-radius: 8px; box-shadow: none; ba
 button.film:hover poster { box-shadow: 0 0 0 2px var(--bx-edge); }
 button.film:active poster { box-shadow: 0 0 0 3px var(--bx-accent); }
 button.film:focus-visible { outline: 2px solid var(--bx-text); outline-offset: 5px; }
-button.film .title { margin-top: 8px; font-size: 15px; font-weight: 600; }
+button.film .title { margin-top: 8px; font-size: 13px; font-weight: 600; }
 button.film .more { color: var(--bx-quiet); font-size: 13px; }

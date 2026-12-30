@@ -23,6 +23,8 @@ pub mod program;
 pub mod reader;
 pub mod remote;
 pub mod screen;
+#[cfg(test)]
+mod sizes;
 pub mod small;
 pub mod sound;
 pub mod start;
