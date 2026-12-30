@@ -21,17 +21,23 @@ sha256sums=('SKIP' 'SKIP')
 
 export CARGO_NET_OFFLINE=true
 
+# No folder of the computer that builds stays in the program.
+_enter() {
+    cd "$srcdir/$pkgname-$pkgver"
+    export RUSTFLAGS="--remap-path-prefix=$srcdir=/usr/src"
+}
+
 build() {
-    cd "$pkgname-$pkgver"
+    _enter
     make build
 }
 
 check() {
-    cd "$pkgname-$pkgver"
+    _enter
     cargo test --frozen
 }
 
 package() {
-    cd "$pkgname-$pkgver"
+    _enter
     make install DESTDIR="$pkgdir"
 }

@@ -10,6 +10,7 @@ NAME := $(shell dpkg-parsechangelog -S Source)
 TREE := $(CURDIR)/debian/tree
 export CARGO_NET_OFFLINE = true
 export PREFIX = /usr
+export RUSTFLAGS = --remap-path-prefix=$(CURDIR)=/usr/src/$(NAME)
 
 clean:
 

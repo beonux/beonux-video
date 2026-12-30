@@ -9,7 +9,7 @@ Rules-Requires-Root: no
 
 Package: beonux-video
 Architecture: amd64 arm64
-Depends: ${shlibs:Depends}, gstreamer1.0-libav, gstreamer1.0-plugins-bad, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good
+Depends: ${shlibs:Depends}, gstreamer1.0-libav, gstreamer1.0-plugins-bad, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-pulseaudio
 Recommends: pipewire-pulse | pulseaudio
 Description: play films in a window, read by a locked process
  Video Player plays the films on this computer. A process of its own reads

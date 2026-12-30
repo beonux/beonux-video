@@ -19,7 +19,6 @@ version=$(python3 -I scripts/check_versions.py --print)
 SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
 export SOURCE_DATE_EPOCH
 mkdir -p dist
-export CARGO_TERM_QUIET=true
 
 pack() { # ARCHIVE FOLDER ENTRY
     tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$SOURCE_DATE_EPOCH" \
@@ -35,8 +34,9 @@ source)
         trap 'rm -rf "$work"' EXIT
         mkdir -p "$work/$name-$version/.cargo"
         # The folder unpacks over the source, and tells Cargo where to look.
-        cargo vendor --quiet --locked --versioned-dirs "$work/$name-$version/vendor" |
+        cargo vendor --locked --versioned-dirs "$work/$name-$version/vendor" 2> /dev/null |
             sed 's|^directory = .*|directory = "vendor"|' > "$work/$name-$version/.cargo/config.toml"
+        grep -q '^directory = "vendor"$' "$work/$name-$version/.cargo/config.toml"
         pack "$name-$version-crates.tar.gz" "$work" "$name-$version"
     fi
     ;;
@@ -44,6 +44,8 @@ program)
     stage=$(mktemp -d)
     trap 'rm -rf "$stage"' EXIT
     system=$(uname -m)-linux
+    # No folder of the computer that builds stays in the program.
+    export RUSTFLAGS="--remap-path-prefix=$PWD=/usr/src/$name --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/usr/src/cargo"
     make --no-print-directory install PREFIX=/usr DESTDIR="$stage/$name-$version-$system"
     pack "$name-$version-$system.tar.gz" "$stage" "$name-$version-$system"
     ;;

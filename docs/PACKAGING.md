@@ -42,6 +42,7 @@ The last line asks GitHub whether our release workflow built the file.
 | | A sound server that understands PulseAudio, such as PipeWire |
 
 - With `gst-plugin-va` the graphics chip reads the films. Without it the processor does.
+- On Debian and Ubuntu the plugin for the sound server is a package of its own, `gstreamer1.0-pulseaudio`.
 - The library alone builds with Rust 1.85, that of Debian Stable. The window does not build on Debian Stable, which has GTK 4.18. [ADR 0001](adr/0001-two-oldest-rusts.md) says more.
 - The oldest Rust goes up only when a release says so in the changelog.
 
