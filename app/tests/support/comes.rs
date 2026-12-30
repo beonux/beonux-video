@@ -49,3 +49,15 @@ pub fn after_all() {
     until("the window", || window.is_visible());
     assert!(start.elapsed() < PATIENCE, "it has something to say");
 }
+
+/// Two screens of different size: the one that the window comes to counts.
+pub fn with_its_room() {
+    for (room, wanted) in [((1280, 800), (636, 358)), ((683, 512), (537, 302))] {
+        let window = unseen(setup("en_GB.UTF-8"));
+        window.open(&film("h264.mp4"));
+        until("the film", || window.screen().size().0 > 0.0);
+        assert_eq!(window.take_room(room), Some(wanted));
+        assert_eq!(window.default_size(), wanted);
+        assert_eq!(window.take_room((300, 200)), None, "it is there already");
+    }
+}
