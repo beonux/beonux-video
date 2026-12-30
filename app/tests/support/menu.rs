@@ -2,12 +2,14 @@
 //! The menu behind the Beonux symbol.
 
 use std::path::PathBuf;
+use std::rc::Rc;
 
-use beonux_video_app::dress::offer;
+use beonux_video::Set;
+use beonux_video_app::dress::{offer, Offer};
 use beonux_video_app::tracks::Choice;
 use beonux_video_app::window::{Window, SETS};
 use gtk::prelude::*;
-use gtk::{gdk, Orientation};
+use gtk::{gdk, gio, Orientation};
 
 use crate::program::dialog;
 use crate::stage::{empty, memory, playing, shoot_list, until, Stage};
@@ -73,13 +75,13 @@ fn ink(window: &Window) -> String {
 }
 
 /// A film, and what the colours in its menu are written into.
-fn dressed() -> (Stage, PathBuf) {
+fn dressed() -> (Stage, PathBuf, Rc<Offer>) {
     let window = playing("silent-av1.webm");
     let file = memory().join("colours");
     assert!(!window.lines().sets[1].is_sensitive(), "nobody offers them");
-    offer(&program(&window), &display(), file.clone());
+    let offer = offer(&program(&window), &display(), file.clone());
     until("ours are marked", || window.lines().sets[0].is_active());
-    (window, file)
+    (window, file, offer)
 }
 
 fn program(window: &Window) -> gtk::Application {
@@ -92,7 +94,7 @@ fn display() -> gdk::Display {
 
 /// A person chooses other colours, and every window wears them.
 pub fn colours() {
-    let (window, file) = dressed();
+    let (window, file, _offer) = dressed();
     let lines = window.lines();
     open(&window);
     lines.colours.emit_clicked();
@@ -117,7 +119,8 @@ pub fn remembered() {
     std::fs::write(memory().join("colours"), "Amber\n").unwrap();
     let window = playing("silent-av1.webm");
     let app = program(&window);
-    offer(&app, &display(), memory().join("colours"));
+    let offer = offer(&app, &display(), memory().join("colours"));
+    assert_eq!(offer.set(), Set::Amber);
     until("yellow is worn", || ink(&window) == "rgb(26,18,6)");
     assert!(window.lines().sets[1].is_active());
     std::fs::remove_dir_all(memory()).unwrap();
@@ -128,4 +131,42 @@ pub fn remembered() {
     app.activate_action("colours", Some(&"no such set".to_variant()));
     until("ours are back", || window.lines().sets[0].is_active());
     std::fs::remove_dir_all(memory()).unwrap();
+}
+
+/// The colours of a cover follow the desktop between dark and light, and go with the cover.
+pub fn covered() {
+    let (window, _, offer) = dressed();
+    let desktop = gio::Settings::new("org.gnome.desktop.interface");
+    desktop.set_string("color-scheme", "prefer-dark").unwrap();
+    let ours = ink(&window);
+    offer.show_cover(vec![[0xC0, 0x30, 0x30]; 64]);
+    assert_eq!(ink(&window), ours, "nobody has chosen it");
+    program(&window).activate_action("colours", Some(&Set::Cover.name().to_variant()));
+    until("the colours of the cover", || ink(&window) != ours);
+    let dark = ink(&window);
+    desktop.set_string("color-scheme", "default").unwrap();
+    until("the light ones", || ink(&window) != dark);
+    desktop.set_string("color-scheme", "prefer-dark").unwrap();
+    until("the dark ones", || ink(&window) == dark);
+    offer.show_cover(Vec::new());
+    until("ours without a cover", || ink(&window) != dark);
+    std::fs::remove_dir_all(memory()).unwrap();
+}
+
+/// The lines that only Audio Player has: one that is on or off, and one that says how it stands.
+pub fn lines() {
+    let window = empty("en_GB.UTF-8", (800, 500));
+    let menu = &window.top().menu;
+    let rule = menu.add_rule();
+    let switch = menu.add_switch("media-playlist-shuffle-symbolic", "Shuffle");
+    let (repeat, state) = menu.add_state("media-playlist-repeat-symbolic", "Repeat");
+    state.set_label("Off");
+    open(&window);
+    switch.emit_clicked();
+    repeat.emit_clicked();
+    assert!(switch.is_active() && menu.is_open() && rule.is_mapped());
+    for line in [switch.upcast_ref(), &repeat] {
+        assert!(line.measure(Orientation::Vertical, -1).0 >= 44);
+    }
+    assert!(state.is_ancestor(&repeat));
 }
