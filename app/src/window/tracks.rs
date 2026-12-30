@@ -57,10 +57,12 @@ impl Window {
         let now = |player: &Player, now: Time| player.words(now);
         let words = self.ask(now).unwrap_or_default();
         let (label, bar) = (self.words(), &self.parts().bottom);
-        let below = if self.is_revealed() { bar.height() } else { 0 };
+        // They stay above a bar that fades, until it is gone.
+        let is_there = bar.reveals_child() || bar.is_child_revealed();
+        let below = if is_there { bar.height() } else { 0 };
         label.set_margin_bottom(SPACE + below);
-        label.set_css_classes(&["words", size(self.height())]);
         if label.label() != words {
+            label.set_css_classes(&["words", size(self.height())]);
             label.set_label(&words);
             label.set_visible(!words.is_empty());
         }
