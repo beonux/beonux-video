@@ -7,6 +7,8 @@
 
 #[path = "support/buffer.rs"]
 mod buffer;
+#[path = "support/desk.rs"]
+mod desk;
 #[path = "support/looks.rs"]
 mod looks;
 #[path = "support/odd.rs"]
@@ -23,7 +25,7 @@ mod refuses;
 mod stage;
 
 /// What is tried, and how.
-const TRIES: [(&str, fn()); 33] = [
+const TRIES: [(&str, fn()); 37] = [
     ("an empty window asks for a film", looks::empty),
     (
         "every control has room for a finger",
@@ -69,6 +71,10 @@ const TRIES: [(&str, fn()); 33] = [
     ("a person chooses a film in the dialog", program::choose),
     ("the desktop reaches the film through GTK", program::events),
     ("the program plays the films that it is given", program::run),
+    ("the media keys reach the film", desk::keys),
+    ("the keys reach the window that was used last", desk::turns),
+    ("the keys reach one of two films", desk::windows),
+    ("the desktop hears only what is new", desk::news),
     ("forms and notes that are odd do no harm", odd::strange),
     (
         "a film goes on behind its damaged part",

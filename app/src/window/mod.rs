@@ -17,6 +17,7 @@ use crate::bar::{Bar, State};
 use crate::message::Message;
 use crate::player::Player;
 use crate::reader::News;
+use crate::remote::Hold;
 use crate::screen::Screen;
 use crate::texts::{self, Said};
 use crate::texture::texture;
@@ -56,6 +57,7 @@ struct Parts {
 }
 
 mod deeds;
+mod desktop;
 mod listen;
 
 mod imp {
@@ -75,6 +77,10 @@ mod imp {
         pub(super) pointer: Cell<(f64, f64)>,
         /// The computer stays awake while this is held.
         pub(super) awake: Cell<Option<u32>>,
+        /// The end that the media keys and the lock screen reach.
+        pub(super) hold: RefCell<Option<Hold>>,
+        /// Where the film is on the disk.
+        pub(super) path: RefCell<PathBuf>,
     }
 
     #[glib::object_subclass]
@@ -90,6 +96,7 @@ mod imp {
         fn close_request(&self) -> glib::Propagation {
             // The decoder ends here. `destroy` comes later, or never when the program ends.
             self.obj().put_away();
+            drop(self.hold.take());
             self.parent_close_request()
         }
     }
@@ -233,6 +240,7 @@ impl Window {
         let name = path.file_stem().unwrap_or_default().to_string_lossy();
         let parts = self.parts();
         parts.name.set_label(&name);
+        self.imp().path.replace(path.to_owned());
         self.set_title(Some(&name));
         match self.start(path) {
             Some(player) => {
@@ -305,6 +313,7 @@ impl Window {
         self.show_bar();
         self.run();
         self.stay_awake();
+        self.tell_the_desktop();
     }
 
     fn show_bar(&self) {

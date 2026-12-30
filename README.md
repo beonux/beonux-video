@@ -147,7 +147,8 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | Films | Damaged films: they play as far as they can, or it says why not | Tested without a window |
 | Window | Play, pause, jump, volume, speed and full screen, by mouse, touch and keyboard | Tested with real films |
 | Window | Light and dark, English and French | Tested with real films |
-| Window | Subtitles, other sounds, the media keys, and the place where you stopped | Not built yet |
+| Window | The media keys, the control centre and the lock screen reach the film (MPRIS) | Tested over the bus |
+| Window | Subtitles, other sounds, and the place where you stopped | Not built yet |
 
 It will not play Windows Media files (`.wmv`, `.wma`), discs with copy protection, or streams from the internet.
 
@@ -232,7 +233,7 @@ fn evening(film: Film, now: Time) -> Playing {
 
 ## When not to use beonux-video
 
-Do not use it yet when you need subtitles, a second sound or the media keys, or when you want a finished player.
+Do not use it yet when you need subtitles or a second sound, or when you want a finished player.
 
 ---
 

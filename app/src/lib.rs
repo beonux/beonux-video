@@ -13,6 +13,7 @@ pub mod message;
 pub mod player;
 pub mod program;
 pub mod reader;
+pub mod remote;
 pub mod screen;
 pub mod sound;
 pub mod texts;
