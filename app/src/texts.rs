@@ -111,6 +111,7 @@ mod tests {
         let french = Language::new("fr", FRENCH);
         let sources = [
             include_str!("bar.rs"),
+            include_str!("tracks.rs"),
             include_str!("window/mod.rs"),
             include_str!("window/deeds.rs"),
             include_str!("message.rs"),

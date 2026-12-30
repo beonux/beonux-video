@@ -4,7 +4,7 @@
 
 Video Player plays one film in one window. It opens a file from Files, from another app or from its own button, and it starts to play at once.
 
-This page says what will be built. Steps 1 to 4 exist: the state of playing, the messages between the window and the decoder, the decoder, and the window without subtitles. The measurements at the end were made with GStreamer alone, before any code; those of the decoder are in [the benchmarks](BENCHMARKS.md).
+This page says what will be built. Steps 1 to 4 exist: the state of playing, the messages between the window and the decoder, the decoder, and the window without the list of places. The measurements at the end were made with GStreamer alone, before any code; those of the decoder are in [the benchmarks](BENCHMARKS.md).
 
 ## What must hold
 
@@ -107,7 +107,7 @@ The window takes the shape of its film, so nothing black is beside it: the film 
 
 When the decoder ends by itself, or a film is damaged, the window says so in the place of the film. A person can go on behind a damaged part. When the window closes, it ends the decoder.
 
-Subtitles inside the film and `.srt` files beside it are drawn by the window in the font of the desktop, as plain text.
+Subtitles inside the film and `.srt` or `.vtt` files beside it are drawn by the window in the font of the desktop, as plain text, white on a dark ground of their own. The files are those with the name of the film, also with a language in it, such as `Film.fr.srt`; at most eight are offered, and 4 MB of each are read. Nothing is shown until a person chooses it, in one list with the sounds of the film. The button for that list is there when there is a choice. Subtitles that are pictures are not offered.
 
 The computer does not dim its screen or go to sleep while a film plays. The media keys and the lock screen reach the app through MPRIS 2.2. The bus knows programs and not windows, so with several films the window that was used last answers. Only files of this computer are opened that way, and a value outside its range is brought into it. Files, sleep and the rest of the desktop are asked through portals, so the app runs on other Linux desktops too.
 
@@ -152,7 +152,7 @@ Each step ends with tests of every line, benchmarks and the proofs that belong t
 2. The words between window and decoder that the hand-over does not have yet, such as the list of sounds. The reader for them is shared, in beonux-common: fuzzed there, and Anneal shows that it never goes past what it was given. Here `make fuzz` sends it damaged films, lines and wishes.
 3. The decoder, locked in, with a test for each row of "It may not".
 4. The window with its bar, in light and dark, in English and French.
-5. Subtitles, other sounds, and the list of places.
+5. Subtitles and other sounds (done), and the list of places.
 6. MPRIS and sleep (done), and portals.
 7. The image: open each test film from Files.
 8. Real computers: AMD, Intel, NVIDIA and an Intel Mac.

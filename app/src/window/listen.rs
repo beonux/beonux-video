@@ -95,7 +95,7 @@ impl Window {
         self.wake();
         let focus = GtkWindowExt::focus(self);
         let focus = match focus {
-            _ if self.bar().speed.is_active() => return glib::Propagation::Proceed,
+            _ if self.bar().is_open() => return glib::Propagation::Proceed,
             Some(widget) if widget.is::<gtk::Scale>() => Focus::Knob,
             Some(widget) if widget.is::<gtk::Button>() => Focus::Button,
             _ => Focus::Film,

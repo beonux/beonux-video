@@ -148,7 +148,8 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | Window | Play, pause, jump, volume, speed and full screen, by mouse, touch and keyboard | Tested with real films |
 | Window | Light and dark, English and French | Tested with real films |
 | Window | The media keys and the lock screen reach the film (MPRIS) | Seen in a test machine |
-| Window | Subtitles, other sounds, and the place where you stopped | Not built yet |
+| Window | Other sounds, and subtitles from the film or from an `.srt` or `.vtt` file beside it | Tested with made films |
+| Window | The place where you stopped | Not built yet |
 
 It will not play Windows Media files (`.wmv`, `.wma`), discs with copy protection, or streams from the internet.
 
@@ -233,7 +234,7 @@ fn evening(film: Film, now: Time) -> Playing {
 
 ## When not to use beonux-video
 
-Do not use it yet when you need subtitles or a second sound, or when you want a finished player.
+Do not use it yet when you want a finished player: it does not remember where you stopped, and it shows no subtitles that are pictures, as on a DVD or a Blu-ray disc.
 
 ---
 

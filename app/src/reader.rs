@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use beonux_common::handover::words::{Bytes, Piece};
 use beonux_common::handover::{hand, Event, Handover, Held, Remote, Window};
-use beonux_video::ask::{read_film, Trouble, Wish, COPY, FILM, TROUBLE};
+use beonux_video::ask::{self, read_film, read_line, Trouble, Wish, COPY, FILM, LINE, TROUBLE};
 use beonux_video::Film;
 
 use crate::line::{Line, Picture};
@@ -28,6 +28,8 @@ const PAINTING: Duration = Duration::from_millis(100);
 pub enum News {
     /// What is known about the film. It comes first.
     Film(Film),
+    /// In this turn, these words stand under the film for a while.
+    Line(u32, ask::Line),
     /// The first picture after a jump is there.
     Picture,
     /// Nothing more comes after this turn.
@@ -130,6 +132,14 @@ fn piece(held: Held, time: u64, turn: u32, line: &Line, tell: &impl Fn(News)) {
             held.copy(&mut bytes);
             let broken = News::Trouble(turn, Trouble::Broken);
             tell(read_film(&bytes).map_or(broken, News::Film));
+        }
+        Piece::Bytes(Bytes { about: LINE, .. }) => {
+            let mut bytes = vec![0; held.bytes()];
+            held.copy(&mut bytes);
+            // One that cannot be shown is left out: the film is there without it.
+            let line = read_line(&bytes, time);
+            line.into_iter()
+                .for_each(|line| tell(News::Line(turn, line)));
         }
         Piece::Bytes(_) => (),
     }
