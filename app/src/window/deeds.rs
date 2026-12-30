@@ -89,11 +89,10 @@ impl Window {
 
     /// The full screen may have been left on another screen than the one where it began.
     pub(super) fn leave_full(&self) {
-        let room = self.imp().room.get();
-        if !self.is_fullscreen() && room.is_some_and(|room| !self.is_chosen(room)) {
-            self.imp().carried.set(Some(Instant::now()));
-            self.settle();
-        }
+        let room = self.imp().room.get().filter(|_| !self.is_fullscreen());
+        let room = room.filter(|room| !self.is_chosen(*room));
+        self.imp().carried.set(room.map(|_| Instant::now()));
+        self.settle();
     }
 
     /// There is so much room. When the window has just come with its film, or was carried to

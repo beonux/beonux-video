@@ -83,6 +83,10 @@ pub fn from_screen_to_screen() {
         Some((537, 302)),
         "it was too large"
     );
+    if !WidgetExt::display(&window.0).backend().is_wayland() {
+        println!("      left out: this screen has no desktop that makes a window full");
+        return;
+    }
     window.present();
     window.set_fullscreened(true);
     until("the full screen", || window.is_fullscreen());
