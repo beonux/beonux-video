@@ -76,18 +76,16 @@ impl Seen {
     /// each packet with the same byte.
     fn has_packets(&self) -> bool {
         let kind = self.path.extension().unwrap_or_default();
-        let front = match kind.to_ascii_lowercase().to_str() {
-            Some("ts") => 0,
-            Some("mts" | "m2ts") => 4,
-            _ => return true,
-        };
-        let size = 188 + front;
-        let begins = |file: &File, place| {
-            let mut byte = [0];
-            file.read_exact_at(&mut byte, place).is_ok() && byte == [0x47]
-        };
+        let kind = kind.to_ascii_lowercase();
+        if !["ts", "mts", "m2ts"].iter().any(|name| kind == *name) {
+            return true;
+        }
+        // Some write four more bytes before each packet. The name does not say who does.
+        let mut head = [0; 197];
         let file = File::open(&self.path);
-        file.is_ok_and(|file| begins(&file, front) && begins(&file, front + size))
+        let is_read = file.is_ok_and(|file| file.read_exact_at(&mut head, 0).is_ok());
+        let begins = |one: usize, other: usize| head[one] == 0x47 && head[other] == 0x47;
+        is_read && (begins(0, 188) || begins(4, 196))
     }
 }
 
@@ -259,20 +257,22 @@ mod tests {
 
     /// Films of a camera that begins every packet with the same byte.
     fn packets(front: usize) -> Vec<u8> {
-        let mut film = vec![0; front];
-        film.extend([[0x47; 188], [0x47; 188]].concat());
-        film
+        let packet = [vec![0; front], vec![0x47], vec![0; 187]].concat();
+        packet.repeat(2)
     }
 
     #[test]
     fn a_program_in_typescript_is_no_film() {
-        let files = ["index.d.ts", "main.ts", "a.mts", "old.ts", "new.m2ts"];
+        let films = ["new.m2ts", "new.ts", "old.mts", "old.ts"];
+        let files = [&["index.d.ts", "main.ts", "a.mts"][..], &films].concat();
         let folder = folder("typescript", &files);
-        fs::write(folder.join("old.ts"), packets(0)).unwrap();
-        fs::write(folder.join("new.m2ts"), packets(4)).unwrap();
+        for film in films {
+            let front = if film.starts_with("new") { 4 } else { 0 };
+            fs::write(folder.join(film), packets(front)).unwrap();
+        }
         let mut found = names(&find(&folder, &Places::default()).new);
         found.sort();
-        assert_eq!(found, ["new.m2ts", "old.ts"]);
+        assert_eq!(found, films);
         fs::remove_dir_all(folder).unwrap();
     }
 
