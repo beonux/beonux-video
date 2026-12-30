@@ -2,7 +2,7 @@
 //! The start page: the films to go on with, and the new ones.
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use beonux_video::film::{Time, SECOND};
 use beonux_video::Places;
@@ -224,4 +224,6 @@ pub fn peeks() {
     for name in ["words.srt", "nobody.mp4", ""] {
         assert!(peek(&film(name), &decoder, None, false).is_none(), "{name}");
     }
+    let nowhere = Path::new("/nowhere/decoder");
+    assert!(peek(&film("h264.mp4"), nowhere, None, false).is_none());
 }

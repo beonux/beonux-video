@@ -41,7 +41,7 @@ mod words;
 /// What is tried, and how.
 use gtk::glib;
 
-const TRIES: [(&str, fn()); 69] = [
+const TRIES: [(&str, fn()); 70] = [
     ("an empty window asks for a film", looks::empty),
     (
         "every control has room for a finger",
@@ -74,6 +74,7 @@ const TRIES: [(&str, fn()); 69] = [
         places::too_early,
     ),
     ("a film that is over begins again", places::over),
+    ("only a whole film has a mark", places::unmarked),
     (
         "a place that cannot be written stops nothing",
         places::unwritten,

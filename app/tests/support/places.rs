@@ -67,6 +67,14 @@ pub fn too_early() {
     fs::remove_dir_all(memory()).unwrap();
 }
 
+/// A film on a stick that was pulled out cannot be read, and a folder has nothing to read.
+pub fn unmarked() {
+    assert!(mark(&film("long.mp4")).is_ok());
+    for path in ["/nowhere/film.mp4", env!("CARGO_MANIFEST_DIR")] {
+        assert!(mark(path.as_ref()).is_err(), "{path}");
+    }
+}
+
 /// Behind the last minutes there is nothing to go on with.
 pub fn over() {
     drop(stopped_at(3 * MINUTE));
