@@ -51,8 +51,11 @@ Measured on a Ryzen AI 9 HX 370 on 29 December 2026, and the two for colours, on
 | Open a file with sound alone, until it plays | 72 ms | 1,000 ms |
 | Go to the start, until the picture | 16 ms | 300 ms |
 | Press a key 100 times | 0.5 ms | 100 ms |
+| Build the start page, until four films have their pictures | 304 ms | 1,500 ms |
 | Copy a picture of 3840 by 2160 for GTK | 2.7 ms | 40 ms |
 
 These were measured while other work kept the computer very busy.
+
+With six real films, two of them in 4K, all pictures of the start page were there after 1.0 and 1.4 seconds in two runs, and the window took 85 MB of memory with them.
 
 What a whole film costs is measured in [the design](DESIGN.md#measurements), with GStreamer alone.

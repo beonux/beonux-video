@@ -69,6 +69,7 @@ pub fn setup(locale: &str) -> Setup {
         locale: locale.to_owned(),
         calm: CALM,
         memory: memory(),
+        films: memory().join("nobody has films here"),
         has_buttons: false,
     }
 }

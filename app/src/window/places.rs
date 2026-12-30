@@ -59,7 +59,7 @@ fn write(file: &Path, places: &Places) -> io::Result<()> {
 }
 
 impl Window {
-    fn list(&self) -> PathBuf {
+    pub(super) fn list(&self) -> PathBuf {
         self.parts().setup.memory.join("places")
     }
 
@@ -124,12 +124,17 @@ impl Window {
         let known = self.imp().mark.get().zip(film).into_iter();
         known.for_each(|(mark, (place, length))| {
             self.imp().noted.set(place);
-            let list = self.list();
-            let mut places = read(&list);
+            let mut places = read(&self.list());
             places.note(mark, place, length);
-            if let Err(error) = write(&list, &places) {
-                eprintln!("beonux-video: {}: {error}", list.display());
-            }
+            self.write(&places);
         });
+    }
+
+    /// Write the list. A film plays all the same when the disk refuses it.
+    pub(super) fn write(&self, places: &Places) {
+        let list = self.list();
+        if let Err(error) = write(&list, places) {
+            eprintln!("beonux-video: {}: {error}", list.display());
+        }
     }
 }

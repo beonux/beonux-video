@@ -48,6 +48,7 @@ fn opened(film: &Path) -> Window {
         locale: String::new(),
         calm: CALM,
         memory: std::env::temp_dir().join("beonux-video-cinema"),
+        films: std::env::temp_dir().join("beonux-video-cinema"),
         has_buttons: false,
     };
     let window = Window::new(&app, setup);

@@ -17,7 +17,7 @@ use beonux_video_app::texture::texture;
 use beonux_video_app::window::Window;
 use gtk::prelude::*;
 
-use stage::{empty, film, place, playing, until};
+use stage::{empty, film, made, place, playing, setup, until};
 
 const WIDE: (i32, i32) = (1165, 720);
 
@@ -32,6 +32,7 @@ fn main() {
             until("it plays", || is_there(&window));
         });
     }
+    starts();
     let window = playing("h264.mp4");
     time("a jump", 300, 15, || {
         window.screen().show_picture(None);
@@ -47,6 +48,19 @@ fn main() {
 
 fn is_there(window: &Window) -> bool {
     window.screen().is_filled() || place(window) > 0
+}
+
+/// The start page with the pictures of its first four films.
+fn starts() {
+    let mut setup = setup("fr");
+    setup.films = film("");
+    time("the start page", 1_500, 9, || {
+        let window = made(setup.clone(), WIDE);
+        until("its pictures", || {
+            let films = window.start_page().tiles();
+            !films.is_empty() && films.iter().all(|film| film.poster.is_filled())
+        });
+    });
 }
 
 /// A picture of 4K that the processor has decoded: copied out of the shared memory, for GTK.

@@ -21,6 +21,7 @@ pub mod remote;
 pub mod screen;
 pub mod small;
 pub mod sound;
+pub mod start;
 pub mod subtitles;
 pub mod texts;
 pub mod texture;

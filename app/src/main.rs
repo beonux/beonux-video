@@ -32,6 +32,12 @@ fn locale() -> String {
         .unwrap_or_default()
 }
 
+/// The folder for films, which has another name in each language.
+fn films() -> PathBuf {
+    let folder = gtk::glib::user_special_dir(gtk::glib::UserDirectory::Videos);
+    folder.unwrap_or_else(|| gtk::glib::home_dir().join("Videos"))
+}
+
 fn main() -> gtk::glib::ExitCode {
     let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
     run(Setup {
@@ -40,6 +46,7 @@ fn main() -> gtk::glib::ExitCode {
         locale: locale(),
         calm: CALM,
         memory: gtk::glib::user_data_dir().join("beonux-video"),
+        films: films(),
         // Beonux draws the frame of each window, and closes it.
         has_buttons: !desktop.to_lowercase().contains("beonux"),
     })

@@ -52,4 +52,4 @@ popover.menu button.back { font-weight: 600; }
 .small button.round.large { min-width: 34px; min-height: 34px; }
 .small progressbar, .small progressbar trough, .small progressbar progress { min-width: 0; min-height: 5px; border: none; border-radius: 0; box-shadow: none; }
 .small progressbar trough { background: var(--bx-edge); }
-.small progressbar progress { background: var(--bx-accent); }
+.small progressbar progress { margin: 0; background: var(--bx-accent); }

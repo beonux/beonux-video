@@ -15,6 +15,7 @@
   <a href="https://github.com/beonux/beonux-video/tree/main"><img src="https://img.shields.io/badge/source-v0.0.1-fc8d62?style=for-the-badge&amp;logo=github" alt="Source v0.0.1" height="28" /></a>
   <a href="DEVELOPMENT.md"><img src="https://img.shields.io/badge/docs-guide-4349C8?style=for-the-badge&amp;labelColor=555555&amp;logo=readthedocs" alt="Docs" height="28" /></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/beonux/beonux-video"><img src="https://img.shields.io/ossf-scorecard/github.com/beonux/beonux-video?style=for-the-badge&amp;label=OpenSSF%20Scorecard&amp;logo=openssf" alt="OpenSSF Scorecard" height="28" /></a>
+  <a href="https://www.bestpractices.dev/projects/19077"><img src="https://img.shields.io/cii/percentage/19077?style=for-the-badge&amp;label=OpenSSF%20Best%20Practices&amp;logo=openssf" alt="OpenSSF Best Practices" height="28" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg?style=for-the-badge" alt="License: MIT OR Apache-2.0" height="28" /></a>
   <a href="#requirements"><img src="https://img.shields.io/badge/Rust-1.89-93450a.svg?style=for-the-badge&amp;logo=rust" alt="Rust 1.89 or later" height="28" /></a>
 </p>
@@ -109,8 +110,8 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | [beonux-wiki](https://github.com/beonux/beonux-wiki) | The handbook, from the first start to troubleshooting. | Discover |
 | [beonux-typography](https://github.com/beonux/beonux-typography) | How Beonux uses type, as a website in English and French. | Discover |
 | [beonux-core](https://github.com/beonux/beonux-core) | The system image, its installer and its image tests. | Install |
-| [beonux-iso](https://github.com/beonux/beonux-iso) | The earlier builder of a live USB key. beonux-core replaces it. | Install |
-| [beonux-calamares](https://github.com/beonux/beonux-calamares) | The earlier graphical installer. beonux-core replaces it. | Install |
+| [beonux-iso](https://github.com/beonux/beonux-iso) | The earlier builder of a live USB key. Archived: beonux-core does this now. | Install |
+| [beonux-calamares](https://github.com/beonux/beonux-calamares) | The earlier graphical installer. Archived: beonux-core does this now. | Install |
 | [beonux-shell](https://github.com/beonux/beonux-shell) | The top bar, dock, launcher, control centre and lock screen. | Desktop |
 | [beonux-makiniri](https://github.com/beonux/beonux-makiniri) | The window manager of Beonux, and a Mac app with the same layout. | Desktop |
 | [beonux-settings](https://github.com/beonux/beonux-settings) | System Settings, one app for every setting. | Desktop |
@@ -151,6 +152,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | Window | Other sounds, and subtitles from the film or from an `.srt` or `.vtt` file beside it | Tested with made films |
 | Window | Four sets of colours: Beonux, Amber, Paper and Meadow | Contrast tested |
 | Window | Go on with a film where you stopped, for the last 100 films | Tested with a made film |
+| Window | A start page with the films to go on with and the newest ones in Videos, each with a picture out of the film | Tested with real films |
 | Window | A small player with only the film, 377 pixels on its longer side, and three controls that come when you want them | Tested with a made film |
 
 It will not play Windows Media files (`.wmv`, `.wma`), discs with copy protection, or streams from the internet.

@@ -21,6 +21,7 @@ use crate::reader::News;
 use crate::remote::Hold;
 use crate::screen::Screen;
 use crate::small::Small;
+use crate::start::Start;
 use crate::subtitles::Beside;
 use crate::texts::{self, Said};
 use crate::texture::texture;
@@ -43,6 +44,8 @@ pub struct Setup {
     pub locale: String,
     /// The folder in which the app remembers what a person chose.
     pub memory: PathBuf,
+    /// The folder in which the start page looks for films.
+    pub films: PathBuf,
     /// The controls go away when nobody has moved for so long, see [`CALM`].
     pub calm: Duration,
     /// The desktop draws no buttons to close or minimise a window, so the window has its own.
@@ -67,6 +70,7 @@ struct Parts {
     foot: gtk::Revealer,
     small: Small,
     message: Message,
+    start: Rc<Start>,
     /// The subtitles.
     words: gtk::Label,
 }
@@ -77,6 +81,7 @@ mod listen;
 mod menu;
 pub mod places;
 mod small;
+mod start;
 mod tracks;
 
 use menu::fill;
@@ -159,7 +164,7 @@ glib::wrapper! {
 }
 
 /// The time by which the pictures of the screen are counted.
-fn now() -> Time {
+pub(crate) fn now() -> Time {
     u64::try_from(glib::monotonic_time()).unwrap_or(0) * 1_000
 }
 
@@ -230,6 +235,7 @@ impl Window {
             foot: revealer(&small.all, gtk::Align::End),
             small,
             message: Message::new(&language),
+            start: Rc::new(Start::new(Rc::clone(&language))),
             setup,
             language,
             bar,
@@ -239,8 +245,10 @@ impl Window {
         handle.set_child(Some(&parts.film));
         let all = gtk::Overlay::new();
         all.set_child(Some(&handle));
+        all.add_overlay(&self.ruler());
         all.add_overlay(&parts.words);
         all.add_overlay(&parts.message.all);
+        all.add_overlay(&parts.start.all);
         all.add_overlay(&parts.above);
         all.add_overlay(&parts.bottom);
         parts.foot.set_visible(false);
@@ -250,6 +258,7 @@ impl Window {
         self.say(Some(texts::EMPTY));
         self.listen();
         self.connect_map(Self::stay_awake);
+        self.connect_map(Self::welcome);
         self.connect_realize(Self::ask_for_room);
         self.reveal(false);
     }
@@ -262,9 +271,9 @@ impl Window {
     fn say(&self, said: Option<Said>) {
         let parts = self.parts();
         parts.message.say(said, &parts.language);
+        parts.start.clear();
         // The film lies on black. Words lie on the colour of the theme, so they can be read.
         let is_film = said.is_none();
-        // What is said needs more room.
         self.set_small(is_film && self.is_small());
         parts.film.set_black_background(is_film);
         parts.film.set_visible(is_film);
