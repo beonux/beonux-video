@@ -61,3 +61,30 @@ pub fn with_its_room() {
         assert_eq!(window.take_room((300, 200)), None, "it is there already");
     }
 }
+
+/// On a small screen the list ends above its button, and its last line comes when one goes there.
+pub fn scrolls() {
+    let window = unseen(setup("en_GB.UTF-8"));
+    window.open(&film("h264.mp4"));
+    window.set_default_size(537, 302);
+    window.present();
+    until("a picture", || window.screen().is_filled());
+    window.wake();
+    let (opener, speeds) = (&window.bar().speed, &window.bar().speeds);
+    until("the controls", || opener.is_mapped());
+    window.take_room((683, 426));
+    opener.popup();
+    let popover = opener.popover().expect("a list");
+    let lines = popover.child().and_downcast::<gtk::ScrolledWindow>();
+    let lines = lines.expect("lines that scroll");
+    until("the list", || lines.height() > 0);
+    let range = lines.vadjustment();
+    let (whole, seen) = (range.upper(), range.page_size());
+    assert!(whole > seen, "{seen} of {whole}");
+    let last = speeds.last().expect("a speed");
+    last.grab_focus();
+    until("the last line", || {
+        let place = last.compute_bounds(&lines).expect("a place");
+        place.y() >= 0.0 && place.y() + place.height() <= lines.height() as f32
+    });
+}

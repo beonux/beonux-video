@@ -9,6 +9,7 @@ use gtk::{gdk, gio, glib};
 
 use super::{Window, PATIENCE};
 use crate::keys::Deed;
+use crate::list::limit;
 use crate::player::Player;
 use crate::screen::window_size;
 
@@ -21,6 +22,12 @@ impl Window {
         let room = (width as f32, height as f32);
         let (width, height) = window_size(self.screen().size(), room);
         self.set_default_size(width, height);
+    }
+
+    /// A list never goes over the edge of the screen, where nobody could reach its end.
+    pub(super) fn limit(&self, opener: &gtk::MenuButton) {
+        let (_, height) = self.imp().room.get().unwrap_or((0, 0));
+        limit(opener, height);
     }
 
     /// Come to the screen in the shape of the film: a desktop with tiles keeps the size that a

@@ -8,8 +8,9 @@ use beonux_texts::Language;
 use beonux_video::{Film, Track};
 use gtk::accessible::Property;
 use gtk::prelude::*;
-use gtk::{Align, Orientation};
+use gtk::Orientation;
 
+use crate::list::opener;
 use crate::subtitles::Beside;
 
 /// What a person chooses in the list.
@@ -96,28 +97,11 @@ impl Tracks {
     /// An empty list.
     pub fn new(language: Rc<Language>) -> Self {
         let list = gtk::Box::new(Orientation::Vertical, 0);
-        let room = gtk::ScrolledWindow::builder()
-            .child(&list)
-            .hscrollbar_policy(gtk::PolicyType::Never)
-            .propagate_natural_height(true)
-            .propagate_natural_width(true)
-            .max_content_height(377)
-            .build();
-        let popover = gtk::Popover::builder()
-            .child(&room)
-            .has_arrow(false)
-            .position(gtk::PositionType::Top)
-            .css_classes(["speeds", "tracks"])
-            .build();
+        let opener = opener(&list, &["speeds", "tracks"]);
+        opener.set_icon_name("media-view-subtitles-symbolic");
+        opener.set_visible(false);
         let name = language.say("Sound and subtitles");
-        let opener = gtk::MenuButton::builder()
-            .popover(&popover)
-            .icon_name("media-view-subtitles-symbolic")
-            .tooltip_text(&name)
-            .css_classes(["speed"])
-            .valign(Align::Center)
-            .visible(false)
-            .build();
+        opener.set_tooltip_text(Some(&name));
         opener.update_property(&[Property::Label(&name)]);
         Self {
             opener,

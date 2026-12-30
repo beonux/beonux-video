@@ -11,8 +11,9 @@ use beonux_video::words::clock;
 use beonux_video::Speed;
 use gtk::accessible::Property;
 use gtk::prelude::*;
-use gtk::{Align, Orientation};
+use gtk::Orientation;
 
+use crate::list::opener;
 use crate::texts;
 use crate::tracks::Tracks;
 
@@ -99,18 +100,7 @@ fn speeds(language: &Language) -> (gtk::MenuButton, Vec<gtk::ToggleButton>) {
         list.append(&button);
         all.push(button);
     }
-    let popover = gtk::Popover::builder()
-        .child(&list)
-        .has_arrow(false)
-        .position(gtk::PositionType::Top)
-        .css_classes(["speeds"])
-        .build();
-    let opener = gtk::MenuButton::builder()
-        .popover(&popover)
-        .css_classes(["speed"])
-        .valign(Align::Center)
-        .build();
-    (opener, all)
+    (opener(&list, &["speeds"]), all)
 }
 
 impl Bar {

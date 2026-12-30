@@ -9,6 +9,7 @@
 pub mod bar;
 pub mod keys;
 pub mod line;
+pub mod list;
 pub mod message;
 pub mod player;
 pub mod program;
