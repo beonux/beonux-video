@@ -4,8 +4,8 @@
 | :--- | :--- | :--- |
 | `make test` | Format, lints, documentation, licences of crates, complexity, pages, tests | cargo-deny, rust-code-analysis-cli |
 | `make app`, `make install DESTDIR=…` | Builds the program and its decoder, and puts them where a package has them | GTK 4.20 |
-| `make window` | The window: lints, every line reached by a test on a screen that nobody sees, and how long a person waits | GTK 4.20, xvfb, llvm-tools |
-| `make coverage` | Fails below 100 percent of lines, functions and regions; of the decoder, of lines | cargo-llvm-cov, llvm-tools |
+| `make window` | The window: lints, every line, function and region reached by a test on a screen that nobody sees, and how long a person waits | GTK 4.20, xvfb, llvm-tools |
+| `make coverage` | Fails below 100 percent of lines, functions and regions, of the decoder too | cargo-llvm-cov, llvm-tools |
 | `make bench` | Times each public step, and how long a person waits for a film, and fails above the limits | Rust |
 | `make seeds` | Replays every kept input through its fuzz target | a C++ compiler |
 | `make fuzz` | Sends each reader of messages whatever comes | cargo-fuzz, nightly Rust |

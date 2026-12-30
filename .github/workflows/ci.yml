@@ -50,7 +50,7 @@ jobs:
         env:
           SHOW: 1
 
-  # Every line, function and region is reached by a test, and of the decoder every line.
+  # Every line, function and region is reached by a test, in the decoder too.
   coverage:
     name: make coverage
     runs-on: ubuntu-latest
