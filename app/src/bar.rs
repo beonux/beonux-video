@@ -30,8 +30,6 @@ pub struct State {
     pub volume: u8,
     /// How fast it plays.
     pub speed: Speed,
-    /// The film fills the screen.
-    pub is_full: bool,
 }
 
 /// The bar with its controls.
@@ -39,6 +37,8 @@ pub struct State {
 pub struct Bar {
     /// All of it.
     pub all: gtk::Box,
+    /// Opens the two below.
+    pub loud: gtk::MenuButton,
     /// Mutes the film.
     pub mute: gtk::Button,
     /// How loud it is, from 0 to 100.
@@ -55,8 +55,6 @@ pub struct Bar {
     pub speed: gtk::MenuButton,
     /// One button for each speed, as in [`Speed::ALL`].
     pub speeds: Vec<gtk::ToggleButton>,
-    /// Full screen, or back to the window.
-    pub full: gtk::Button,
     /// Where the film is, in seconds.
     pub place: gtk::Scale,
     now: gtk::Label,
@@ -100,7 +98,34 @@ fn speeds(language: &Language) -> (gtk::MenuButton, Vec<gtk::ToggleButton>) {
         list.append(&button);
         all.push(button);
     }
-    (opener(&list, &["speeds"]), all)
+    (opener(&list, &["choices", "speeds"]), all)
+}
+
+/// The button that shows how loud the film is, and above it a line that stands upright.
+fn loud(language: &Language, volume: &gtk::Scale, mute: &gtk::Button) -> gtk::MenuButton {
+    volume.set_orientation(Orientation::Vertical);
+    // Louder is up.
+    volume.set_inverted(true);
+    volume.set_size_request(-1, 144);
+    let list = gtk::Box::new(Orientation::Vertical, 0);
+    list.append(volume);
+    list.append(mute);
+    let popover = gtk::Popover::builder()
+        .child(&list)
+        .has_arrow(false)
+        .position(gtk::PositionType::Top)
+        .css_classes(["choices", "loud"])
+        .build();
+    let name = language.say("Volume");
+    let opener = gtk::MenuButton::builder()
+        .popover(&popover)
+        .icon_name(loudness(100).0)
+        .tooltip_text(&name)
+        .css_classes(["speed"])
+        .valign(gtk::Align::Center)
+        .build();
+    opener.update_property(&[Property::Label(&name)]);
+    opener
 }
 
 impl Bar {
@@ -109,15 +134,14 @@ impl Bar {
         let round = |symbol, name: String| button::round(symbol, &name);
         let play = round("media-playback-start-symbolic", language.say("Play"));
         play.add_css_class("large");
-        // Not in the style alone: a rule of the desktop for all buttons would make it an egg.
-        play.set_size_request(55, 55);
         let (speed, speeds) = speeds(&language);
         let label = || gtk::Label::builder().css_classes(["clock"]).build();
         let volume = scale(&language.say("Volume"), 100.0, [5.0, 10.0]);
-        volume.set_size_request(89, -1);
+        let mute = round("audio-volume-high-symbolic", language.say("Mute"));
         let bar = Self {
-            all: gtk::Box::new(Orientation::Vertical, 0),
-            mute: round("audio-volume-high-symbolic", language.say("Mute")),
+            all: row(0),
+            loud: loud(&language, &volume, &mute),
+            mute,
             volume,
             back: round(
                 "media-seek-backward-symbolic",
@@ -131,7 +155,6 @@ impl Bar {
             tracks: Tracks::new(Rc::clone(&language)),
             speed,
             speeds,
-            full: round("view-fullscreen-symbolic", language.say("Full screen")),
             place: scale(&language.say("Place in the film"), 1.0, [10.0, 60.0]),
             now: label(),
             whole: label(),
@@ -142,63 +165,48 @@ impl Bar {
         bar
     }
 
-    /// Put the controls into their places: the sound on the left, play in the middle.
+    /// Put the controls into their places: the film on the left, the time in the middle, and
+    /// what a person chooses on the right.
     fn arrange(&self) {
-        let sides: [&[&gtk::Widget]; 3] = [
-            &[self.mute.upcast_ref(), self.volume.upcast_ref()],
-            &[
-                self.back.upcast_ref(),
-                self.play.upcast_ref(),
-                self.forward.upcast_ref(),
-            ],
-            &[
-                self.tracks.opener.upcast_ref(),
-                self.speed.upcast_ref(),
-                self.full.upcast_ref(),
-            ],
+        let widgets: [&gtk::Widget; 9] = [
+            self.back.upcast_ref(),
+            self.play.upcast_ref(),
+            self.forward.upcast_ref(),
+            self.now.upcast_ref(),
+            self.place.upcast_ref(),
+            self.whole.upcast_ref(),
+            self.tracks.opener.upcast_ref(),
+            self.loud.upcast_ref(),
+            self.speed.upcast_ref(),
         ];
-        let [left, middle, right] = sides.map(|widgets| {
-            let side = row(3);
-            widgets.iter().for_each(|&widget| side.append(widget));
-            side
-        });
-        middle.set_spacing(8);
-        let controls = gtk::CenterBox::new();
-        controls.set_start_widget(Some(&left));
-        controls.set_center_widget(Some(&middle));
-        controls.set_end_widget(Some(&right));
-        let places = row(5);
-        places.append(&self.now);
-        places.append(&self.place);
-        places.append(&self.whole);
+        widgets.iter().for_each(|&widget| self.all.append(widget));
+        self.now.set_margin_start(8);
+        self.whole.set_margin_end(8);
         self.place.set_hexpand(true);
-        for class in ["floating", "bar"] {
+        for class in ["floating", "bar", "row"] {
             self.all.add_css_class(class);
         }
-        self.all.append(&controls);
-        self.all.append(&places);
+    }
+
+    /// The buttons that open something above the bar.
+    #[must_use]
+    pub fn openers(&self) -> [&gtk::MenuButton; 3] {
+        [&self.tracks.opener, &self.loud, &self.speed]
     }
 
     /// Whether one of its lists is open.
     pub fn is_open(&self) -> bool {
-        self.speed.is_active() || self.tracks.opener.is_active()
+        self.openers().iter().any(|opener| opener.is_active())
     }
 
     /// Show this. What is the same as before is left alone.
     pub fn show(&self, state: State) {
         let before = self.shown.replace(Some(state));
-        self.show_buttons(&state, before.as_ref());
-        self.show_choices(&state, before.as_ref());
-        self.show_place(&state, before.as_ref());
-    }
-
-    fn show_buttons(&self, state: &State, before: Option<&State>) {
         if before.map(|state| state.is_wanted) != Some(state.is_wanted) {
             self.show_play(state.is_wanted);
         }
-        if before.map(|state| state.is_full) != Some(state.is_full) {
-            self.show_full(state.is_full);
-        }
+        self.show_choices(&state, before.as_ref());
+        self.show_place(&state, before.as_ref());
     }
 
     fn show_choices(&self, state: &State, before: Option<&State>) {
@@ -226,18 +234,10 @@ impl Bar {
         self.change(&self.play, symbol, name);
     }
 
-    fn show_full(&self, is_full: bool) {
-        let (symbol, name) = if is_full {
-            ("view-restore-symbolic", "Leave full screen")
-        } else {
-            ("view-fullscreen-symbolic", "Full screen")
-        };
-        self.change(&self.full, symbol, name);
-    }
-
     fn show_volume(&self, volume: u8) {
         let (symbol, name) = loudness(volume);
         self.change(&self.mute, symbol, name);
+        self.loud.set_icon_name(symbol);
         self.volume.set_value(volume.into());
     }
 

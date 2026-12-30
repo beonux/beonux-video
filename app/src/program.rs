@@ -8,6 +8,7 @@ use beonux_texts::Language;
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
+use crate::dress;
 use crate::remote::{kinds, About, Remote};
 use crate::texts;
 use crate::window::{Setup, Window, STYLE};
@@ -22,6 +23,9 @@ impl Program {
     /// Offer the player to the media keys and the lock screen, where there is a desktop.
     fn begin(&self, app: &gtk::Application) {
         beonux_look::style::install(STYLE);
+        let display = gtk::gdk::Display::default();
+        let file = self.setup.memory.join("colours");
+        display.inspect(|display| dress::offer(app, display, file));
         let bus = app.dbus_connection();
         let remote = bus.and_then(|bus| Remote::new(&bus, about(&self.setup.locale)).ok());
         remote

@@ -13,6 +13,8 @@ mod comes;
 mod desk;
 #[path = "support/looks.rs"]
 mod looks;
+#[path = "support/menu.rs"]
+mod menu;
 #[path = "support/odd.rs"]
 mod odd;
 #[path = "support/plays.rs"]
@@ -31,7 +33,7 @@ mod words;
 /// What is tried, and how.
 use gtk::glib;
 
-const TRIES: [(&str, fn()); 47] = [
+const TRIES: [(&str, fn()); 51] = [
     ("an empty window asks for a film", looks::empty),
     (
         "every control has room for a finger",
@@ -40,6 +42,10 @@ const TRIES: [(&str, fn()); 47] = [
     ("play stays round on the Beonux desktop", looks::round_play),
     ("a narrow window has room for every control", looks::narrow),
     ("the windows wear another set of colours", looks::dressed),
+    ("a person opens a film from the menu", menu::film),
+    ("the menu has the sounds and subtitles too", menu::tracks),
+    ("a person chooses the colours in the menu", menu::colours),
+    ("the next start has the same colours", menu::remembered),
     ("a French person reads French", looks::french),
     ("the controls go away and come back", looks::calm),
     ("a finger shows the controls and hides them", looks::finger),

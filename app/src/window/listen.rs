@@ -20,7 +20,8 @@ impl Window {
         self.listen_to_the_pointer();
         self.listen_to_files();
         // A list that was open has held the controls. Now their time begins.
-        for opener in [&self.bar().speed, &self.bar().tracks.opener] {
+        let menu = &self.top().menu;
+        for opener in self.bar().openers().into_iter().chain([&menu.opener]) {
             let window = self.downgrade();
             opener.connect_active_notify(move |_| {
                 window.upgrade().inspect(Self::wake);
@@ -32,7 +33,7 @@ impl Window {
         }
         self.connect_fullscreened_notify(|window| {
             window.leave_full();
-            window.show_bar();
+            window.top().show_full(window.is_fullscreen());
             window.wake();
         });
     }
@@ -44,8 +45,9 @@ impl Window {
             (&bar.back, Deed::Jump(-10)),
             (&bar.forward, Deed::Jump(10)),
             (&bar.mute, Deed::Mute),
-            (&bar.full, Deed::Full),
+            (&self.top().full, Deed::Full),
             (&self.message().open, Deed::Open),
+            (&self.lines().open, Deed::Open),
         ];
         for (button, deed) in buttons {
             let window = self.downgrade();
@@ -107,7 +109,7 @@ impl Window {
         self.wake();
         let focus = GtkWindowExt::focus(self);
         let focus = match focus {
-            _ if self.bar().is_open() => return glib::Propagation::Proceed,
+            _ if self.is_open() => return glib::Propagation::Proceed,
             Some(widget) if widget.is::<gtk::Scale>() => Focus::Knob,
             Some(widget) if widget.is::<gtk::Button>() => Focus::Button,
             _ => Focus::Film,
@@ -129,6 +131,12 @@ impl Window {
             window.upgrade().inspect(Self::forget_pointer);
         });
         self.add_controller(motion);
+        self.listen_to_presses(self.screen());
+        // The film goes on behind the dark edge above.
+        self.listen_to_presses(&self.top().all);
+    }
+
+    fn listen_to_presses(&self, part: &impl IsA<gtk::Widget>) {
         let press = gtk::GestureClick::new();
         let window = self.downgrade();
         press.connect_released(move |press, count, _, _| {
@@ -138,7 +146,12 @@ impl Window {
             let window = window.upgrade();
             window.inspect(|window| window.tap(count, is_touch));
         });
-        self.screen().add_controller(press);
+        part.add_controller(press);
+    }
+
+    /// Whether the menu or a list of the bar is open.
+    pub(super) fn is_open(&self) -> bool {
+        self.bar().is_open() || self.top().menu.is_open()
     }
 
     /// GTK tells of a pointer that rests as well, whenever something below it changes.
@@ -157,12 +170,14 @@ impl Window {
         }
     }
 
-    /// Whether the pointer rests on the bar. GTK's own answer stays yes after a finger.
+    /// Whether the pointer rests on something to press. GTK's own answer stays yes after a finger.
     pub(super) fn is_pointed_at(&self) -> bool {
         let (x, y) = self.imp().pointer.get();
         let place = gtk::graphene::Point::new(x as f32, y as f32);
-        let bar = self.bar().all.compute_bounds(self);
-        self.imp().is_inside.get() && bar.is_some_and(|bar| bar.contains_point(&place))
+        let bar: &gtk::Widget = self.bar().all.upcast_ref();
+        let parts = self.top().parts().into_iter().chain([bar]);
+        let mut parts = parts.filter_map(|part| part.compute_bounds(self));
+        self.imp().is_inside.get() && parts.any(|part| part.contains_point(&place))
     }
 
     fn listen_to_files(&self) {

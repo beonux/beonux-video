@@ -14,4 +14,5 @@ All notable changes to this project will be documented in this file.
 - Let the media keys and the lock screen reach the film.
 - Choose another sound, and subtitles from the film or from a file beside it.
 - Give the window whole pixels on a screen with a scale such as 1.5, where a dark line was at its right edge.
-- Add sets of colours for the whole window, for both players: Amber, Paper, Meadow, and one from the cover of an album. No menu offers them yet.
+- Add sets of colours for the whole window, for both players: Amber, Paper, Meadow, and one from the cover of an album.
+- Give both players one frame: the Beonux symbol at the top left opens the menu, full screen is at the top right, and one bar is below. The menu opens a film, and has the sounds and subtitles and the colours.

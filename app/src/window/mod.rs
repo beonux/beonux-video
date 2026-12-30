@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! The window: the film, the name above it and the controls below.
+//! The window: the film, the menu and the name above it, and the controls below.
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::fs::File;
@@ -22,6 +22,7 @@ use crate::screen::Screen;
 use crate::subtitles::Beside;
 use crate::texts::{self, Said};
 use crate::texture::texture;
+use crate::top::Top;
 use crate::width::Width;
 
 /// Long enough to look for a control and to reach it.
@@ -38,6 +39,8 @@ pub struct Setup {
     pub sink: String,
     /// The locale of the person, such as `fr_FR.UTF-8`.
     pub locale: String,
+    /// The folder in which the app remembers what a person chose.
+    pub memory: PathBuf,
     /// The controls go away when nobody has moved for so long, see [`CALM`].
     pub calm: Duration,
     /// The desktop draws no buttons to close or minimise a window, so the window has its own.
@@ -52,8 +55,10 @@ struct Parts {
     screen: Screen,
     /// Lets the film reach the screen without a copy, where the desktop can do that.
     film: gtk::GraphicsOffload,
-    name: gtk::Label,
-    top: gtk::Revealer,
+    /// The edge above, and what shows and hides it.
+    top: Top,
+    above: gtk::Revealer,
+    lines: Lines,
     bottom: gtk::Revealer,
     bar: Bar,
     message: Message,
@@ -64,7 +69,12 @@ struct Parts {
 mod deeds;
 mod desktop;
 mod listen;
+mod menu;
 mod tracks;
+
+use menu::fill;
+pub(crate) use menu::move_into;
+pub use menu::{Lines, SETS};
 
 mod imp {
     use super::*;
@@ -138,19 +148,24 @@ fn now() -> Time {
     u64::try_from(glib::monotonic_time()).unwrap_or(0) * 1_000
 }
 
-/// Something above or below the film that comes and goes.
+/// Something over the film that comes and goes.
 fn revealer(child: &impl IsA<gtk::Widget>, place: gtk::Align) -> gtk::Revealer {
-    let revealer = gtk::Revealer::builder()
+    gtk::Revealer::builder()
         .transition_type(gtk::RevealerTransitionType::Crossfade)
         .child(child)
-        .halign(gtk::Align::Center)
         .valign(place)
         .reveal_child(true)
-        .build();
-    let margin = if place == gtk::Align::Start { 13 } else { 21 };
-    revealer.set_margin_top(margin);
-    revealer.set_margin_bottom(margin);
-    revealer
+        .build()
+}
+
+/// The bar over the lower edge of the film, as wide as in the drawing where there is room.
+fn below(bar: &Bar) -> gtk::Revealer {
+    let below = revealer(&Width::new(&bar.all, 786), gtk::Align::End);
+    below.set_halign(gtk::Align::Center);
+    below.set_margin_bottom(21);
+    below.set_margin_start(13);
+    below.set_margin_end(13);
+    below
 }
 
 /// The subtitles, on a ground of their own. A finger reaches the film through them.
@@ -186,21 +201,19 @@ impl Window {
 
     fn fill(&self, setup: Setup, language: Rc<Language>) {
         let bar = Bar::new(Rc::clone(&language));
-        let name = gtk::Label::builder()
-            .css_classes(["floating", "name"])
-            .ellipsize(gtk::pango::EllipsizeMode::Middle)
-            .max_width_chars(55)
-            .build();
+        let top = Top::new(Rc::clone(&language));
         let screen = Screen::default();
+        screen.set_focusable(true);
         let parts = Parts {
             film: gtk::GraphicsOffload::new(Some(&screen)),
             screen,
-            top: revealer(&name, gtk::Align::Start),
-            bottom: revealer(&Width::new(&bar.all, 610), gtk::Align::End),
+            above: revealer(&top.all, gtk::Align::Start),
+            lines: fill(&top, &bar.tracks, &language),
+            top,
+            bottom: below(&bar),
             message: Message::new(&language),
             setup,
             language,
-            name,
             bar,
             words: words(),
         };
@@ -210,7 +223,7 @@ impl Window {
         all.set_child(Some(&handle));
         all.add_overlay(&parts.words);
         all.add_overlay(&parts.message.all);
-        all.add_overlay(&parts.top);
+        all.add_overlay(&parts.above);
         all.add_overlay(&parts.bottom);
         self.set_child(Some(&all));
         self.imp().parts.set(parts).expect("it is filled once");
@@ -233,6 +246,7 @@ impl Window {
         let is_film = said.is_none();
         parts.film.set_black_background(is_film);
         parts.film.set_visible(is_film);
+        parts.top.lie_over(is_film);
         if is_film {
             self.add_css_class("film");
         } else {
@@ -243,6 +257,16 @@ impl Window {
     /// The controls, for a program that tests them.
     pub fn bar(&self) -> &Bar {
         &self.parts().bar
+    }
+
+    /// The menu and the buttons above the film.
+    pub fn top(&self) -> &Top {
+        &self.parts().top
+    }
+
+    /// What the menu holds.
+    pub fn lines(&self) -> &Lines {
+        &self.parts().lines
     }
 
     /// The film on the screen.
@@ -279,13 +303,15 @@ impl Window {
         self.put_away();
         let name = path.file_stem().unwrap_or_default().to_string_lossy();
         let parts = self.parts();
-        parts.name.set_label(&name);
+        parts.top.show_name(&name);
         self.imp().path.replace(path.to_owned());
         self.set_title(Some(&name));
         match self.start(path) {
             Some(player) => {
                 self.imp().player.replace(Some(player));
                 self.say(None);
+                // The space bar is for the film, and not for the button that happens to be first.
+                GtkWindowExt::set_focus(self, Some(self.screen()));
             }
             None => self.say(Some(texts::NOT_OPENED)),
         }
@@ -368,7 +394,6 @@ impl Window {
                 length: playing.film().length,
                 volume: playing.volume(),
                 speed: playing.speed(),
-                is_full: self.is_fullscreen(),
             }
         });
         state.inspect(|&state| self.parts().bar.show(state));

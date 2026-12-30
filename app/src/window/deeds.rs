@@ -35,6 +35,7 @@ impl Window {
     pub(super) fn limit(&self, opener: &gtk::MenuButton) {
         let (_, height) = self.imp().room.get().unwrap_or((0, 0));
         limit(opener, height);
+        self.top().menu.limit(height);
     }
 
     /// Come to the screen in the shape of the film: a desktop with tiles keeps the size that a
@@ -223,21 +224,25 @@ impl Window {
     /// Nobody did anything since this move, so the controls go away.
     fn rest(&self, moves: u32) {
         let is_wanted = self.ask(|player, _| player.is_wanted()).unwrap_or(false);
-        let is_used = self.bar().is_open() || self.is_pointed_at();
+        let is_used = self.is_open() || self.is_pointed_at();
         if moves == self.imp().moves.get() && is_wanted && !is_used {
             self.reveal(false);
         }
     }
 
-    /// Show the controls or hide them. Without a film there are none.
+    /// Show the controls or hide them. Without a film there is no bar, and the menu stays.
     pub(super) fn reveal(&self, wanted: bool) {
         let is_there = self.imp().player.borrow().is_some();
         let can_play = self.ask(|player, _| player.can_play()).unwrap_or(false);
         let parts = self.parts();
-        for (part, has_sense) in [(&parts.top, is_there), (&parts.bottom, can_play)] {
+        let is_shown = [
+            (&parts.above, wanted || !is_there),
+            (&parts.bottom, wanted && can_play),
+        ];
+        for (part, is_shown) in is_shown {
             // What nobody sees must not catch a finger or the keys.
-            part.set_can_target(wanted && has_sense);
-            part.set_reveal_child(wanted && has_sense);
+            part.set_can_target(is_shown);
+            part.set_reveal_child(is_shown);
         }
         let is_hidden = !wanted && is_there;
         self.set_cursor_from_name(is_hidden.then_some("none"));

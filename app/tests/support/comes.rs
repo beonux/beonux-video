@@ -104,11 +104,10 @@ pub fn from_screen_to_screen() {
     assert_eq!(window.default_size(), (636, 358), "for later");
 }
 
-/// On a small screen the list ends above its button, and its last line comes when one goes there.
+/// Over a low film on a small screen the list ends above its button, and its last line comes when one goes there.
 pub fn scrolls() {
     let window = unseen(setup("en_GB.UTF-8"));
-    window.open(&film("h264.mp4"));
-    window.set_default_size(537, 302);
+    window.open(&film("silent-wide.mp4"));
     window.present();
     until("a picture", || window.screen().is_filled());
     let surface = window.surface().expect("a window on the screen");
@@ -118,7 +117,7 @@ pub fn scrolls() {
     window.wake();
     let (opener, speeds) = (&window.bar().speed, &window.bar().speeds);
     until("the controls", || opener.is_mapped());
-    window.take_room((683, 426));
+    window.take_room((683, 380));
     opener.popup();
     let popover = opener.popover().expect("a list");
     let lines = popover.child().and_downcast::<gtk::ScrolledWindow>();

@@ -11,7 +11,7 @@ checksum = "3bc62ac97cc33321f50863d514c3bc38a453947a8f9e781137e47c7401020aed"
 [[package]]
 name = "beonux-common"
 version = "0.0.1"
-source = "git+https://github.com/beonux/beonux-common?rev=0709dad#0709dad63372ea377018fe287fa4719a119d73bc"
+source = "git+https://github.com/beonux/beonux-common?rev=fe6f933#fe6f933aadd67dbfd99dffe466a01df2e4773e4a"
 
 [[package]]
 name = "beonux-video"

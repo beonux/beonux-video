@@ -1,5 +1,11 @@
 # English = French
 Video Player = Lecteur vidéo
+Menu = Menu
+Colours = Couleurs
+From the cover = De la pochette
+Amber = Ambre
+Paper = Papier
+Meadow = Prairie
 Play = Lire
 Pause = Pause
 Back 10 seconds = Reculer de 10 secondes
