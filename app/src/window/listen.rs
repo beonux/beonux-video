@@ -31,6 +31,7 @@ impl Window {
             });
         }
         self.connect_fullscreened_notify(|window| {
+            window.leave_full();
             window.show_bar();
             window.wake();
         });

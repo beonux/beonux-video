@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! What a person can do with a film, and the controls that come and go with it.
 
+use std::time::{Duration, Instant};
+
 use beonux_video::film::Time;
 use beonux_video::Speed;
 use gtk::prelude::*;
@@ -13,6 +15,9 @@ use crate::list::limit;
 use crate::player::Player;
 use crate::screen::window_size;
 
+/// A desktop needs no longer to carry a window to another screen.
+const CARRY: Duration = Duration::from_millis(500);
+
 impl Window {
     /// Take the shape of the film, so that nothing black is beside it. A desktop with tiles
     /// may give the window another size. Then the film lies in the middle.
@@ -22,6 +27,7 @@ impl Window {
         let room = (width as f32, height as f32);
         let (width, height) = window_size(self.screen().size(), room);
         self.set_default_size(width, height);
+        self.imp().taken.set((width, height));
     }
 
     /// A list never goes over the edge of the screen, where nobody could reach its end.
@@ -62,19 +68,60 @@ impl Window {
             .expect("a window")
             .connect_compute_size(move |_, size| {
                 let window = window.upgrade();
-                let wanted = window.and_then(|window| window.take_room(size.bounds()));
-                wanted.inspect(|&(width, height)| size.set_size(width, height));
+                window.inspect(|window| {
+                    let wanted = window.take_room(size.bounds());
+                    wanted.inspect(|&(width, height)| size.set_size(width, height));
+                    window.settle();
+                });
             });
     }
 
-    /// There is so much room. When the window has just come with its film, this is its size.
+    /// A desktop that carries the window to another screen cuts it to the room there, and says so
+    /// after the room. So for a moment the shape of the film has the last word.
+    fn settle(&self) {
+        if self.is_carried() {
+            let window = self.downgrade();
+            glib::idle_add_local_once(move || {
+                window.upgrade().inspect(Self::fit);
+            });
+        }
+    }
+
+    /// The full screen may have been left on another screen than the one where it began.
+    pub(super) fn leave_full(&self) {
+        let room = self.imp().room.get();
+        if !self.is_fullscreen() && room.is_some_and(|room| !self.is_chosen(room)) {
+            self.imp().carried.set(Some(Instant::now()));
+            self.settle();
+        }
+    }
+
+    /// There is so much room. When the window has just come with its film, or was carried to
+    /// another screen, this is its new size.
     pub fn take_room(&self, room: (i32, i32)) -> Option<(i32, i32)> {
-        let is_new = self.imp().room.replace(Some(room)).is_none();
+        let before = self.imp().room.replace(Some(room));
         let is_known = self.screen().size().0 > 0.0;
-        (is_new && is_known).then(|| {
+        let is_wanted = before.is_none() || before != Some(room) && !self.is_chosen(room);
+        if is_known && is_wanted {
             self.fit();
-            self.default_size()
-        })
+            self.imp().carried.set(before.map(|_| Instant::now()));
+        }
+        self.imp().before.set(self.default_size());
+        // On the full screen the size is for later.
+        let is_free = !self.is_fullscreen() && !self.is_maximized();
+        (is_known && is_wanted && is_free).then(|| self.default_size())
+    }
+
+    fn is_carried(&self) -> bool {
+        let carried = self.imp().carried.get();
+        carried.is_some_and(|carried| carried.elapsed() < CARRY)
+    }
+
+    /// Whether a person has chosen the size of the window, and it fits into this room.
+    fn is_chosen(&self, room: (i32, i32)) -> bool {
+        let before = self.imp().before.get();
+        let fits = before.0 <= room.0 && before.1 <= room.1;
+        before != self.imp().taken.get() && fits && !self.is_carried()
     }
 
     /// Whether the window asks the computer to stay awake.
