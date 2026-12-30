@@ -41,7 +41,7 @@ mod words;
 /// What is tried, and how.
 use gtk::glib;
 
-const TRIES: [(&str, fn()); 72] = [
+const TRIES: [(&str, fn()); 73] = [
     ("an empty window asks for a film", looks::empty),
     (
         "every control has room for a finger",
@@ -112,6 +112,10 @@ const TRIES: [(&str, fn()); 72] = [
     (
         "a decoder that ends by itself is a damaged film",
         refuses::ended,
+    ),
+    (
+        "a jump after the decoder has ended says so at once",
+        refuses::ended_before_a_jump,
     ),
     ("a closed window ends its decoder", refuses::closed),
     ("a person chooses a film in the dialog", program::choose),

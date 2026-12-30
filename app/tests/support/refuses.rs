@@ -6,9 +6,10 @@ use std::process::Command;
 
 use beonux_video::film::SECOND;
 use beonux_video_app::keys::Deed;
+use beonux_video_app::window::Window;
 use gtk::prelude::*;
 
-use crate::stage::{empty, film, is_wanted, place, playing, shoot, until};
+use crate::stage::{empty, film, is_wanted, place, playing, shoot, until, Stage};
 
 pub fn no_film() {
     let window = empty("en_GB.UTF-8", (1165, 720));
@@ -58,13 +59,13 @@ fn lives(id: u32) -> bool {
     Path::new(&format!("/proc/{id}")).exists()
 }
 
-pub fn ended() {
+/// A film whose decoder has just been ended by somebody else.
+fn bereft() -> Stage {
     let window = playing("h264.mp4");
     until("it plays", || place(&window) > SECOND / 5);
     let id = window.ask(|player, _| player.decoder()).unwrap();
     let ended = Command::new("kill").args(["-9", &id.to_string()]).status();
     assert!(ended.unwrap().success());
-    // The window does not know it yet, and wants to jump.
     let is_dead = || {
         let state = std::fs::read_to_string(format!("/proc/{id}/stat"));
         state.is_ok_and(|state| state.contains(") Z "))
@@ -72,22 +73,33 @@ pub fn ended() {
     while !is_dead() {
         std::thread::sleep(std::time::Duration::from_millis(1));
     }
-    // What reads its news ends as well, a moment later, and the jump finds nobody.
-    std::thread::sleep(std::time::Duration::from_millis(200));
-    window.act(Deed::Jump(10));
-    assert!(window.message().title().is_some(), "it says so at once");
-    assert_eq!(
-        window.message().title().as_deref(),
-        Some("This film is damaged")
-    );
-    assert!(!is_wanted(&window) && !window.screen().is_mapped());
+    window
+}
+
+/// The window says it and holds the film.
+fn is_damaged(window: &Window) {
+    let title = window.message().title();
+    assert_eq!(title.as_deref(), Some("This film is damaged"));
+    assert!(!is_wanted(window) && !window.screen().is_mapped());
     assert!(!window.is_revealed());
+}
+
+pub fn ended() {
+    let window = bereft();
+    until("a word", || window.message().title().is_some());
+    is_damaged(&window);
     window.act(Deed::Toggle);
     window.act(Deed::Begin);
-    assert_eq!(
-        window.message().title().as_deref(),
-        Some("This film is damaged")
-    );
+    is_damaged(&window);
+}
+
+pub fn ended_before_a_jump() {
+    let window = bereft();
+    // What reads its news ends as well, a moment later. The window has not heard of it, and the
+    // jump finds nobody.
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    window.act(Deed::Jump(10));
+    is_damaged(&window);
 }
 
 pub fn closed() {
