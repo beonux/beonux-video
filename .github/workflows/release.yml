@@ -36,7 +36,7 @@ jobs:
       - name: Every file names the same version
         run: python3 -I scripts/check_versions.py
       - name: The tag is signed and names that version, and all checks of its commit passed
-        if: github.ref_type == 'tag'
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -114,7 +114,7 @@ jobs:
 
   draft:
     name: Draft of the release
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'push'
     needs: sums
     runs-on: ubuntu-latest
     timeout-minutes: 10

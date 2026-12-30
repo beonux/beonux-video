@@ -26,6 +26,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OURS = "Person: Sebastien Rousseau"
+# Our own programs that build or check a release and are not in it.
+TOOLS = {"xtask"}
 
 
 def said_by(*call: str) -> str:
@@ -99,6 +101,8 @@ def relation(first: str, kind: str, second: str) -> dict:
 def main() -> int:
     call = ("cargo", "metadata", "--locked", "--format-version=1", "--filter-platform=x86_64-unknown-linux-gnu")
     metadata = json.loads(said_by(*call))
+    tools = {crate["id"] for crate in metadata["packages"] if crate["source"] is None and crate["name"] in TOOLS}
+    metadata["workspace_members"] = sorted(set(metadata["workspace_members"]) - tools)
     lock = tomllib.loads((ROOT / "Cargo.lock").read_text(encoding="utf-8"))
     sums = {(part["name"], part["version"]): part["checksum"] for part in lock["package"] if "checksum" in part}
     crates = {crate["id"]: crate for crate in metadata["packages"]}

@@ -11,7 +11,7 @@ first version in CHANGELOG.md counts.
     scripts/check_versions.py --print    print the version, for other scripts
 
 `--readme TEXT` is for a README that names its version in a sentence and not in
-the badge: `{}` stands for the version.
+the badge: `{}` stands for the version. An empty TEXT leaves the README out.
 """
 
 from __future__ import annotations
@@ -62,7 +62,7 @@ def main() -> int:
         print(version)
         return 0
     readme = re.escape(chosen.readme).replace(r"\{\}", NUMBER)
-    places = [(ROOT / "README.md", readme)]
+    places = [(ROOT / "README.md", readme)] if chosen.readme else []
     places += [(path, pattern) for name, pattern in PLACES.items() for path in sorted(ROOT.glob(name))]
     faults = [fault for path, pattern in places for fault in fault_in(path, pattern, version)]
     changes = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")

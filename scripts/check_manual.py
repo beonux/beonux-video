@@ -6,7 +6,7 @@
     scripts/check_manual.py man/NAME.1 PROGRAM [--help-all]
 
 Every option that `PROGRAM --help` names must be in the page, and every option
-of the page in the help. A command, a word that follows the name of the
+of the page in the help, but for the one that asks for it. A command, a word that follows the name of the
 program in the help, must be in the page as well. groff must lay the page out
 without a word of complaint; without groff the script says that nobody looked.
 """
@@ -54,7 +54,7 @@ def main() -> int:
     said = help_of(program, ask)
     wanted, written = set(OPTION.findall(said)), set(OPTION.findall(shown))
     faults += [f"the help has {name}, the page does not" for name in sorted(wanted - written)]
-    faults += [f"the page has {name}, the help does not" for name in sorted(written - wanted)]
+    faults += [f"the page has {name}, the help does not" for name in sorted(written - wanted - {ask})]
     commands = commands_in(said, page.stem)
     faults += [f"the page does not name the command {name}" for name in sorted(commands) if name not in shown]
     for fault in faults:
