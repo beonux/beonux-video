@@ -16,7 +16,7 @@ What this repository takes from elsewhere, and why. `make dependencies` fails wh
 
 ## On a Mac only
 
-Audio Player takes its media keys from here, on macOS too. Linux never downloads these. The four name each other, and `objc2-encode` comes with them. [ADR 0004](adr/0004-media-keys-of-macos.md) says why they are here.
+Audio Player takes its media keys from here, on macOS too. Linux never downloads these. They name each other, and `objc2-encode` comes with them. [ADR 0004](adr/0004-media-keys-of-macos.md) says why they are here.
 
 | Package | Why it is there |
 | :--- | :--- |
@@ -24,6 +24,8 @@ Audio Player takes its media keys from here, on macOS too. Linux never downloads
 | `objc2` | Calls the frameworks of macOS and keeps count of what they hand out. |
 | `objc2-foundation` | The texts, numbers and lists of macOS, in which it is told about a song. |
 | `objc2-media-player` | The framework behind the media keys and the song in the control centre. |
+| `objc2-app-kit` | The picture that the control centre shows as the cover. |
+| `objc2-core-foundation` | The size of that picture. |
 
 ## From Beonux
 

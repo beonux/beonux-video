@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! The way to macOS: the media keys, the buttons of headphones, and the song in the control centre.
+//! The way to macOS: the media keys, the buttons of headphones, the song in the control centre,
+//! and whether the desktop is light or dark.
 //!
-//! This is the one file that calls the Media Player framework. Its calls are marked `unsafe`, as
+//! This is the one file that calls the frameworks of macOS. Its calls are marked `unsafe`, as
 //! the compiler cannot read the promises of a framework. Each one says why it holds.
 #![allow(unsafe_code)]
 
 use std::cell::RefCell;
+use std::path::Path;
 use std::ptr::NonNull;
 use std::rc::{Rc, Weak};
 
@@ -14,21 +16,58 @@ use block2::RcBlock;
 use gtk::glib;
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
-use objc2_foundation::{NSDictionary, NSNumber, NSString};
+use objc2::AnyThread;
+use objc2_app_kit::NSImage;
+use objc2_foundation::{
+    NSDictionary, NSDistributedNotificationCenter, NSNotification, NSNumber, NSString,
+    NSUserDefaults,
+};
 use objc2_media_player::{
-    MPChangePlaybackPositionCommandEvent, MPMediaItemPropertyAlbumTitle, MPMediaItemPropertyArtist,
-    MPMediaItemPropertyPlaybackDuration, MPMediaItemPropertyTitle, MPNowPlayingInfoCenter,
-    MPNowPlayingInfoPropertyElapsedPlaybackTime, MPNowPlayingInfoPropertyPlaybackRate,
-    MPNowPlayingPlaybackState, MPRemoteCommand, MPRemoteCommandCenter, MPRemoteCommandEvent,
-    MPRemoteCommandHandlerStatus,
+    MPChangePlaybackPositionCommandEvent, MPMediaItemArtwork, MPMediaItemPropertyAlbumTitle,
+    MPMediaItemPropertyArtist, MPMediaItemPropertyArtwork, MPMediaItemPropertyPlaybackDuration,
+    MPMediaItemPropertyTitle, MPNowPlayingInfoCenter, MPNowPlayingInfoPropertyElapsedPlaybackTime,
+    MPNowPlayingInfoPropertyPlaybackRate, MPNowPlayingPlaybackState, MPRemoteCommand,
+    MPRemoteCommandCenter, MPRemoteCommandEvent, MPRemoteCommandHandlerStatus,
 };
 
 use super::facts::Fact;
 use super::{Desk, Item, Now, Order, Shared, Status};
 
+/// Hears whether macOS is dark.
+type Told = Rc<dyn Fn(bool)>;
+
 thread_local! {
     /// The player that is asked. Only the thread of the windows has one.
     static ASKED: RefCell<Weak<Shared>> = const { RefCell::new(Weak::new()) };
+    /// Who wants to know whether macOS is dark. They stay for the whole run.
+    static LOOK: RefCell<Vec<Told>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Tell whether macOS is dark, now and whenever that changes, as GTK does not say it.
+pub fn follow_the_look(told: impl Fn(bool) + 'static) {
+    told(is_dark());
+    LOOK.with_borrow_mut(|look| look.push(Rc::new(told)));
+    let changed = RcBlock::new(|_: NonNull<NSNotification>| {
+        glib::idle_add_once(tell_the_look);
+    });
+    let name = NSString::from_str("AppleInterfaceThemeChangedNotification");
+    let centre = NSDistributedNotificationCenter::defaultCenter();
+    // SAFETY: the block holds nothing, so it may be called on any thread. The centre keeps it.
+    unsafe {
+        centre.addObserverForName_object_queue_usingBlock(Some(&name), None, None, &changed);
+    }
+}
+
+/// macOS keeps this word only while it is dark.
+fn is_dark() -> bool {
+    let name = NSString::from_str("AppleInterfaceStyle");
+    let word = NSUserDefaults::standardUserDefaults().stringForKey(&name);
+    word.is_some_and(|word| word.to_string() == "Dark")
+}
+
+fn tell_the_look() {
+    let look = LOOK.with_borrow(Vec::clone);
+    look.iter().for_each(|told| told(is_dark()));
 }
 
 /// A key of macOS, and what holds our answer to it.
@@ -195,6 +234,10 @@ fn words(item: &Item, now: &Now) -> Retained<NSDictionary<NSString, AnyObject>> 
                 Some(seconds(now.place)),
             ),
             (MPNowPlayingInfoPropertyPlaybackRate, Some(number(speed))),
+            (
+                MPMediaItemPropertyArtwork,
+                item.picture.as_deref().and_then(cover),
+            ),
         ]
     };
     let known = all
@@ -202,6 +245,18 @@ fn words(item: &Item, now: &Now) -> Retained<NSDictionary<NSString, AnyObject>> 
         .filter_map(|(name, word)| Some(name).zip(word));
     let (names, words): (Vec<_>, Vec<_>) = known.unzip();
     NSDictionary::from_retained_objects(&names, &words)
+}
+
+/// The cover in this file, which the player has written itself. No picture of a stranger is read.
+fn cover(file: &Path) -> Option<Retained<AnyObject>> {
+    let name = NSString::from_str(file.to_str()?);
+    let picture = NSImage::initWithContentsOfFile(NSImage::alloc(), &name)?;
+    let size = picture.size();
+    let give = RcBlock::new(move |_| NonNull::from(&*picture));
+    let art = MPMediaItemArtwork::alloc();
+    // SAFETY: the block holds the picture, so what it points at lives as long as the block.
+    let art = unsafe { MPMediaItemArtwork::initWithBoundsSize_requestHandler(art, size, &give) };
+    Some(art.into())
 }
 
 fn number(value: f64) -> Retained<AnyObject> {
@@ -212,6 +267,7 @@ fn number(value: f64) -> Retained<AnyObject> {
 mod tests {
     use super::super::About;
     use super::*;
+    use gtk::prelude::TextureExt;
 
     fn song() -> Now {
         Now {
@@ -323,6 +379,44 @@ mod tests {
         ask(Order::Play);
         while glib::MainContext::default().iteration(false) {}
         assert_eq!(heard.borrow().len(), 2, "the player has gone");
+    }
+
+    #[test]
+    fn a_cover_reaches_the_control_centre_in_its_size() {
+        // SAFETY: the name is a text that never changes, and the other calls only read.
+        let of = |picture: std::path::PathBuf| unsafe {
+            let item = Item {
+                picture: Some(picture),
+                ..Item::default()
+            };
+            let words = words(&item, &Now::default());
+            let art = words.objectForKey(MPMediaItemPropertyArtwork)?;
+            let art = art.downcast::<MPMediaItemArtwork>().unwrap();
+            let size = art.bounds().size;
+            let given = art.imageWithSize(size).map(|given| given.size());
+            assert_eq!(given, Some(size), "the picture lives as long as its words");
+            Some((size.width, size.height))
+        };
+        let folder = std::env::temp_dir().join(format!("beonux-cover-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("cover.png");
+        let points = glib::Bytes::from_owned(vec![200_u8; 8 * 4 * 3]);
+        let form = gtk::gdk::MemoryFormat::R8g8b8;
+        let picture = gtk::gdk::MemoryTexture::new(8, 4, form, &points, 24);
+        picture.save_to_png(&file).unwrap();
+        assert_eq!(of(file), Some((8.0, 4.0)));
+        assert_eq!(of(folder.join("none.png")), None);
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_change_between_light_and_dark_is_told() {
+        let heard = Rc::new(RefCell::new(Vec::new()));
+        let own = Rc::clone(&heard);
+        follow_the_look(move |is_dark| own.borrow_mut().push(is_dark));
+        assert_eq!(*heard.borrow(), [is_dark()], "it is told at once");
+        tell_the_look();
+        assert_eq!(*heard.borrow(), [is_dark(); 2]);
     }
 
     /// The events themselves come from macOS only: it lets nobody else make one.

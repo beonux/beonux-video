@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- What Audio Player uses on a Mac now follows light and dark there, and the control centre shows the cover.
 - After a jump into the last second, a song or film no longer goes silent when you jump back. Subtitles out of order do not end a film.
 - Quiet text by night and the accent by day are a shade clearer, so words reach 7 to 1 under the pointer too.
 - The media keys and the control centre of macOS reach a player too. Audio Player for the Mac uses that.

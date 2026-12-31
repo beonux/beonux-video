@@ -144,7 +144,7 @@ Approved by name on 29 December 2026: the crates `gtk4`, `gstreamer` and `gstrea
 
 Approved later on the same day: `gstreamer-app`, `gstreamer-video` and `gstreamer-allocators`, through which finished pictures and sound come out of GStreamer. They bring seven small helper packages with them. `gstreamer-play` is not used, as it plays the sound itself. `libfuzzer-sys` is approved for the tests.
 
-Approved by name on 31 December 2026, for macOS only: `objc2-media-player`, `objc2`, `objc2-foundation`, `objc2-encode` and `block2`, and `unsafe` in the one file that calls them.
+Approved by name on 31 December 2026, for macOS only: `objc2-media-player`, `objc2`, `objc2-foundation`, `objc2-encode`, `block2`, `objc2-app-kit` and `objc2-core-foundation`, and `unsafe` in the one file that calls them.
 
 Shared parts, such as the lock, the hand-over, the bar, the look and the words, come from [beonux-common](https://github.com/beonux/beonux-common).
 
