@@ -85,7 +85,7 @@ fn film(word: &str) -> Vec<u8> {
 
 impl Pretend {
     fn play(&mut self, words: &str, are_copies: bool) {
-        for word in words.split_whitespace() {
+        for word in words.split_whitespace().filter(|word| *word != "nothing") {
             self.obey(word, are_copies);
         }
     }
@@ -117,7 +117,6 @@ impl Pretend {
             "film" | "silent-film" | "heard-film" | "endless-film" => {
                 self.send(FILM, &film(word));
             }
-            "nothing" => (),
             "no-film" => self.send(FILM, &[7; 3]),
             "bytes" => self.send(99, &[7; 3]),
             "note" => self.reader.note(self.turn, 99, 7).unwrap(),
