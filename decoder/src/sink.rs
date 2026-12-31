@@ -6,7 +6,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use beonux_common::handover::Reader;
 use gst::prelude::*;
+use gst_app::AppSink;
 
+use crate::asked::Asked;
 use crate::life::Life;
 
 /// What the sinks of a film share.
@@ -17,6 +19,7 @@ pub struct Turns {
     /// The time at which the film begins. For most films it is 0, for MPEG files it is not.
     start: AtomicU64,
     ends: Mutex<Ends>,
+    outs: Mutex<Vec<Asked>>,
     /// What the sinks do.
     pub life: Life,
 }
@@ -30,6 +33,8 @@ struct Ends {
     begun: Vec<bool>,
     /// For each sink that is there, the turn that is over for it.
     over: Vec<Option<u32>>,
+    /// The turn whose end the window was told.
+    told_over: Option<u32>,
     /// The film failed before it was over.
     failed: bool,
     /// The turn and the time of the last bytes, such as a line of the subtitles.
@@ -43,6 +48,11 @@ impl Ends {
         let there = !self.over.is_empty() && self.over.len() >= self.count;
         there && !self.failed && self.over.iter().all(|&over| over == Some(turn))
     }
+
+    /// Whether the window has to be told now that this turn is over. It is told once.
+    fn close(&mut self, turn: u32) -> bool {
+        self.are_over(turn) && self.told_over.replace(turn) != Some(turn)
+    }
 }
 
 impl Turns {
@@ -55,9 +65,11 @@ impl Turns {
                 count: usize::MAX,
                 begun: Vec::new(),
                 over: Vec::new(),
+                told_over: None,
                 failed: false,
                 told: (0, 0),
             }),
+            outs: Mutex::default(),
             life: Life::default(),
         })
     }
@@ -102,20 +114,36 @@ impl Turns {
         // Both under one lock, so that only one of two sinks is the last.
         let mut ends = self.ends();
         (ends.begun[sink], ends.over[sink]) = (true, Some(turn));
-        ends.are_over(turn)
+        ends.close(turn)
+    }
+
+    /// Ask the sinks whether they are at their end, and tell the window when all of them are.
+    /// GStreamer says it once for each, and says nothing to a sink that just changes its
+    /// state. And how many sinks a film has may be known only after the last of them has
+    /// ended. True when the window was told now.
+    pub fn catch_up(&self, turn: u32, reader: &Reader) -> bool {
+        let outs = self.outs.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut ends = self.ends();
+        for one in outs.iter().filter(|one| one.is_over()) {
+            ends.over[one.number] = Some(one.turn());
+        }
+        let is_last = ends.close(turn);
+        drop(ends);
+        // When the window is gone, the orders say so.
+        is_last && reader.end(turn).is_ok()
     }
 
     /// The film does not go on. False when the window was told already that this turn is over:
     /// it hears of the end or of the trouble, and never of both.
     pub fn fail(&self) -> bool {
         let mut ends = self.ends();
-        ends.failed = !ends.are_over(self.wanted.load(Ordering::SeqCst));
+        ends.failed = ends.told_over != Some(self.wanted.load(Ordering::SeqCst));
         ends.failed
     }
 
-    /// Whether every sink has come to the end of this turn.
+    /// Whether the window was told that this turn is over.
     pub fn is_over(&self, turn: u32) -> bool {
-        self.ends().are_over(turn)
+        self.ends().told_over == Some(turn)
     }
 
     /// Send bytes that are due at `time`, or at the time of the last ones when that is later.
@@ -124,7 +152,7 @@ impl Turns {
     pub fn in_order<T>(&self, turn: u32, time: u64, send: impl FnOnce(u64) -> T) -> Option<T> {
         // The end is told only after this lock is open again.
         let mut ends = self.ends();
-        if ends.are_over(turn) {
+        if ends.told_over == Some(turn) {
             return None;
         }
         let last = if ends.told.0 == turn { ends.told.1 } else { 0 };
@@ -190,6 +218,13 @@ impl Sink {
             }
             gst::PadProbeReturn::Ok
         });
+    }
+
+    /// This is the part of GStreamer that can be asked whether this way is at its end.
+    pub fn ask(&self, sink: &AppSink) {
+        let outs = self.turns.outs.lock();
+        let mut outs = outs.unwrap_or_else(PoisonError::into_inner);
+        outs.push(Asked::new(sink, self.number, &self.now));
     }
 
     /// What all sinks of the film do.

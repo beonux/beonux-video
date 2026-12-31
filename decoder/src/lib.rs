@@ -10,6 +10,7 @@
 #![deny(unsafe_code)]
 #![warn(missing_docs)]
 
+mod asked;
 mod decoder;
 mod film;
 mod life;

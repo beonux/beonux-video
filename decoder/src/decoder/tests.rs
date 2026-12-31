@@ -201,6 +201,32 @@ fn after_the_end_no_trouble_is_told() {
     assert!(decoder.failed, "a jump opens the film again");
 }
 
+/// GStreamer tells the end of a stream once. Here it does so while the film still waits for a
+/// second stream, which then never comes.
+#[test]
+fn an_end_that_nobody_heard_is_told_later() {
+    let (mut window, mut decoder, _calls) = opened("silent-wide.mp4");
+    decoder.way.as_ref().unwrap().turns().expect(2);
+    // The window takes what comes, and says when it is the end.
+    let told = std::thread::spawn(
+        move || {
+            while !matches!(window.hear().unwrap(), Event::End) {}
+        },
+    );
+    while !decoder
+        .way
+        .as_ref()
+        .unwrap()
+        .is_stuck(0, &mut decoder.moved)
+    {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    decoder.way.as_ref().unwrap().turns().expect(1);
+    decoder.look();
+    assert_eq!((decoder.until, decoder.failed), (None, false));
+    told.join().unwrap();
+}
+
 #[test]
 fn a_film_at_its_end_is_not_watched() {
     let (mut window, mut decoder, _calls) = opened("silent-wide.mp4");

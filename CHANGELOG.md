@@ -12,6 +12,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The end of a film is told even when the part that says so was missed once. The film would have been called broken after four seconds, or have
+  stood at its last picture.
 - The bar fits a quarter of a small screen, 304 wide. Its buttons were cut off at both ends there, and the line had no length. The time now
   stands above the buttons where one row has no room for all. A name of which nobody can read a word is left out.
 - What Audio Player uses on a Mac now follows light and dark there, and the control centre shows the cover.

@@ -182,6 +182,7 @@ fn sink(
         .build();
     let pad = sink.static_pad("sink");
     pad.iter().for_each(|pad| shared.follow(pad));
+    shared.ask(&sink);
     sink
 }
 

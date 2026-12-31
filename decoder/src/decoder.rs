@@ -224,7 +224,8 @@ impl Decoder {
     fn look(&mut self) {
         let Some(way) = &self.way else { return };
         let late = self.until.is_some_and(|until| until.elapsed() > HELD_UP);
-        let stuck = way.is_stuck(self.turn, &mut self.moved);
+        let stuck = way.is_stuck(self.turn, &mut self.moved)
+            && !way.turns().catch_up(self.turn, &self.out.reader);
         self.still = if stuck && !late { self.still + 1 } else { 0 };
         if self.still == LOOKS {
             eprintln!("Nothing moves any more.");
