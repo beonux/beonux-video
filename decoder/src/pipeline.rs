@@ -132,6 +132,11 @@ impl Way {
         self.turns.wanted()
     }
 
+    /// What the sinks share.
+    pub fn turns(&self) -> &Turns {
+        &self.turns
+    }
+
     /// The time at which the film begins.
     pub fn start(&self) -> u64 {
         self.turns.start()

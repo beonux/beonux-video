@@ -8,7 +8,7 @@ use beonux_common::handover::Reader;
 use beonux_video::ask::{write_line, Line, LINE};
 use beonux_video::lines::without_marks;
 
-use crate::sink::{part, Sink};
+use crate::sink::{part, Sink, Turns};
 
 /// Text that this process hands on. Pictures of words are not among it.
 const KINDS: [&str; 4] = [
@@ -51,6 +51,7 @@ impl Words {
             let bytes = write_line(&line);
             tell(
                 &self.reader,
+                self.sink.turns(),
                 self.sink.turn(),
                 LINE,
                 &bytes,
@@ -95,16 +96,24 @@ fn words(sample: &gst::Sample) -> Option<String> {
     })
 }
 
-/// Give the window these bytes. False when it has begun another turn meanwhile, and nothing
-/// when it is gone.
-pub fn tell(reader: &Reader, turn: u32, about: u8, bytes: &[u8], time: u64) -> Option<bool> {
+/// Give the window these bytes. False when this turn is over, or when the window has begun
+/// another one meanwhile, and nothing when it is gone.
+pub fn tell(
+    reader: &Reader,
+    turns: &Turns,
+    turn: u32,
+    about: u8,
+    bytes: &[u8],
+    time: u64,
+) -> Option<bool> {
     let Some(mut room) = reader.room(turn, 0).ok()? else {
         return Some(false);
     };
     let length = u32::try_from(bytes.len()).ok();
     let length = length.filter(|_| room.write(0, bytes).is_ok())?;
     let piece = Piece::Bytes(Bytes { about, length });
-    room.send(piece, time).ok().map(|()| true)
+    let sent = turns.in_order(turn, time, |time| room.send(piece, time).is_ok());
+    sent.map_or(Some(false), |is_sent| is_sent.then_some(true))
 }
 
 #[cfg(test)]
@@ -112,7 +121,6 @@ mod tests {
     use beonux_video::ask::read_line;
 
     use super::*;
-    use crate::sink::Turns;
     use crate::support::{next_piece, pair, sample, wait_for_the_end};
 
     fn words(text: &str, format: &str, [time, length]: [u64; 2]) -> gst::Sample {
@@ -162,11 +170,12 @@ mod tests {
     #[test]
     fn words_that_nobody_can_take_are_an_end() {
         let (window, out) = pair();
-        let long = vec![0; out.size + 1];
-        assert_eq!(tell(&out.reader, 0, LINE, &long, 0), None, "too long");
+        let turns = Turns::new(0, Some(0));
+        let say = |bytes: &[u8]| tell(&out.reader, &turns, 0, LINE, bytes, 0);
+        assert_eq!(say(&vec![0; out.size + 1]), None, "too long");
         drop(window);
         wait_for_the_end(&out.reader);
-        assert_eq!(tell(&out.reader, 0, LINE, &[0], 0), None);
+        assert_eq!(say(&[0]), None);
     }
 
     #[test]
@@ -195,7 +204,7 @@ mod tests {
         window.remote().new_turn(1, 0).unwrap();
         wait_for_the_end(&all.reader);
         assert_eq!(
-            tell(&all.reader, 0, LINE, &[], 0),
+            tell(&all.reader, all.sink.turns(), 0, LINE, &[], 0),
             Some(false),
             "an old turn"
         );

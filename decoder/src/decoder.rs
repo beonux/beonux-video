@@ -202,7 +202,9 @@ impl Decoder {
 
     /// The pictures came so late that the film was told without their size. Tell it again.
     fn complete(&mut self) {
-        let way = self.way.as_ref().filter(|_| self.told == Some(false));
+        // A song never has pictures, so there is nothing more to say of it.
+        let is_new = |way: &&Way| self.told == Some(false) && way.pictures().is_some();
+        let way = self.way.as_ref().filter(is_new);
         let told = way.and_then(|way| self.describe(way));
         self.told = told.or(self.told);
     }
@@ -279,7 +281,7 @@ impl Decoder {
             way.length(),
         );
         let bytes = write_film(&film);
-        let is_told = tell(&self.out.reader, self.turn, FILM, &bytes, 0);
+        let is_told = tell(&self.out.reader, way.turns(), self.turn, FILM, &bytes, 0);
         is_told
             .filter(|&is_told| is_told)
             .map(|_| film.size.is_some())

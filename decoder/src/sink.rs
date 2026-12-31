@@ -32,6 +32,8 @@ struct Ends {
     over: Vec<Option<u32>>,
     /// The film failed before it was over.
     failed: bool,
+    /// The turn and the time of the last bytes, such as a line of the subtitles.
+    told: (u32, u64),
 }
 
 impl Ends {
@@ -54,6 +56,7 @@ impl Turns {
                 begun: Vec::new(),
                 over: Vec::new(),
                 failed: false,
+                told: (0, 0),
             }),
             life: Life::default(),
         })
@@ -114,6 +117,20 @@ impl Turns {
     pub fn is_over(&self, turn: u32) -> bool {
         self.ends().are_over(turn)
     }
+
+    /// Send bytes that are due at `time`, or at the time of the last ones when that is later.
+    /// Nothing when this turn is over. The window hears nobody any more who speaks after the
+    /// end, or goes back in time.
+    pub fn in_order<T>(&self, turn: u32, time: u64, send: impl FnOnce(u64) -> T) -> Option<T> {
+        // The end is told only after this lock is open again.
+        let mut ends = self.ends();
+        if ends.are_over(turn) {
+            return None;
+        }
+        let last = if ends.told.0 == turn { ends.told.1 } else { 0 };
+        ends.told = (turn, time.max(last));
+        Some(send(ends.told.1))
+    }
 }
 
 /// One way out of the film: that of the pictures or that of the sound.
@@ -153,6 +170,11 @@ impl Sink {
     /// The time at which the film begins.
     pub fn start(&self) -> u64 {
         self.turns.start()
+    }
+
+    /// What all sinks of the film share.
+    pub fn turns(&self) -> &Turns {
+        &self.turns
     }
 
     /// Follow the jumps that come through this pad. A jump empties the film first, and only
@@ -268,6 +290,20 @@ mod tests {
             None,
             "it lies before the part that was asked for"
         );
+    }
+
+    #[test]
+    fn bytes_come_before_the_end_and_in_order() {
+        let turns = Turns::new(0, Some(0));
+        let sink = Sink::new(&turns);
+        turns.expect(1);
+        let send = |turn, time| turns.in_order(turn, time, |time| time);
+        // A film may say its subtitles in any order, and what it is comes at 0.
+        let times = [5, 9, 7, 0].map(|time| send(0, time));
+        assert_eq!(times, [Some(5), Some(9), Some(9), Some(9)]);
+        assert!(turns.end(sink.number, 0));
+        assert_eq!(send(0, 10), None, "the window has heard the end");
+        assert_eq!(send(1, 3), Some(3), "a jump begins anew");
     }
 
     #[test]

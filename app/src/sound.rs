@@ -36,6 +36,18 @@ const BEHIND: [&str; 4] = [
     "volume",
 ];
 
+/// One part from its name and its settings, such as `queue max-size-time=100000000`. GStreamer
+/// can read that by itself, but not the one that Audio Player brings along on a Mac.
+fn made(text: &str) -> Result<gst::Element, gst::glib::Error> {
+    let mut words = text.split_whitespace();
+    let part = gst::ElementFactory::make(words.next().unwrap_or_default());
+    let settings = words.filter_map(|word| word.split_once('='));
+    let part = settings.fold(part, |part, (name, value)| {
+        part.property_from_str(name, value)
+    });
+    part.build().map_err(broken)
+}
+
 /// A source of sound, and the parts behind it. `sink` is what plays it, as `gst-launch-1.0`
 /// writes it, such as `pulsesink`.
 fn parts(sink: &str) -> Result<(gst::Pipeline, AppSrc, gst::Element), gst::glib::Error> {
@@ -43,12 +55,8 @@ fn parts(sink: &str) -> Result<(gst::Pipeline, AppSrc, gst::Element), gst::glib:
         .format(gst::Format::Time)
         .stream_type(AppStreamType::Seekable)
         .build();
-    let sink = gst::parse::bin_from_description(sink, true).map(Cast::upcast);
-    let behind = BEHIND.iter().map(|part| gst::parse::launch(part));
-    let ways = [Ok(source.clone().upcast())]
-        .into_iter()
-        .chain(behind)
-        .chain([sink]);
+    let behind = BEHIND.into_iter().chain(sink.split(" ! ")).map(made);
+    let ways = [Ok(source.clone().upcast())].into_iter().chain(behind);
     let ways = ways.collect::<Result<Vec<_>, _>>()?;
     let volume = ways[BEHIND.len()].clone();
     let all = gst::Pipeline::new();
