@@ -268,6 +268,7 @@ The library refuses `unsafe`, opens no file and uses no network. The decoder is 
 - [User manual](docs/USER-MANUAL.md)
 - [Architecture](docs/ARCHITECTURE.md), and why [two versions of Rust](docs/adr/0001-two-oldest-rusts.md) and [a hand-over of our own](docs/adr/0002-hand-over.md)
 - [Threat model](docs/THREAT_MODEL.md)
+- [Dependencies](docs/DEPENDENCIES.md): what comes from elsewhere, and why
 - [Packaging](docs/PACKAGING.md)
 - [Plan](docs/IMPLEMENTATION-PLAN.md): what is done and what is left
 - [Benchmarks](docs/BENCHMARKS.md)
