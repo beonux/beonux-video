@@ -18,9 +18,9 @@ name = "beonux-video"
 path = "src/main.rs"
 
 [dependencies]
-beonux-common = { git = "https://github.com/beonux/beonux-common", rev = "cc77d2d" }
-beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "cc77d2d" }
-beonux-texts = { git = "https://github.com/beonux/beonux-common", rev = "cc77d2d" }
+beonux-common = { git = "https://github.com/beonux/beonux-common", rev = "d76fbf9" }
+beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "d76fbf9" }
+beonux-texts = { git = "https://github.com/beonux/beonux-common", rev = "d76fbf9" }
 beonux-video = { path = ".." }
 gst = { package = "gstreamer", version = "0.25", features = ["v1_24"] }
 gst-app = { package = "gstreamer-app", version = "0.25", features = ["v1_24"] }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The pictures of a film.
 
-use std::os::fd::BorrowedFd;
+use std::os::fd::{BorrowedFd, RawFd};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use beonux_common::handover::card::{Card, Plane};
@@ -72,10 +72,10 @@ impl Pictures {
             return Some(Shown::Copy);
         };
         let memory = buffer.peek_memory(0);
-        let memory = memory.downcast_memory_ref::<gst_allocators::DmaBufMemory>()?;
+        let number = open_file(memory)?;
         // SAFETY: the sample owns the open file, and it lives longer than this borrow.
         #[allow(unsafe_code)]
-        let file = unsafe { BorrowedFd::borrow_raw(memory.fd()) };
+        let file = unsafe { BorrowedFd::borrow_raw(number) };
         let mut cards = self.cards.lock().unwrap_or_else(PoisonError::into_inner);
         cards.show(turn, &card, file, sample.clone(), time).ok()
     }
@@ -111,6 +111,19 @@ impl Pictures {
         }
         fits.then_some((piece, parts))
     }
+}
+
+/// The open file of a buffer on the graphics card.
+#[cfg(target_os = "linux")]
+fn open_file(memory: &gst::MemoryRef) -> Option<RawFd> {
+    let memory = memory.downcast_memory_ref::<gst_allocators::DmaBufMemory>();
+    memory.map(|memory| memory.fd())
+}
+
+/// Only Linux has open files for them. Elsewhere GStreamer gives copies from the start.
+#[cfg(not(target_os = "linux"))]
+fn open_file(_: &gst::MemoryRef) -> Option<RawFd> {
+    None
 }
 
 /// Write one part of a picture, its light or its colours. In GStreamer its rows may be longer.

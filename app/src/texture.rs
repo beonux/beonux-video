@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Pictures of a film as GTK draws them.
 
+#[cfg(target_os = "linux")]
 use std::os::fd::AsRawFd;
+#[cfg(target_os = "linux")]
 use std::sync::{Arc, Mutex, PoisonError};
 
 use beonux_common::handover::words::{self, Part, Points};
@@ -41,7 +43,14 @@ pub fn colours([primaries, transfer, matrix, full]: [u8; 4], height: u32) -> gdk
     known.unwrap_or(gdk::ColorState::srgb())
 }
 
+/// Only Linux shares such a buffer. Elsewhere the window asks for copies.
+#[cfg(not(target_os = "linux"))]
+fn on_card(_: HeldCard, _: &gdk::Display) -> Option<gdk::Texture> {
+    None
+}
+
 /// Draw from the buffer of the decoder. It gets the buffer back when GTK is done with it.
+#[cfg(target_os = "linux")]
 fn on_card(held: HeldCard, display: &gdk::Display) -> Option<gdk::Texture> {
     let card = held.card();
     // The hand-over lets no card through whose form has no name, and GTK refuses 0.
@@ -67,10 +76,12 @@ fn on_card(held: HeldCard, display: &gdk::Display) -> Option<gdk::Texture> {
     built.inspect_err(|_| give_back(&kept)).ok()
 }
 
+#[cfg(target_os = "linux")]
 fn give_back(kept: &Mutex<Option<HeldCard>>) {
     drop(kept.lock().unwrap_or_else(PoisonError::into_inner).take());
 }
 
+#[cfg(target_os = "linux")]
 #[allow(unsafe_code)]
 fn with_file(
     builder: gdk::DmabufTextureBuilder,
@@ -82,6 +93,7 @@ fn with_file(
     unsafe { builder.set_fd(plane, held.file().as_raw_fd()) }
 }
 
+#[cfg(target_os = "linux")]
 #[allow(unsafe_code)]
 fn build(
     builder: gdk::DmabufTextureBuilder,
