@@ -72,7 +72,7 @@ cargo build --release --workspace
 
 ## Requirements
 
-Rust 1.85 or later, the version of Debian Stable, Git and Make. The library uses no crates but [beonux-common](https://github.com/beonux/beonux-common). The decoder needs Linux, Rust 1.92, and GStreamer 1.24 or later with its base, good, bad and libav parts. The window needs GTK 4.20 as well, and a sound server that understands PulseAudio, such as PipeWire.
+Rust 1.92 or later builds everything, with Git and Make. The library alone builds with 1.85, the version of Debian Stable. The library uses no crates but [beonux-common](https://github.com/beonux/beonux-common). The decoder needs Linux, Rust 1.92, and GStreamer 1.24 or later with its base, good, bad and libav parts. The window needs GTK 4.20 as well, and a sound server that understands PulseAudio, such as PipeWire.
 
 ---
 
@@ -89,14 +89,14 @@ A window opens and plays a film of two seconds. Name any film of yours in its pl
 cargo run --example watch
 ```
 
-The example lets a film of ninety minutes play, stop, jump and play faster, in one moment. It prints the places and shows no picture.
+The example goes through a film of ninety minutes at once: it plays, stops, jumps and plays faster. It prints the places and shows no picture.
 
 ```sh
 cargo build --release -p beonux-video-decoder --bins --examples
 target/release/examples/listen decoder/tests/films/h264.mp4
 ```
 
-The last one opens a film without a window, and says how many pictures and how much sound came.
+This program opens a film without a window, and says how many pictures and how much sound came.
 
 ---
 
@@ -267,7 +267,7 @@ The library refuses `unsafe`, opens no file and uses no network. The decoder is 
 
 ## Documentation
 
-- [User manual](docs/USER-MANUAL.md). Also [in the Beonux handbook](https://docs.beonux.com/manuals/video/) from release 0.0.1 on
+- [User manual](docs/USER-MANUAL.md). Also in [the Beonux handbook](https://docs.beonux.com/manuals/video/)
 - [Architecture](docs/ARCHITECTURE.md), and why [two versions of Rust](docs/adr/0001-two-oldest-rusts.md) and [a hand-over of our own](docs/adr/0002-hand-over.md)
 - [Threat model](docs/THREAT_MODEL.md)
 - [Dependencies](docs/DEPENDENCIES.md): what comes from elsewhere, and why

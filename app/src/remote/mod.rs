@@ -20,6 +20,8 @@ mod bus;
 mod facts;
 #[cfg(target_os = "macos")]
 mod mac;
+#[cfg(target_os = "macos")]
+pub use mac::follow_the_look;
 mod order;
 
 use bus::Bus;
