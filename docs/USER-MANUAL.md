@@ -35,7 +35,7 @@ The media keys of your keyboard work too, and so do the controls on the lock scr
 
 When a film has more than one sound, or subtitles, a button for them stands in the bar. The menu has the same list. No subtitles are shown until you choose some.
 
-You can bring your own: put a `.srt` or `.vtt` file beside the film with the same name, such as `Holiday.srt` or `Holiday.fr.srt` for `Holiday.mp4`. Up to eight are offered.
+You can bring your own. Put a `.srt` or `.vtt` file with the same name beside the film. For `Holiday.mp4` that is `Holiday.srt`, or `Holiday.fr.srt`. The player offers up to eight.
 
 ## Go on where you stopped
 
