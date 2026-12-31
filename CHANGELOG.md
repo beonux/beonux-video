@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- A release has its list of parts as CycloneDX too, beside SPDX. Tests hold the text of a release, both lists and the form of the pages.
 - Films also play on Fedora, which keeps the parts of GStreamer in `/usr/lib64`: the locked process may read that folder.
 - [COMPARISON.md](docs/COMPARISON.md) has the steps for people who come from another player.
 - CI checks the form of every page.

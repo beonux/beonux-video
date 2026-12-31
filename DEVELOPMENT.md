@@ -28,6 +28,12 @@ SHOTS=/tmp/pictures cargo test -p beonux-video-app --test window -- "narrow wind
 
 An editor that knows containers opens `.devcontainer`, which has all that these commands need except Lean, Anneal and the fuzzers.
 
+## Why 100 percent
+
+The decoder opens files that strangers made. So the limit of `make coverage` is every line and every region, and not a number below it. With 95 percent, each change would need somebody to decide which lines may stay out, and those are the ones for a broken file or a full disk.
+
+A line that no test can reach is written in another way or taken out. The number says only that each line ran. Whether the answer was right is for the tests themselves, the fuzzer and the proofs.
+
 ## A release
 
 1. The branch `feat/v<next>` holds everything for the release. Raise `version` in Cargo.toml by 0.0.1; `make pages` names every other file that must follow.
