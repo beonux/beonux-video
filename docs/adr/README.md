@@ -1,0 +1,10 @@
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+
+# Decisions (beonux-video)
+
+Each page says what was decided, why, and what follows from it. A decision that no longer holds stays here and names the one that replaced it.
+
+| Decision | Date |
+| :--- | :--- |
+| [0001: Rust 1.85 for the library, 1.92 for the window](0001-two-oldest-rusts.md) | 2026-12-30 |
+| [0002: A hand-over of our own, and the window plays the sound](0002-hand-over.md) | 2026-12-29 |

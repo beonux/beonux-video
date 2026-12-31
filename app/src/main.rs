@@ -10,8 +10,8 @@ use beonux_video_app::program::run;
 use beonux_video_app::start::find::folder;
 use beonux_video_app::window::{Setup, CALM};
 
-/// Where a distribution puts the program that reads films.
-const INSTALLED: &str = "/usr/lib/beonux-video/beonux-video-decoder";
+/// Where a distribution puts the program that reads films, seen from this one.
+const INSTALLED: &str = "../lib/beonux-video/beonux-video-decoder";
 
 /// The decoder lies beside this program after a build, and in a folder of its own on a
 /// computer where it is installed.
@@ -21,7 +21,7 @@ fn decoder() -> PathBuf {
     if beside.is_file() {
         beside
     } else {
-        INSTALLED.into()
+        here.with_file_name(INSTALLED)
     }
 }
 

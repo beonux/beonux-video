@@ -364,9 +364,8 @@ impl Window {
         let number = self.imp().film.get();
         let window = glib::SendWeakRef::from(self.downgrade());
         let tell = passed_on(move |news| {
-            if let Some(window) = window.upgrade() {
-                window.hear(number, news);
-            }
+            // News can still be on its way when the window has gone.
+            window.upgrade().inspect(|window| window.hear(number, news));
         });
         let setup = &self.parts().setup;
         let player = Player::open(film, &setup.decoder, &setup.sink, tell);

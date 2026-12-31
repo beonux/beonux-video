@@ -15,7 +15,9 @@
 # make anneal    what is proved about the compiled Rust, checked by Anneal
 # make licences  every file names its licence (reuse)
 
-.PHONY: check test app build install verify-install window fmt lint doc deny complexity dependencies names pages coverage bench seeds fuzz damage lean anneal licences clean
+.PHONY: uninstall check test app build install verify-install window fmt lint doc deny complexity dependencies names pages coverage bench seeds fuzz damage lean anneal licences clean
+PREFIX ?= /usr
+DESTDIR ?=
 
 # The library and the decoder build without GTK. `make window` is for the window.
 CORE := -p beonux-video -p beonux-video-decoder
@@ -33,16 +35,32 @@ app:
 
 # The window looks for its decoder in /usr/lib/beonux-video, so there is no other prefix.
 install: app
-	@install -Dm0755 target/release/beonux-video "$(DESTDIR)/usr/bin/beonux-video"
-	@install -Dm0755 target/release/beonux-video-decoder "$(DESTDIR)/usr/lib/beonux-video/beonux-video-decoder"
-	@install -Dm0644 app/data/org.beonux.Video.desktop "$(DESTDIR)/usr/share/applications/org.beonux.Video.desktop"
-	@install -Dm0644 man/beonux-video.1 "$(DESTDIR)/usr/share/man/man1/beonux-video.1"
-	@install -Dm0644 -t "$(DESTDIR)/usr/share/licenses/beonux-video" LICENSES/MIT.txt LICENSES/Apache-2.0.txt
+	@install -Dm0755 target/release/beonux-video "$(DESTDIR)$(PREFIX)/bin/beonux-video"
+	@install -Dm0755 target/release/beonux-video-decoder "$(DESTDIR)$(PREFIX)/lib/beonux-video/beonux-video-decoder"
+	@install -Dm0644 app/data/org.beonux.Video.desktop "$(DESTDIR)$(PREFIX)/share/applications/org.beonux.Video.desktop"
+	@install -Dm0644 man/beonux-video.1 "$(DESTDIR)$(PREFIX)/share/man/man1/beonux-video.1"
+	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/licenses/beonux-video" LICENSES/MIT.txt LICENSES/Apache-2.0.txt
+	@install -Dm0644 completions/beonux-video.bash "$(DESTDIR)$(PREFIX)/share/bash-completion/completions/beonux-video"
+	@install -Dm0644 completions/beonux-video.fish "$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/beonux-video.fish"
+	@install -Dm0644 completions/_beonux-video "$(DESTDIR)$(PREFIX)/share/zsh/site-functions/_beonux-video"
+
+uninstall:
+	@rm -f "$(DESTDIR)$(PREFIX)/bin/beonux-video" \
+		"$(DESTDIR)$(PREFIX)/share/applications/org.beonux.Video.desktop" \
+		"$(DESTDIR)$(PREFIX)/share/bash-completion/completions/beonux-video" \
+		"$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/beonux-video.fish" \
+		"$(DESTDIR)$(PREFIX)/share/man/man1/beonux-video.1" \
+		"$(DESTDIR)$(PREFIX)/share/zsh/site-functions/_beonux-video"
+	@rm -rf "$(DESTDIR)$(PREFIX)/share/licenses/beonux-video" "$(DESTDIR)$(PREFIX)/lib/beonux-video"
 
 verify-install:
-	@$(MAKE) --no-print-directory install DESTDIR="$(CURDIR)/target/stage"
+	@rm -rf target/stage
+	@$(MAKE) --no-print-directory install PREFIX=/usr DESTDIR="$(CURDIR)/target/stage"
 	@python3 -I scripts/check_install.py target/stage
 	@python3 -I scripts/check_manual.py man/beonux-video.1 target/stage/usr/bin/beonux-video --help-all
+	@python3 -I scripts/check_completions.py target/stage/usr/bin/beonux-video
+	@$(MAKE) --no-print-directory uninstall PREFIX=/usr DESTDIR="$(CURDIR)/target/stage"
+	@python3 -I scripts/check_install.py target/stage --gone
 
 window:
 	@cargo clippy -p beonux-video-app --all-targets --locked -- -D warnings
