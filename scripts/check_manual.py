@@ -44,14 +44,18 @@ def commands_in(text: str, name: str) -> set[str]:
     return set(re.findall(rf"^\s*(?:Usage: )?{re.escape(name)} ([a-z]+)\b", text, re.M))
 
 
+def shown_in(page: Path) -> str:
+    """The words of a page as a person reads them: without its fonts, its notes and its written dashes."""
+    shown = re.sub(r"\\f[A-Z]|\\&", "", page.read_text(encoding="utf-8")).replace("\\-", "-")
+    return "\n".join(line for line in shown.splitlines() if not line.startswith('.\\"'))
+
+
 def main() -> int:
+    """Compare the page with the help of its program, and say what differs."""
     page, program = Path(sys.argv[1]), sys.argv[2]
     ask = sys.argv[3] if len(sys.argv) > 3 else "--help"
-    source = page.read_text(encoding="utf-8")
     faults = [f"layout: {line}" for line in complaints_about(page)]
-    shown = re.sub(r"\\f[A-Z]|\\&", "", source).replace("\\-", "-")
-    shown = "\n".join(line for line in shown.splitlines() if not line.startswith('.\\"'))
-    said = help_of(program, ask)
+    shown, said = shown_in(page), help_of(program, ask)
     wanted, written = set(OPTION.findall(said)), set(OPTION.findall(shown))
     faults += [f"the help has {name}, the page does not" for name in sorted(wanted - written)]
     faults += [f"the page has {name}, the help does not" for name in sorted(written - wanted - {ask})]

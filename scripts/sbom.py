@@ -98,13 +98,24 @@ def relation(first: str, kind: str, second: str) -> dict:
     return {"spdxElementId": first, "relationshipType": kind, "relatedSpdxElement": second}
 
 
-def main() -> int:
+def crates_of_ours() -> dict:
+    """What Cargo says of this workspace, without the tools that are only for its own work."""
     call = ("cargo", "metadata", "--locked", "--format-version=1", "--filter-platform=x86_64-unknown-linux-gnu")
     metadata = json.loads(said_by(*call))
     tools = {crate["id"] for crate in metadata["packages"] if crate["source"] is None and crate["name"] in TOOLS}
     metadata["workspace_members"] = sorted(set(metadata["workspace_members"]) - tools)
+    return metadata
+
+
+def checksums() -> dict[tuple[str, str], str]:
+    """The checksum of each crate from outside, by its name and version."""
     lock = tomllib.loads((ROOT / "Cargo.lock").read_text(encoding="utf-8"))
-    sums = {(part["name"], part["version"]): part["checksum"] for part in lock["package"] if "checksum" in part}
+    return {(part["name"], part["version"]): part["checksum"] for part in lock["package"] if "checksum" in part}
+
+
+def main() -> int:
+    """Write the list of parts to the standard output."""
+    metadata, sums = crates_of_ours(), checksums()
     crates = {crate["id"]: crate for crate in metadata["packages"]}
     seen, needs = needed_by(metadata)
     first = min((crates[key] for key in metadata["workspace_members"]), key=lambda crate: len(crate["manifest_path"]))
