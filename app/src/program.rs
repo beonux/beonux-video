@@ -76,5 +76,5 @@ pub fn run(setup: Setup) -> glib::ExitCode {
             window.appear();
         }
     });
-    app.run()
+    beonux_look::portal::run(&app)
 }

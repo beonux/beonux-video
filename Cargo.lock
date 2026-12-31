@@ -17,12 +17,12 @@ checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 [[package]]
 name = "beonux-common"
 version = "0.0.1"
-source = "git+https://github.com/beonux/beonux-common?rev=d4fd361#d4fd36189f094f17163a5ca3950728ad59719078"
+source = "git+https://github.com/beonux/beonux-common?rev=0a2b31f#0a2b31fb3b04f8c0f35138305525e825ca719f86"
 
 [[package]]
 name = "beonux-look"
 version = "0.0.1"
-source = "git+https://github.com/beonux/beonux-common?rev=d4fd361#d4fd36189f094f17163a5ca3950728ad59719078"
+source = "git+https://github.com/beonux/beonux-common?rev=0a2b31f#0a2b31fb3b04f8c0f35138305525e825ca719f86"
 dependencies = [
  "field-offset",
  "gtk4",
@@ -31,7 +31,7 @@ dependencies = [
 [[package]]
 name = "beonux-texts"
 version = "0.0.1"
-source = "git+https://github.com/beonux/beonux-common?rev=d4fd361#d4fd36189f094f17163a5ca3950728ad59719078"
+source = "git+https://github.com/beonux/beonux-common?rev=0a2b31f#0a2b31fb3b04f8c0f35138305525e825ca719f86"
 
 [[package]]
 name = "beonux-video"

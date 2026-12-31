@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The window comes after a second where the portal of the desktop does not answer. It did not come at all there.
 - The end of a film is told even when the part that says so was missed once. The film would have been called broken after four seconds, or have
   stood at its last picture.
 - The bar fits a quarter of a small screen, 304 wide. Its buttons were cut off at both ends there, and the line had no length. The time now
