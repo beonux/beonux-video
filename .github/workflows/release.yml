@@ -175,4 +175,4 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f "tag_name=$GITHUB_REF_NAME" --jq .body > "$RUNNER_TEMP/changes.md"
           scripts/release.sh beonux-video notes "$RUNNER_TEMP/changes.md" > "$RUNNER_TEMP/notes.md"
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
-            --title "beonux-video ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md" dist/*
+            --title "beonux-video ${GITHUB_REF_NAME#v} (Prodigy)" --notes-file "$RUNNER_TEMP/notes.md" dist/*
