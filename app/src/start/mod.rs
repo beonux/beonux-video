@@ -18,7 +18,7 @@ use gtk::{gio, glib, Align, Orientation};
 use crate::texts::{left, long};
 use crate::texture::texture;
 use find::{Film, Found, CONTINUED, NEW};
-use peek::{peek, Peek};
+use peek::{peek, Missed, Peek};
 use poster::{shrunk, Poster, Shelf};
 
 /// What the page says above the films that go on.
@@ -27,6 +27,8 @@ pub const CONTINUE: &str = "Continue";
 pub const NEWEST: &str = "New in Videos";
 /// A picture has so many points for each one of the page, for screens with small ones.
 const FINE: f32 = 2.0;
+/// So often is a film looked at that takes too long.
+const LOOKS: usize = 3;
 
 /// A film on the page.
 #[derive(Clone, Debug)]
@@ -134,21 +136,29 @@ impl Tile {
     }
 
     /// Look into the film. A graphics card that cannot share its picture is asked for a copy.
-    async fn look(&self, decoder: &Path, language: &Language, is_wanted: impl Fn() -> bool) {
+    /// True when it took too long, so that another look may help.
+    async fn look(
+        &self,
+        decoder: &Path,
+        language: &Language,
+        is_wanted: impl Fn() -> bool,
+    ) -> bool {
         for has_copies in [false, true] {
             let (path, decoder) = (self.film.path.clone(), decoder.to_owned());
             let stopped = self.film.stopped;
             let look = move || peek(&path, &decoder, stopped, has_copies);
-            let seen = gio::spawn_blocking(look).await.ok().flatten();
+            let seen = gio::spawn_blocking(look).await;
             // The page may be gone by now.
-            let Some(seen) = seen.filter(|_| is_wanted()) else {
-                return;
+            let seen = match seen.unwrap_or(Err(Missed::Unreadable)) {
+                Ok(seen) if is_wanted() => seen,
+                missed => return matches!(missed, Err(Missed::Late)),
             };
             self.tell(seen.film.length, language);
             if self.show(seen) {
-                return;
+                break;
             }
         }
+        false
     }
 
     /// Show the picture. False when the window cannot read it.
@@ -237,14 +247,20 @@ impl Start {
         }
         self.all.set_visible(true);
         let (start, mine) = (Rc::clone(self), self.count.get());
-        let tiles = self.tiles();
+        let mut tiles = self.tiles();
         glib::spawn_future_local(async move {
-            for tile in tiles {
-                let is_wanted = || start.count.get() == mine;
-                if !is_wanted() {
-                    return;
+            let is_wanted = || start.count.get() == mine;
+            for _ in 0..LOOKS {
+                let mut late = Vec::new();
+                for tile in tiles {
+                    if !is_wanted() {
+                        return;
+                    }
+                    if tile.look(&decoder, &start.language, is_wanted).await {
+                        late.push(tile);
+                    }
                 }
-                tile.look(&decoder, &start.language, is_wanted).await;
+                tiles = late;
             }
         });
     }

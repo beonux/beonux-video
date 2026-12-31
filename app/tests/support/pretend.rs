@@ -117,6 +117,7 @@ impl Pretend {
             "film" | "silent-film" | "heard-film" | "endless-film" => {
                 self.send(FILM, &film(word));
             }
+            "nothing" => (),
             "no-film" => self.send(FILM, &[7; 3]),
             "bytes" => self.send(99, &[7; 3]),
             "note" => self.reader.note(self.turn, 99, 7).unwrap(),

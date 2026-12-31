@@ -16,7 +16,7 @@ use crate::player::Player;
 use crate::reader::News;
 use crate::window::now;
 
-/// A film that needs longer goes without a picture.
+/// A film that needs longer lets the others go first.
 const PATIENCE: Duration = Duration::from_secs(3);
 /// The first pictures of a film are often black. This part of it in a thousand is not.
 const INSIDE: u64 = 146;
@@ -30,16 +30,35 @@ pub struct Peek {
     pub film: Film,
 }
 
+/// Why there is no picture.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Missed {
+    /// It took too long. On a computer with much to do the next look may be in time.
+    Late,
+    /// This file has none, or it cannot be read.
+    Unreadable,
+}
+
 /// Look into the film where a person stopped, or a little behind its beginning. This waits for
 /// the decoder, so call it on a thread of its own. With `has_copies` the picture does not stay
 /// on the graphics card.
-#[must_use]
-pub fn peek(path: &Path, decoder: &Path, stopped: Option<Time>, has_copies: bool) -> Option<Peek> {
-    let film = opened(path)?;
+///
+/// # Errors
+///
+/// Why there is no picture.
+pub fn peek(
+    path: &Path,
+    decoder: &Path,
+    stopped: Option<Time>,
+    has_copies: bool,
+) -> Result<Peek, Missed> {
+    let film = opened(path).ok_or(Missed::Unreadable)?;
     let (tell, heard) = mpsc::sync_channel(MOST);
     let tell = move |news| tell.send(news).unwrap_or_default();
     // Nobody hears it.
-    let mut player = Player::open(film, decoder, "fakesink", tell).ok()?;
+    let Ok(mut player) = Player::open(film, decoder, "fakesink", tell) else {
+        return Err(Missed::Unreadable);
+    };
     player.pause(now());
     if has_copies {
         player.hear(News::Copies, now());
@@ -48,13 +67,14 @@ pub fn peek(path: &Path, decoder: &Path, stopped: Option<Time>, has_copies: bool
     loop {
         // A decoder that never stops talking does not hold this for longer.
         let left = end.checked_duration_since(Instant::now());
-        let news = left.and_then(|left| heard.recv_timeout(left).ok())?;
+        let news = left.and_then(|left| heard.recv_timeout(left).ok());
+        let news = news.ok_or(Missed::Late)?;
         if let Some(picture) = step(&mut player, news, stopped) {
             let film = player.playing().film().clone();
-            return Some(Peek { picture, film });
+            return Ok(Peek { picture, film });
         }
         if player.trouble().is_some() {
-            return None;
+            return Err(Missed::Unreadable);
         }
     }
 }

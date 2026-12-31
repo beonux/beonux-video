@@ -3,6 +3,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use beonux_video::film::{Time, SECOND};
 use beonux_video::Places;
@@ -203,6 +204,27 @@ pub fn endless() {
     fs::remove_dir_all(memory()).unwrap();
 }
 
+/// The computer has much to do, and the first look at a film is too late. The next one is not.
+pub fn late() {
+    fs::create_dir_all(folder()).unwrap();
+    let late = folder().join("Late.mp4");
+    fs::write(&late, "nothing").unwrap();
+    let mut setup = setup("en_GB.UTF-8");
+    setup.films = folder();
+    setup.decoder = std::env::current_exe().unwrap();
+    let window = made(setup, (1165, 720));
+    until("the film", || window.start_page().tiles().len() == 1);
+    let start = Instant::now();
+    until("the first look has begun", || {
+        start.elapsed() > Duration::from_secs(1)
+    });
+    assert!(!window.start_page().tiles()[0].poster.is_filled());
+    fs::write(&late, "film copy").unwrap();
+    until_filled(&window, 1);
+    drop(window);
+    fs::remove_dir_all(memory()).unwrap();
+}
+
 /// Without a film in the folder the window asks for one. Nothing is said before that is known.
 pub fn without_films() {
     let window = at_home(&[], "en_GB.UTF-8", (1165, 720));
@@ -229,8 +251,8 @@ pub fn peeks() {
         }
     }
     for name in ["words.srt", "nobody.mp4", ""] {
-        assert!(peek(&film(name), &decoder, None, false).is_none(), "{name}");
+        assert!(peek(&film(name), &decoder, None, false).is_err(), "{name}");
     }
     let nowhere = Path::new("/nowhere/decoder");
-    assert!(peek(&film("h264.mp4"), nowhere, None, false).is_none());
+    assert!(peek(&film("h264.mp4"), nowhere, None, false).is_err());
 }

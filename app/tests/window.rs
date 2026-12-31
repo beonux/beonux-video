@@ -41,7 +41,7 @@ mod words;
 /// What is tried, and how.
 use gtk::glib;
 
-const TRIES: [(&str, fn()); 74] = [
+const TRIES: [(&str, fn()); 75] = [
     ("an empty window asks for a film", looks::empty),
     (
         "every control has room for a finger",
@@ -65,6 +65,7 @@ const TRIES: [(&str, fn()); 74] = [
     ("the places are forgotten", start::forgets),
     ("a file that is no film says so", start::unreadable),
     ("a film without a length has a picture", start::endless),
+    ("a film that was too slow is looked at again", start::late),
     ("the first page asks for a film", start::without_films),
     ("a slow disk leaves no window empty", start::slow),
     ("the place of a film on a key is forgotten", start::away),

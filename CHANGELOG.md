@@ -32,3 +32,4 @@ All notable changes to this project will be documented in this file.
 - Keep a little room between a knob at its end and the time beside it, and let the pressed knob and the pressed film look so.
 - Never write over a list of places that is there and cannot be read. It counted as empty, and the next film replaced it.
 - Take every size from the golden steps: the names below the films are 13 and not 15, and the menu is 233 wide.
+- Look again at a film on the start page that was too slow for its picture, once the others have theirs. On a computer with much to do it stayed without one.
