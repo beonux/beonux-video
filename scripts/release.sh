@@ -53,6 +53,8 @@ program)
     # No folder of the computer that builds stays in the program.
     export RUSTFLAGS="--remap-path-prefix=$PWD=/usr/src/$name --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/usr/src/cargo"
     make --no-print-directory install PREFIX=/usr DESTDIR="$stage/$name-$version-$system"
+    # Most crates ask that their licence goes along with the program.
+    python3 -I scripts/crate_licences.py > "$stage/$name-$version-$system/usr/share/licenses/$name/crates.txt"
     pack "$name-$version-$system.tar.gz" "$stage" "$name-$version-$system"
     ;;
 sums)

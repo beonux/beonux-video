@@ -9,7 +9,7 @@ arch=('x86_64' 'aarch64')
 url='https://github.com/beonux/beonux-video'
 license=('MIT OR Apache-2.0')
 depends=('gcc-libs' 'glib2' 'glibc' 'gst-libav' 'gst-plugins-bad-libs' 'gst-plugins-base' 'gst-plugins-good' 'gstreamer' 'gtk4>=1:4.20')
-makedepends=('cargo')
+makedepends=('cargo' 'python')
 optdepends=('gst-plugin-va: read films with the graphics chip'
             'pipewire-pulse: sound')
 # Cargo strips the programs.
@@ -40,4 +40,6 @@ check() {
 package() {
     _enter
     make install PREFIX=/usr DESTDIR="$pkgdir"
+    # Most crates ask that their licence goes along with the program.
+    python3 -I scripts/crate_licences.py > "$pkgdir/usr/share/licenses/$pkgname/crates.txt"
 }

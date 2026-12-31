@@ -36,7 +36,7 @@ The last line asks GitHub whether our release workflow built the file.
 
 | To build | To run |
 | :--- | :--- |
-| Rust 1.92 or later, make, pkg-config | Linux 6.2 or later, for the lock |
+| Rust 1.92 or later, make, pkg-config, Python 3 | Linux 6.2 or later, for the lock |
 | GTK 4.20 or later, with its headers | GTK 4.20 or later |
 | GStreamer 1.24 or later and its base plugins, with headers | GStreamer with the base, good and libav plugins, and the readers for MPEG and TS from the bad ones |
 | | A sound server that understands PulseAudio, such as PipeWire |
@@ -67,7 +67,7 @@ Please keep `Cargo.lock`. The build uses `--locked`, and only these versions are
 | `/usr/share/applications/org.beonux.Video.desktop` | The entry in the menu |
 | `/usr/share/man/man1/beonux-video.1` | The manual page |
 | `/usr/share/bash-completion/completions/`, `/usr/share/fish/vendor_completions.d/`, `/usr/share/zsh/site-functions/` | What each shell offers on Tab |
-| `/usr/share/licenses/beonux-video/` | The licences |
+| `/usr/share/licenses/beonux-video/` | The licences. The recipes add `crates.txt`, with the licence text of every crate inside the program, as most of them ask |
 
 `make verify-install` compares an installation with this list.
 

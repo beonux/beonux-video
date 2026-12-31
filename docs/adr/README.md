@@ -8,3 +8,4 @@ Each page says what was decided, why, and what follows from it. A decision that 
 | :--- | :--- |
 | [0001: Rust 1.85 for the library, 1.92 for the window](0001-two-oldest-rusts.md) | 2026-12-30 |
 | [0002: A hand-over of our own, and the window plays the sound](0002-hand-over.md) | 2026-12-29 |
+| [0003: The window takes the shape of the film](0003-window-takes-the-shape-of-the-film.md) | 2026-12-30 |

@@ -63,7 +63,7 @@
 Nothing is released yet. Until then, build it yourself. [The plan](docs/IMPLEMENTATION-PLAN.md) says what is left, and [the page for packagers](docs/PACKAGING.md) how it gets into a distribution.
 
 ```sh
-git clone --branch feat/v0.0.1 https://github.com/beonux/beonux-video.git
+git clone https://github.com/beonux/beonux-video.git
 cd beonux-video
 cargo build --release --workspace
 ```
@@ -267,7 +267,7 @@ The library refuses `unsafe`, opens no file and uses no network. The decoder is 
 
 ## Documentation
 
-- [User manual](docs/USER-MANUAL.md)
+- [User manual](docs/USER-MANUAL.md). Also [in the Beonux handbook](https://docs.beonux.com/manuals/video/) from release 0.0.1 on
 - [Architecture](docs/ARCHITECTURE.md), and why [two versions of Rust](docs/adr/0001-two-oldest-rusts.md) and [a hand-over of our own](docs/adr/0002-hand-over.md)
 - [Threat model](docs/THREAT_MODEL.md)
 - [Dependencies](docs/DEPENDENCIES.md): what comes from elsewhere, and why
