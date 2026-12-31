@@ -24,6 +24,18 @@ fn until_as_large(window: &Window, size: (i32, i32)) {
     }
 }
 
+/// A film that is made small before its size is known is a square for a moment, and then takes its shape.
+pub fn learns_its_shape() {
+    let window = empty("en_GB.UTF-8", (1165, 720));
+    window.open(&film("long.mp4"));
+    window.set_small(true);
+    assert_eq!(window.default_size(), (300, 300));
+    until("the shape of the film", || {
+        window.default_size() == (377, 212)
+    });
+    assert!(window.is_small());
+}
+
 /// One press makes it small, every control works there, and one press brings the old size back.
 pub fn shrinks() {
     let window = playing("long.mp4");

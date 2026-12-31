@@ -91,7 +91,10 @@ pub fn made(setup: Setup, size: (i32, i32)) -> Stage {
 pub fn playing(name: &str) -> Stage {
     let window = empty("en_GB.UTF-8", (1165, 720));
     window.open(&film(name));
-    until("a picture", || window.screen().is_filled());
+    // The size can be told a moment after the first picture, when the computer is busy.
+    until("a picture and its size", || {
+        window.screen().is_filled() && window.screen().size().0 > 0.0
+    });
     window
 }
 
