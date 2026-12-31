@@ -1,5 +1,5 @@
 # A signed tag makes a draft of a release, and the owner publishes it. Started by hand, or by a
-# pull request that changes these files, this is a trial: the same files, kept for a week with the
+# change of these files, this is a trial: the same files, kept for a week with the
 # run, and nothing else. No step here publishes a crate: the family goes to crates.io together,
 # by the owner.
 name: Release
@@ -7,6 +7,8 @@ name: Release
 on:
   push:
     tags: ["v*"]
+    branches: ["night/**"]
+    paths: [".github/workflows/release.yml", "scripts/release.sh", "scripts/sbom.py", "pkg/**"]
   pull_request:
     paths: [".github/workflows/release.yml", "scripts/release.sh", "scripts/sbom.py", "pkg/**"]
   workflow_dispatch:
@@ -36,7 +38,7 @@ jobs:
       - name: Every file names the same version
         run: python3 -I scripts/check_versions.py
       - name: The tag is signed and names that version, and all checks of its commit passed
-        if: github.event_name == 'push'
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -114,7 +116,7 @@ jobs:
 
   draft:
     name: Draft of the release
-    if: github.event_name == 'push'
+    if: github.ref_type == 'tag'
     needs: sums
     runs-on: ubuntu-latest
     timeout-minutes: 10
