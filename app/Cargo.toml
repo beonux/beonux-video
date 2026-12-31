@@ -18,13 +18,20 @@ name = "beonux-video"
 path = "src/main.rs"
 
 [dependencies]
-beonux-common = { git = "https://github.com/beonux/beonux-common", rev = "d76fbf9" }
-beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "d76fbf9" }
-beonux-texts = { git = "https://github.com/beonux/beonux-common", rev = "d76fbf9" }
+beonux-common = { git = "https://github.com/beonux/beonux-common", rev = "d4fd361" }
+beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "d4fd361" }
+beonux-texts = { git = "https://github.com/beonux/beonux-common", rev = "d4fd361" }
 beonux-video = { path = ".." }
 gst = { package = "gstreamer", version = "0.25", features = ["v1_24"] }
 gst-app = { package = "gstreamer-app", version = "0.25", features = ["v1_24"] }
 gtk = { package = "gtk4", version = "=0.11.5", features = ["v4_20"] }
+
+# The media keys and the control centre of macOS. See src/remote/mac.rs.
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6.2"
+objc2 = "0.6.5"
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSDictionary", "NSString", "NSValue"] }
+objc2-media-player = { version = "0.3.2", default-features = false, features = ["std", "block2", "MPMediaItem", "MPNowPlayingInfoCenter", "MPRemoteCommand", "MPRemoteCommandCenter", "MPRemoteCommandEvent"] }
 
 [lints.rust]
 unsafe_code = "deny"

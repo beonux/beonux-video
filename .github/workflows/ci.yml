@@ -118,6 +118,25 @@ jobs:
           rustup toolchain install 1.92.0 --profile minimal
           cargo +1.92.0 build --locked -p beonux-video-app
 
+  # The rules of playing and the media keys of macOS, which Audio Player takes from here.
+  mac:
+    name: What Audio Player uses on a Mac
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: GStreamer and GTK
+        run: brew install --quiet gstreamer gtk4
+      - run: cargo clippy --locked --lib -p beonux-video -p beonux-video-app -p beonux-video-decoder -- -D warnings
+      - run: cargo clippy --locked --lib --profile test -p beonux-video-app -- -D warnings
+      - run: cargo test --locked --lib --no-fail-fast -p beonux-video -p beonux-video-app
+
   # The numbers of a shared runner say nothing; that every benchmark runs does.
   bench:
     name: make bench

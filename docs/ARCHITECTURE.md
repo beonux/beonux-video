@@ -115,7 +115,7 @@ Subtitles inside the film and `.srt` or `.vtt` files beside it are drawn by the 
 
 The style that all Beonux apps share gives its ten colours names. A set of colours (`src/tint.rs`) gives the same names other values, and `Dress` in the window lays it over every window of the program, so the layout never changes. Three sets are always the same: Amber, Paper and Meadow. One comes from the cover of an album: only its hue, the strongest of 24, while how light each colour is stands fixed in OKLCH. So text has a contrast of at least 7 to 1 with every cover; a test measures 3,600 hues in dark and light. The menu of Video Player offers our own colours and the three, and that of Audio Player the cover as well; the choice is one word in `~/.local/share/beonux-video/colours`, and all windows wear it at once. A cover without colours gives none, and the window keeps our own. Audio Player takes both parts from here.
 
-The computer does not dim its screen or go to sleep while a film plays. The media keys and the lock screen reach the app through MPRIS 2.2. The bus knows programs and not windows, so with several films the window that was used last answers. Only files of this computer are opened that way, and a value outside its range is brought into it. Files, sleep and the rest of the desktop are asked through portals, so the app runs on other Linux desktops too.
+The computer does not dim its screen or go to sleep while a film plays. The media keys and the lock screen reach the app through MPRIS 2.2. The bus knows programs and not windows, so with several films the window that was used last answers. Only files of this computer are opened that way, and a value outside its range is brought into it. On a Mac, where Audio Player uses this part, the same orders come from the Media Player framework; `app/src/remote/mac.rs` is the only file that calls it. Files, sleep and the rest of the desktop are asked through portals, so the app runs on other Linux desktops too.
 
 ## What it does not do
 
@@ -143,6 +143,8 @@ Two limits are not kept yet. In a 4K film in AV1 with a single whole picture at 
 Approved by name on 29 December 2026: the crates `gtk4`, `gstreamer` and `gstreamer-play`, and in the image `gstreamer`, `gst-plugins-base`, `gst-plugins-good`, `gst-libav`, `gst-plugin-gtk4`, `gst-plugin-va` and `gst-plugin-dav1d`. `gst-plugins-bad-libs` comes with `gtk4`; it brings the readers of MPEG and TS files. `gst-plugin-gtk4` is no longer needed, as the window draws the pictures itself. Landlock and seccomp are called directly, in one small file with `unsafe`.
 
 Approved later on the same day: `gstreamer-app`, `gstreamer-video` and `gstreamer-allocators`, through which finished pictures and sound come out of GStreamer. They bring seven small helper packages with them. `gstreamer-play` is not used, as it plays the sound itself. `libfuzzer-sys` is approved for the tests.
+
+Approved by name on 31 December 2026, for macOS only: `objc2-media-player`, `objc2`, `objc2-foundation`, `objc2-encode` and `block2`, and `unsafe` in the one file that calls them.
 
 Shared parts, such as the lock, the hand-over, the bar, the look and the words, come from [beonux-common](https://github.com/beonux/beonux-common).
 

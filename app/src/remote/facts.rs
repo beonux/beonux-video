@@ -8,7 +8,7 @@ use gtk::glib::{Variant, VariantDict};
 
 use super::{Again, Item, Now, Shared, Status};
 
-type Fact = (&'static str, Variant);
+pub(super) type Fact = (&'static str, Variant);
 
 /// A time as the desktop counts it, in millionths of a second.
 pub(super) fn short(time: Time) -> i64 {

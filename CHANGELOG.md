@@ -12,6 +12,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- Quiet text by night and the accent by day are a shade clearer, so words reach 7 to 1 under the pointer too.
+- The media keys and the control centre of macOS reach a player too. Audio Player for the Mac uses that.
 - The decoder and the rules of playing also build on a Mac, for Audio Player. Video Player itself is for Linux.
 - `make uninstall` takes away each file by its name, and a folder only when it is empty.
 - A release has its list of parts as CycloneDX too, beside SPDX. Tests hold the text of a release, both lists and the form of the pages.

@@ -21,6 +21,7 @@ The border runs between the decoder and the window, as [Figure 1 of the architec
 | T7 | A subtitle file beside the film | At most 4 MB are read, by the library, which holds no `unsafe` | [lines.rs](../tests/lines.rs), the fuzz targets `line` and `srt` |
 | T8 | Somebody reads which films a person has seen | The list of places has no name, no folder and no day, and only the person can read it | [places.rs](../src/places.rs), the fuzz target `places` |
 | T9 | Another program opens something through the media keys (MPRIS) | Only files of this computer are opened, and wild numbers are brought into their range | [order.rs](../app/src/remote/order.rs) |
+| T10 | On a Mac, a media key comes on another thread, or late | An order is only carried to the thread of the window, and a jump behind the end does not count | `macos_shows_the_song_and_its_keys_reach_the_player`, [mac.rs](../app/src/remote/mac.rs) |
 
 ## What is not stopped
 

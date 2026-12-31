@@ -30,8 +30,7 @@ impl Program {
         offer
             .into_iter()
             .for_each(|offer| self.colours.set(offer).unwrap_or_default());
-        let bus = app.dbus_connection();
-        let remote = bus.and_then(|bus| Remote::new(&bus, about(&self.setup.locale)).ok());
+        let remote = Remote::find(app, about(&self.setup.locale));
         remote
             .into_iter()
             .for_each(|remote| self.remote.set(remote).unwrap_or_default());

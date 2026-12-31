@@ -102,7 +102,7 @@ dependencies:
 
 names:
 	@python3 -I scripts/check_names.py
-	@python3 -I scripts/check_unsafe.py app/src/texture.rs app/tests/support/buffer.rs decoder/src/picture.rs
+	@python3 -I scripts/check_unsafe.py app/src/remote/mac.rs app/src/texture.rs app/tests/support/buffer.rs decoder/src/picture.rs
 
 pages:
 	@python3 scripts/check-readme.py

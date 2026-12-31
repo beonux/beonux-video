@@ -14,6 +14,17 @@ What this repository takes from elsewhere, and why. `make dependencies` fails wh
 | `gstreamer-video` | Says how a picture lies in memory: its width, its lines and its colours. |
 | `gtk4` | Draws the window, its lists, buttons and texts. It is the binding for the GTK library that the system has; every Beonux app uses it. |
 
+## On a Mac only
+
+Audio Player takes its media keys from here, on macOS too. Linux never downloads these. The four name each other, and `objc2-encode` comes with them. [ADR 0004](adr/0004-media-keys-of-macos.md) says why they are here.
+
+| Package | Why it is there |
+| :--- | :--- |
+| `block2` | Hands macOS a function of ours, which it calls when a person presses a media key. |
+| `objc2` | Calls the frameworks of macOS and keeps count of what they hand out. |
+| `objc2-foundation` | The texts, numbers and lists of macOS, in which it is told about a song. |
+| `objc2-media-player` | The framework behind the media keys and the song in the control centre. |
+
 ## From Beonux
 
 Taken from their repositories at one fixed commit.
