@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The controls below the film.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use beonux_look::button;
@@ -17,6 +17,8 @@ use crate::list::opener;
 use crate::texts;
 use crate::tracks::Tracks;
 
+/// What the bar needs beside its controls: the space around it, inside it, and its edge.
+const EDGES: i32 = 2 * (13 + 8 + 1);
 /// The symbols and the names of the two buttons beside play.
 pub(crate) const BACK: (&str, &str) = ("media-seek-backward-symbolic", "Back 10 seconds");
 pub(crate) const FORWARD: (&str, &str) = ("media-seek-forward-symbolic", "Forward 10 seconds");
@@ -40,7 +42,11 @@ pub struct State {
 #[derive(Debug)]
 pub struct Bar {
     /// All of it.
-    pub all: gtk::Box,
+    pub all: gtk::Grid,
+    /// The film, the time and what a person chooses.
+    parts: [gtk::Box; 3],
+    /// How wide the window is.
+    room: Cell<i32>,
     /// Opens the two below.
     pub loud: gtk::MenuButton,
     /// Mutes the film.
@@ -65,10 +71,6 @@ pub struct Bar {
     whole: gtk::Label,
     language: Rc<Language>,
     shown: RefCell<Option<State>>,
-}
-
-fn row(spacing: i32) -> gtk::Box {
-    gtk::Box::new(Orientation::Horizontal, spacing)
 }
 
 /// A line with a knob, from 0 to `most`.
@@ -145,7 +147,9 @@ impl Bar {
         let volume = scale(&language.say("Volume"), 100.0, [5.0, 10.0]);
         let mute = round("audio-volume-high-symbolic", language.say("Mute"));
         let bar = Self {
-            all: row(0),
+            all: gtk::Grid::new(),
+            parts: [(); 3].map(|()| gtk::Box::new(Orientation::Horizontal, 0)),
+            room: Cell::new(i32::MAX),
             loud: loud(&language, &volume, &mute),
             mute,
             volume,
@@ -168,23 +172,68 @@ impl Bar {
     /// Put the controls into their places: the film on the left, the time in the middle, and
     /// what a person chooses on the right.
     fn arrange(&self) {
-        let widgets: [&gtk::Widget; 9] = [
-            self.back.upcast_ref(),
-            self.play.upcast_ref(),
-            self.forward.upcast_ref(),
-            self.now.upcast_ref(),
-            self.place.upcast_ref(),
-            self.whole.upcast_ref(),
-            self.tracks.opener.upcast_ref(),
-            self.loud.upcast_ref(),
-            self.speed.upcast_ref(),
+        let widgets: [[&gtk::Widget; 3]; 3] = [
+            [
+                self.back.upcast_ref(),
+                self.play.upcast_ref(),
+                self.forward.upcast_ref(),
+            ],
+            [
+                self.now.upcast_ref(),
+                self.place.upcast_ref(),
+                self.whole.upcast_ref(),
+            ],
+            [
+                self.tracks.opener.upcast_ref(),
+                self.loud.upcast_ref(),
+                self.speed.upcast_ref(),
+            ],
         ];
-        widgets.iter().for_each(|&widget| self.all.append(widget));
+        for (at, (part, widgets)) in self.parts.iter().zip(widgets).enumerate() {
+            widgets.iter().for_each(|&widget| part.append(widget));
+            self.all.attach(part, at as i32, 0, 1, 1);
+        }
+        self.parts[2].set_halign(gtk::Align::End);
+        // So much of the line is needed to go to a place.
+        self.place.set_size_request(89, -1);
         self.now.set_margin_start(8);
         self.whole.set_margin_end(8);
         self.place.set_hexpand(true);
         for class in ["floating", "bar", "row"] {
             self.all.add_css_class(class);
+        }
+    }
+
+    /// In a window of this width.
+    pub fn make_room(&self, width: i32) {
+        self.room.set(width);
+        self.fit();
+    }
+
+    /// Where one row has no room for all, the time stands above the buttons.
+    pub fn fit(&self) {
+        let need = |part: &gtk::Box| part.measure(Orientation::Horizontal, -1).0;
+        let is_low = self.room.get() < self.parts.iter().map(need).sum::<i32>() + EDGES;
+        let places = if is_low {
+            [[0, 1, 1], [0, 0, 2], [1, 1, 1]]
+        } else {
+            [[0, 0, 1], [1, 0, 1], [2, 0, 1]]
+        };
+        let grid = self.all.layout_manager();
+        for (part, [column, row, wide]) in self.parts.iter().zip(places) {
+            let child = grid.as_ref().map(|grid| grid.layout_child(part));
+            child
+                .and_downcast::<gtk::GridLayoutChild>()
+                .inspect(|child| {
+                    child.set_column(column);
+                    child.set_row(row);
+                    child.set_column_span(wide);
+                });
+        }
+        if is_low {
+            self.all.add_css_class("two");
+        } else {
+            self.all.remove_css_class("two");
         }
     }
 
@@ -250,6 +299,7 @@ impl Bar {
         let place = Speed::ALL.iter().position(|&one| one == speed);
         let button = place.and_then(|place| self.speeds.get(place));
         button.inspect(|button| button.set_active(true));
+        self.fit();
     }
 
     /// Without a length there is no place to jump to.
@@ -258,6 +308,7 @@ impl Bar {
         self.place.set_range(0.0, seconds.max(1.0));
         self.place.set_sensitive(length.is_some());
         self.whole.set_label(&length.map(clock).unwrap_or_default());
+        self.fit();
     }
 
     /// The knob goes on when that can be seen, and the clock once a second.

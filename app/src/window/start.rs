@@ -89,6 +89,7 @@ impl Window {
     fn make_room(&self) {
         let (parts, width) = (self.parts(), self.width());
         parts.top.make_room(width);
+        parts.bar.make_room(width);
         if parts.start.all.is_visible() {
             let has_room = Top::has_room(parts.start.title().1, width);
             parts.top.show_title(has_room);

@@ -8,6 +8,8 @@
 .floating.bar { padding: 8px 13px; }
 /* All in one row: 55 high. */
 .floating.bar.row { min-height: 45px; padding: 4px 8px; border-radius: 28px; }
+/* In two rows, each 44 high. */
+.floating.bar.row.two { padding: 5px; }
 .clock { font-feature-settings: "tnum"; }
 
 /* Beside play stand bare symbols, and each has room of its own for a finger. */

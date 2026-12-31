@@ -12,6 +12,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The bar fits a quarter of a small screen, 304 wide. Its buttons were cut off at both ends there, and the line had no length. The time now
+  stands above the buttons where one row has no room for all. A name of which nobody can read a word is left out.
 - What Audio Player uses on a Mac now follows light and dark there, and the control centre shows the cover.
 - After a jump into the last second, a song or film no longer goes silent when you jump back. Subtitles out of order do not end a film.
 - Quiet text by night and the accent by day are a shade clearer, so words reach 7 to 1 under the pointer too.

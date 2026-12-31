@@ -125,13 +125,36 @@ pub fn narrow() {
     shoot(&window, "narrow-empty");
     window.open(&film("turned.mp4"));
     until("a picture", || window.screen().is_filled());
-    // A person makes the window narrow again. It had taken the shape of the film.
-    window.set_default_size(520, 841);
-    until("a narrow window", || window.width() == 520);
+    // A person makes the window narrow again. It had taken the shape of the film. A quarter of a
+    // screen of 1280 points is 304 wide, and once the bar was cut there.
+    for width in [520, 400, 302] {
+        window.set_default_size(width, 680);
+        until("a narrow window", || window.width() == width);
+        assert_that_nothing_is_cut(&window);
+        shoot(&window, &format!("narrow-{width}"));
+    }
+    // The most that the bar can have: a choice of tracks, and the longest speed.
+    let bar = window.bar();
+    bar.tracks.opener.set_visible(true);
+    bar.speed.set_label("1,25×");
+    bar.fit();
+    assert_that_nothing_is_cut(&window);
+    shoot(&window, "narrow-302-all");
+}
+
+fn assert_that_nothing_is_cut(window: &Window) {
+    let end = std::time::Instant::now() + std::time::Duration::from_millis(100);
+    until("the parts have their places", || {
+        std::time::Instant::now() > end
+    });
     let whole = Rect::new(0.0, 0.0, window.width() as f32, window.height() as f32);
-    let places = places(&window);
+    let places = places(window);
     for (number, (name, place)) in places.iter().enumerate() {
-        assert!(whole.contains_rect(place), "{name} is outside: {place:?}");
+        assert!(
+            whole.contains_rect(place),
+            "{name} is outside {}: {place:?}",
+            window.width()
+        );
         for (other, beside) in &places[..number] {
             assert!(
                 place.intersection(beside).is_none(),
@@ -139,8 +162,12 @@ pub fn narrow() {
             );
         }
     }
-    assert_that_the_handle_has_room(&window);
-    shoot(&window, "narrow");
+    assert!(
+        window.bar().place.width() >= 55,
+        "the line has a length, and not {}",
+        window.bar().place.width()
+    );
+    assert_that_the_handle_has_room(window);
 }
 
 /// Every text and every name that a screen reader says.

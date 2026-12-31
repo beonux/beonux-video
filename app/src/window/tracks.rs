@@ -64,6 +64,7 @@ impl Window {
     pub(super) fn show_tracks(&self) {
         let chosen = self.ask(|player, _| chosen(player)).unwrap_or_default();
         self.bar().tracks.show(&chosen);
+        self.bar().fit();
         self.show_words();
     }
 
