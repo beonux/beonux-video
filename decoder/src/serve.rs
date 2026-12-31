@@ -19,8 +19,8 @@ use crate::pipeline::{Choice, Out};
 /// The window has at most so many pictures of the graphics card. The decoder needs the others.
 const PICTURES: u8 = 5;
 
-/// What GStreamer reads. No file of a person is there.
-const SYSTEM: &str = "/usr/lib";
+/// What GStreamer reads. No file of a person is there. Fedora keeps its libraries in `lib64`.
+const SYSTEM: [&str; 2] = ["/usr/lib", "/usr/lib64"];
 /// What the drivers of the graphics chips read beside it.
 const GRAPHICS: &[&str] = &[
     "/usr/share/libdrm",
@@ -104,7 +104,7 @@ pub fn close(kind: Kind, files: &[&OwnedFd]) -> Result<()> {
     if kind == Kind::Film {
         read.extend(GRAPHICS.iter().map(PathBuf::from));
     }
-    read.push(SYSTEM.into());
+    read.extend(SYSTEM.map(PathBuf::from));
     let read: Vec<&Path> = read.iter().map(PathBuf::as_path).collect();
     let devices: Vec<&Path> = devices.iter().map(PathBuf::as_path).collect();
     lock(&Rules {

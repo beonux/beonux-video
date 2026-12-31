@@ -12,6 +12,9 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- Films also play on Fedora, which keeps the parts of GStreamer in `/usr/lib64`: the locked process may read that folder.
+- [COMPARISON.md](docs/COMPARISON.md) has the steps for people who come from another player.
+- CI checks the form of every page.
 - `make install` takes a `PREFIX`, and `make uninstall` takes everything away again.
 - A release is described in the layout of the organisation: highlights, changes, checksums. Each package is built, installed,
   used and taken away on Ubuntu, Fedora and Arch Linux before a release.
