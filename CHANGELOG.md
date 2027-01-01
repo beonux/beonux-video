@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The words of a button stay in one line where there is room.
 - A long sentence on the first page takes two lines in the middle, and no longer one from edge to edge.
 - The window comes also when you open the app at the moment in which it ends. Nothing came then.
 - A release needs the day of its version in this file, and its tag a commit of the main branch.
