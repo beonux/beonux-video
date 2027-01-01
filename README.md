@@ -75,7 +75,7 @@ sudo make install
 
 ## Requirements
 
-Rust 1.92 or later builds everything, with Git and Make. The library alone builds with 1.85, the version of Debian Stable. The library uses no crates but [beonux-common](https://github.com/beonux/beonux-common). The decoder needs Linux, Rust 1.92, and GStreamer 1.24 or later with its base, good, bad and libav parts. The window needs GTK 4.20 as well, and a sound server that understands PulseAudio, such as PipeWire.
+Rust 1.92 or later builds everything, with Git and Make. The library alone builds with 1.85, the version of Debian Stable. The library uses no crates but [beonux-common](https://github.com/beonux/beonux-common). The decoder needs Linux 6.2 or later, Rust 1.92, and GStreamer 1.24 or later with its base, good, bad and libav parts. The window needs GTK 4.20 as well, and a sound server that understands PulseAudio, such as PipeWire.
 
 ---
 

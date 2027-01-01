@@ -104,6 +104,25 @@ pub fn unwritten() {
     fs::remove_dir_all(memory()).unwrap();
 }
 
+/// The computer went off while the list was written: half of a new one lies beside the old one.
+pub fn half_written() {
+    drop(stopped_at(3 * MINUTE));
+    let (list, next) = (memory().join("places"), memory().join("places.next"));
+    let whole = fs::read(&list).unwrap();
+    fs::write(&next, &whole[..whole.len() / 2]).unwrap();
+    let window = playing("long.mp4");
+    until("it goes on with the old list", || {
+        place(&window) >= 3 * MINUTE
+    });
+    until("the film is recognized", || window.is_recognized());
+    window.act(Deed::Jump(70));
+    let kept = || read(&list).unwrap().place(mark(&film("long.mp4")).unwrap());
+    until("the new place is written", || kept() >= Some(4 * MINUTE));
+    drop(window);
+    assert!(!next.exists(), "nothing is left of the half");
+    fs::remove_dir_all(memory()).unwrap();
+}
+
 /// A list that is there and cannot be read stays as it is. One new place is not worth all others.
 pub fn unread() {
     drop(stopped_at(3 * MINUTE));
