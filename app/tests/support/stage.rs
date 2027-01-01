@@ -9,6 +9,9 @@ use beonux_video_app::window::{Setup, Window};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
+#[path = "reach.rs"]
+pub mod reach;
+
 /// No step takes so long.
 pub const LONGEST: Duration = Duration::from_secs(20);
 
@@ -44,6 +47,9 @@ impl std::ops::Deref for Stage {
 
 impl Drop for Stage {
     fn drop(&mut self) {
+        if !std::thread::panicking() {
+            reach::assert_that_each_control_is_reached(&self.0);
+        }
         self.0.close();
         while glib::MainContext::default().iteration(false) {}
     }

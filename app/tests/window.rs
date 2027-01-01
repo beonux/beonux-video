@@ -217,6 +217,9 @@ fn main() {
         attempt();
         println!("ok    {name}");
     }
+    if wanted.is_empty() {
+        stage::reach::assert_that_so_many_were_tried(100);
+    }
     // Some films were closed before anything was written down.
     let memory = stage::memory();
     if memory.exists() {
