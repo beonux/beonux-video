@@ -56,6 +56,10 @@ pub fn about(locale: &str) -> About {
 
 /// Start the program. The words of the command line are films.
 pub fn run(setup: Setup) -> glib::ExitCode {
+    beonux_look::portal::run(|| app(setup.clone()))
+}
+
+fn app(setup: Setup) -> gtk::Application {
     let app = gtk::Application::builder()
         .application_id("org.beonux.Video")
         .flags(gio::ApplicationFlags::HANDLES_OPEN)
@@ -76,5 +80,5 @@ pub fn run(setup: Setup) -> glib::ExitCode {
             window.appear();
         }
     });
-    beonux_look::portal::run(&app)
+    app
 }

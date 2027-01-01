@@ -13,7 +13,7 @@ categories = ["multimedia::video"]
 publish = false
 
 [dependencies]
-beonux-common = { git = "https://github.com/beonux/beonux-common", rev = "0a2b31f" }
+beonux-common = { git = "https://github.com/beonux/beonux-common", rev = "84bf9d2" }
 beonux-video = { path = ".." }
 gst = { package = "gstreamer", version = "0.25", features = ["v1_24"] }
 gst-allocators = { package = "gstreamer-allocators", version = "0.25", features = ["v1_24"] }

@@ -25,8 +25,6 @@ use poster::{shrunk, Poster, Shelf};
 pub const CONTINUE: &str = "Continue";
 /// What it says above the new ones.
 pub const NEWEST: &str = "New in Videos";
-/// A picture has so many points for each one of the page, for screens with small ones.
-const FINE: f32 = 2.0;
 /// So often is a film looked at that takes too long.
 const LOOKS: usize = 3;
 
@@ -168,9 +166,8 @@ impl Tile {
         let (Some(picture), Some(renderer), Some(size)) = (picture, renderer, film.size) else {
             return false;
         };
-        let room = [self.poster.width(), self.poster.height()];
-        let [width, height] = room.map(|side| side.max(1) as f32 * FINE);
-        let picture = shrunk(&picture, (size, film.turned), (width, height), &renderer);
+        let room = self.poster.finest();
+        let picture = shrunk(&picture, (size, film.turned), room, &renderer);
         picture
             .into_iter()
             .for_each(|picture| self.poster.show_picture(picture));

@@ -9,10 +9,11 @@ use beonux_video::film::{Time, SECOND};
 use beonux_video::Places;
 use beonux_video_app::keys::Deed;
 use beonux_video_app::start::peek::peek;
+use beonux_video_app::start::poster::shrunk;
 use beonux_video_app::start::Tile;
 use beonux_video_app::window::places::{mark, read};
 use beonux_video_app::window::Window;
-use gtk::gdk::{Key, ModifierType};
+use gtk::gdk::{self, Key, ModifierType};
 use gtk::glib;
 use gtk::prelude::*;
 
@@ -62,6 +63,23 @@ const FILMS: [(&str, &str); 5] = [
     ("mpeg4.avi", "Morning Glass.avi"),
 ];
 
+/// The picture of a film has the points that the widest window needs, and none that the film lacks.
+fn is_sharp(window: &Window, tile: &Tile) {
+    // The film is 160 by 90, and its sides are cut.
+    assert_eq!(tile.poster.points(), 146);
+    let room = tile.poster.finest();
+    assert!(
+        room.0 >= tile.poster.width() as f32 && room.0 >= 602.0,
+        "{room:?}"
+    );
+    let renderer = window.renderer().unwrap();
+    let grey = glib::Bytes::from_owned(vec![99; 1_600 * 900 * 3]);
+    let format = gdk::MemoryFormat::R8g8b8;
+    let large = gdk::MemoryTexture::new(1_600, 900, format, &grey, 1_600 * 3);
+    let picture = shrunk(large.as_ref(), ((1_600, 900), 0), (602.0, 372.0), &renderer);
+    assert_eq!(picture.unwrap().width(), 602);
+}
+
 /// A film with its picture and what is left of it. A press goes on with it.
 pub fn continues() {
     let window = at_home(&FILMS, "en_GB.UTF-8", (1165, 720));
@@ -79,6 +97,7 @@ pub fn continues() {
         let place = tile.button.compute_bounds(&window.0).unwrap();
         assert!(place.width() >= 187.0 && place.height() >= 144.0);
     }
+    is_sharp(&window, first);
     let open = &window.start_page().open;
     let button = open.compute_bounds(&window.0).unwrap();
     assert!(button.height() >= 44.0 && open.is_mapped());

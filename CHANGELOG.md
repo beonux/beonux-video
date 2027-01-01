@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The window comes also when you open the app at the moment in which it ends. Nothing came then.
+- A release needs the day of its version in this file, and its tag a commit of the main branch.
+- Letters follow the text size that a person chose for the desktop. Nothing is cut with the largest ones in a window of 302 points, in
+  English and French: the bar was ready for it.
+- The pictures of films on the first page are sharp. They were made for a smaller place.
+- Without a graphics card no grey haze lies around the bar.
 - The window comes after a second where the portal of the desktop does not answer. It did not come at all there.
 - The end of a film is told even when the part that says so was missed once. The film would have been called broken after four seconds, or have
   stood at its last picture.

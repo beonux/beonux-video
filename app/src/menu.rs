@@ -29,7 +29,9 @@ fn line(symbol: &str, name: &str, end: Option<gtk::Widget>) -> gtk::Button {
 
 fn filled<B: IsA<gtk::Button>>(line: B, symbol: &str, name: &str, end: Option<gtk::Widget>) -> B {
     let row = gtk::Box::new(Orientation::Horizontal, 8);
-    row.append(&gtk::Image::from_icon_name(symbol));
+    row.append(&gtk::Image::from_icon_name(beonux_look::symbol::known(
+        symbol,
+    )));
     let label = gtk::Label::builder()
         .label(name)
         .xalign(0.0)

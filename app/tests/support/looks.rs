@@ -142,6 +142,19 @@ pub fn narrow() {
     shoot(&window, "narrow-302-all");
 }
 
+/// Run this with the largest letters that System Settings offers.
+fn with_large_letters(attempt: impl FnOnce()) {
+    let settings = gtk::Settings::default().unwrap();
+    let usual = settings.gtk_xft_dpi();
+    settings.set_gtk_xft_dpi(usual * 3 / 2);
+    attempt();
+    settings.set_gtk_xft_dpi(usual);
+}
+
+pub fn large() {
+    with_large_letters(narrow);
+}
+
 fn assert_that_nothing_is_cut(window: &Window) {
     let end = std::time::Instant::now() + std::time::Duration::from_millis(100);
     until("the parts have their places", || {
