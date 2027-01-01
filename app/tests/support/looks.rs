@@ -283,11 +283,8 @@ pub fn used() {
     for_a_while(CALM + Duration::from_millis(100));
     window.act(Deed::Begin);
     window.act(Deed::Toggle);
-    for_a_while(CALM + Duration::from_millis(300));
-    assert!(
-        is_wanted(&window) && !window.is_revealed(),
-        "their time began"
-    );
+    until("their time began", || !window.is_revealed());
+    assert!(is_wanted(&window));
     let menu = &window.top().menu.opener;
     for opener in window.bar().openers().into_iter().chain([menu]) {
         opener.set_visible(true);

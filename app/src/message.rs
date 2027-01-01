@@ -36,6 +36,8 @@ impl Message {
                 .build()
         };
         let (title, more) = (line("title"), line("line"));
+        // A long sentence takes two lines in the middle, and not one from edge to edge.
+        more.set_max_width_chars(44);
         let open = button::words(&language.say("Open a film"), Weight::Main);
         open.set_halign(gtk::Align::Center);
         open.set_margin_top(8);

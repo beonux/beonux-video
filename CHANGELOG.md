@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- A long sentence on the first page takes two lines in the middle, and no longer one from edge to edge.
 - The window comes also when you open the app at the moment in which it ends. Nothing came then.
 - A release needs the day of its version in this file, and its tag a commit of the main branch.
 - Letters follow the text size that a person chose for the desktop. Nothing is cut with the largest ones in a window of 302 points, in
