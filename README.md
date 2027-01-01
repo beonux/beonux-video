@@ -65,8 +65,11 @@ Nothing is released yet. Until then, build it yourself. [The plan](docs/IMPLEMEN
 ```sh
 git clone https://github.com/beonux/beonux-video.git
 cd beonux-video
-cargo build --release --workspace
+make app
+sudo make install
 ```
+
+`sudo make install` puts the app, its decoder, its manual page and its entry for the launcher under `/usr`. `sudo make uninstall` takes them away again.
 
 ---
 
