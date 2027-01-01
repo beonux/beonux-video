@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! A decoder that is none. It says what a real one says seldom or never.
 //!
 //! The window starts this very program in the place of the decoder. What it does is written in

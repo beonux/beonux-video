@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Watches a whole film in the window, and says how it went.
 //!
 //! `cargo run --release -p beonux-video-app --example cinema -- FILM [EVERY] [JUMPS]`

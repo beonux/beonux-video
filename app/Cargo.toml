@@ -6,7 +6,7 @@ edition = "2021"
 # that, 0.10.3, crashes when a window asks for its room. See docs/adr/0001-two-oldest-rusts.md.
 rust-version = "1.92"
 description = "The window of Video Player"
-license = "MIT OR Apache-2.0"
+license = "GPL-3.0-or-later"
 repository = "https://github.com/beonux/beonux-video"
 readme = "../README.md"
 keywords = ["beonux", "gtk4", "player", "video"]
@@ -18,9 +18,9 @@ name = "beonux-video"
 path = "src/main.rs"
 
 [dependencies]
-beonux-common = { git = "https://github.com/beonux/beonux-common", rev = "70116ba" }
-beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "70116ba" }
-beonux-texts = { git = "https://github.com/beonux/beonux-common", rev = "70116ba" }
+beonux-common = { git = "https://github.com/beonux/beonux-common", rev = "fb6a4b6" }
+beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "fb6a4b6" }
+beonux-texts = { git = "https://github.com/beonux/beonux-common", rev = "fb6a4b6" }
 beonux-video = { path = ".." }
 gst = { package = "gstreamer", version = "0.25", features = ["v1_24"] }
 gst-app = { package = "gstreamer-app", version = "0.25", features = ["v1_24"] }

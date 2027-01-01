@@ -1,6 +1,7 @@
 # These are all crates that the owner approved, and what they bring; cargo-deny keeps it so.
 [licenses]
-allow = ["MIT", "Apache-2.0"]
+# The last one is that of the app itself.
+allow = ["MIT", "Apache-2.0", "GPL-3.0-or-later"]
 confidence-threshold = 0.8
 # Both run only while the program is built, and nothing of them is in it.
 exceptions = [

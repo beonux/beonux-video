@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! How long a person waits for the window: until it is there, until it shows a film, after a
 //! jump and after a key. It needs a screen, such as that of xvfb-run.
 

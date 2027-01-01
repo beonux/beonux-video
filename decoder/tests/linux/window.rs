@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! A window without a screen: it takes what the decoder sends and writes it down.
 
 use std::fs::File;

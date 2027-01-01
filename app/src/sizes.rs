@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Every size in the style sheet is a golden step, or a sum of such steps that is written here.
 
 use beonux_look::style::uneven;

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! What happens seldom: decoders, sounds and graphics cards that do not do what they should.
 
 use std::path::PathBuf;

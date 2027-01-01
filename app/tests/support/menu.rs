@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The menu behind the Beonux symbol.
 
 use std::path::PathBuf;
@@ -38,6 +38,19 @@ pub fn film() {
     until("a dialog", || dialog(&window).is_some());
     assert!(!menu.is_open());
     dialog(&window).unwrap().close();
+    until("it is closed", || dialog(&window).is_none());
+}
+
+/// The last line opens a window on the app, in the language of the person.
+pub fn tells() {
+    let window = empty("fr_FR.UTF-8", (800, 500));
+    open(&window);
+    window.lines().about.emit_clicked();
+    until("the window on the app", || dialog(&window).is_some());
+    assert!(!window.top().menu.is_open());
+    let about = dialog(&window).unwrap();
+    assert_eq!(about.title().as_deref(), Some("À propos du Lecteur vidéo"));
+    about.close();
     until("it is closed", || dialog(&window).is_none());
 }
 

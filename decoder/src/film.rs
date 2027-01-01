@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! What GStreamer says about a film, in the words of the window.
 
 use beonux_video::{Film, Track};

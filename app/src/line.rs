@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! What came from the decoder and still waits to be shown or heard.
 //!
 //! One thread listens to the decoder, one belongs to the sound and one to the window. All

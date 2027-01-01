@@ -7,7 +7,7 @@ Name:           beonux-video
 Version:        0.0.1
 Release:        1%{?dist}
 Summary:        Play films in a window, read by a locked process
-License:        MIT OR Apache-2.0
+License:        GPL-3.0-or-later AND (MIT OR Apache-2.0)
 URL:            https://github.com/beonux/beonux-video
 Source0:        %{url}/releases/download/v%{version}/%{name}-%{version}.tar.gz
 Source1:        %{url}/releases/download/v%{version}/%{name}-%{version}-crates.tar.gz

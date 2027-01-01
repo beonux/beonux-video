@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Every way in which a person reaches the film: buttons, knobs, keys, a pointer, a finger and
 //! files that are dropped.
 
@@ -38,10 +38,19 @@ impl Window {
         });
     }
 
+    /// Show the window on the app itself.
+    fn show_about(&self) {
+        crate::about::open(self, &self.parts().language);
+    }
+
     fn listen_to_buttons(&self) {
         let window = self.downgrade();
         self.lines().forget.connect_clicked(move |_| {
             window.upgrade().inspect(Self::forget);
+        });
+        let window = self.downgrade();
+        self.lines().about.connect_clicked(move |_| {
+            window.upgrade().inspect(Self::show_about);
         });
         let bar = self.bar();
         let buttons = [

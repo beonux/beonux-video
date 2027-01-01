@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The picture of a film on the start page, and the shelf on which the films stand.
 
 use std::cell::{Cell, RefCell};

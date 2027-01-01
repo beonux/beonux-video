@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Where the sound of an MP3 file begins and ends.
 //!
 //! An MP3 file has a little silence at both ends. Its first frame can say how much, so that an

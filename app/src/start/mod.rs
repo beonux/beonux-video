@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The start page: the films to go on with, the new ones, and a button for any other.
 
 pub mod find;

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Pictures of a film as GTK draws them.
 
 #[cfg(target_os = "linux")]

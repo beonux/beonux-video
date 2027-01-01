@@ -1,6 +1,13 @@
 # English = French
 Video Player = Lecteur vidéo
 Menu = Menu
+About Video Player = À propos du Lecteur vidéo
+Version {} = Version {}
+Watch a film from this computer = Regarder un film de cet ordinateur
+© 2026 Sebastien Rousseau and Beonux contributors = © 2026 Sebastien Rousseau et les contributeurs de Beonux
+Free software, {} = Logiciel libre, {}
+Website = Site web
+Close = Fermer
 Colours = Couleurs
 From the cover = D’après la pochette
 Amber = Ambre

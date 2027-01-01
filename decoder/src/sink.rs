@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Which turn the pictures and the sound belong to, and when all of them are over.
 
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};

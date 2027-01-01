@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Reads one film for the window of Video Player, and can reach nothing else.
 //!
 //! The window starts the program with two numbers, how many places the hand-over has and how

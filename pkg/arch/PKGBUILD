@@ -7,7 +7,7 @@ pkgrel=1
 pkgdesc='Play films in a window, read by a locked process'
 arch=('x86_64' 'aarch64')
 url='https://github.com/beonux/beonux-video'
-license=('MIT OR Apache-2.0')
+license=('GPL-3.0-or-later' 'MIT OR Apache-2.0')
 depends=('gcc-libs' 'glib2' 'glibc' 'gst-libav' 'gst-plugins-bad-libs' 'gst-plugins-base' 'gst-plugins-good' 'gstreamer' 'gtk4>=1:4.20')
 makedepends=('cargo' 'python')
 optdepends=('gst-plugin-va: read films with the graphics chip'

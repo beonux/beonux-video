@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The decoder as the window uses it: a process of its own, with the films of `films/`.
 //!
 //! This program has no test harness: it starts itself again for what a locked process may.

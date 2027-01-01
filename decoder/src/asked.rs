@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! A sink that can be asked whether it is at its end.
 //!
 //! GStreamer says it once, and to nobody while the sink just changes its state.

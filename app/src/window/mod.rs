@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The window: the film, the menu and the name above it, and the controls below.
 
 use std::cell::{Cell, OnceCell, RefCell};

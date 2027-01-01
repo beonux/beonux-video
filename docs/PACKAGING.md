@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
 # Packaging beonux-video
 
@@ -30,7 +30,7 @@ The last line asks GitHub whether our release workflow built the file.
 
 ## Licence
 
-`MIT OR Apache-2.0`, both in `LICENSES/`. `make deny` holds the list of licences that a crate may have, in [`deny.toml`](../deny.toml). The test films are `CC0-1.0` and are not installed.
+The app is under `GPL-3.0-or-later`, its library under `MIT OR Apache-2.0`. The texts are in `LICENSES/`. `make deny` holds the list of licences that a crate may have, in [`deny.toml`](../deny.toml). The test films are `CC0-1.0` and are not installed.
 
 ## What it needs
 

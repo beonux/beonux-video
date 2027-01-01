@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! What a person can do with a film, and the controls that come and go with it.
 
 use std::time::{Duration, Instant};

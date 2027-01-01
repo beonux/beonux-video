@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The sounds and the subtitles of the film in the window.
 
 use beonux_video::film::Time;

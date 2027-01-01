@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The window with real films, on a screen that nobody sees.
 //!
 //! With `SHOTS=FOLDER` some steps also save what the window looks like, and `FILM=FILE` plays
@@ -41,7 +41,7 @@ mod words;
 /// What is tried, and how.
 use gtk::glib;
 
-const TRIES: [(&str, fn()); 78] = [
+const TRIES: [(&str, fn()); 79] = [
     ("an empty window asks for a film", looks::empty),
     (
         "every control has room for a finger",
@@ -52,6 +52,7 @@ const TRIES: [(&str, fn()); 78] = [
     ("the largest letters have room too", looks::large),
     ("the windows wear another set of colours", looks::dressed),
     ("a person opens a film from the menu", menu::film),
+    ("the menu tells about the app", menu::tells),
     ("the menu has the sounds and subtitles too", menu::tracks),
     ("a person chooses the colours in the menu", menu::colours),
     ("the next start has the same colours", menu::remembered),

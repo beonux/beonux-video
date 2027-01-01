@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The way to macOS: the media keys, the buttons of headphones, the song in the control centre,
 //! and whether the desktop is light or dark.
 //!

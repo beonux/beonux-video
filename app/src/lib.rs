@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The window of Video Player.
 //!
 //! [`player::Player`] ties the decoder, the sound and the state of the film together and needs
@@ -10,6 +10,7 @@
 #![deny(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod about;
 pub mod bar;
 pub mod dress;
 pub mod keys;

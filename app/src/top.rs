@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The top edge: the menu on the left, what the window can do on the right, and nothing between
 //! them, as there the desktop shows its own controls.
 

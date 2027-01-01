@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The list of sounds and subtitles that a person can choose from.
 
 use std::cell::RefCell;

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! How long a person waits: for the first picture, after a jump, and for the whole film.
 //!
 //! The film has 160 by 90 points, so this is the time of the way and not that of the decoder

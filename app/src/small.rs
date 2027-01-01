@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The small player: only the picture, and controls over it that come when somebody wants them.
 //! Both players use this part.
 

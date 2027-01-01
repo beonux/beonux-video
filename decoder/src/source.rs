@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The open film as a source of GStreamer.
 //!
 //! GStreamer's own source for files opens them by their name, which a locked process cannot

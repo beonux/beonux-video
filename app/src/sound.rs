@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The sound on its way to the sound server. Audio Player uses it too.
 
 use std::sync::{Arc, Weak};

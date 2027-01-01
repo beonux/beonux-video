@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! A list that opens above or below its button, and scrolls when there is little room.
 
 use gtk::graphene::Point;

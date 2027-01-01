@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The Beonux symbol is drawn by `beonux-look`. The icon of the desktop with the usual name for
 //! it shows the mark of whoever made the icons, so nothing here may ask for that.
 

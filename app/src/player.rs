@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! One film that plays: the decoder, the sound and the state together, without a widget.
 
 use std::fs::File;
