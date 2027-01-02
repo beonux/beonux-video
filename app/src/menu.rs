@@ -120,6 +120,17 @@ impl Menu {
         rule
     }
 
+    /// The last lines, as in every Beonux app: the user guide, the window on the app, and the way out. Each word
+    /// is in the language of the person.
+    pub fn add_end(&self, guide: &str, about: &str, quit: &str) -> [gtk::Button; 3] {
+        self.add_rule();
+        let guide = self.add_line("help-browser-symbolic", guide, "F1");
+        let about = self.add_line("help-about-symbolic", about, "");
+        self.add_rule();
+        let quit = self.add_line("application-exit-symbolic", quit, "Ctrl Q");
+        [guide, about, quit]
+    }
+
     /// A line that opens a page with these choices. On the page a line with its name leads back.
     pub fn add_page(
         &self,

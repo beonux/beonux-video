@@ -60,12 +60,13 @@ pub(super) fn fill(top: &Top, tracks: &Tracks, language: &Language) -> Lines {
     let name = language.say("Forget where I stopped");
     let forget = menu.add_line("user-trash-symbolic", &name, "");
     forget.set_visible(false);
-    let line = |symbol, name, keys| menu.add_line(symbol, &language.say(name), keys);
-    menu.add_rule();
-    let guide = line("help-browser-symbolic", "Video Player User Guide", "F1");
-    let about = line("help-about-symbolic", "About Video Player", "");
-    menu.add_rule();
-    let quit = line("application-exit-symbolic", "Quit Video Player", "Ctrl Q");
+    let [guide, about, quit] = [
+        "Video Player User Guide",
+        "About Video Player",
+        "Quit Video Player",
+    ]
+    .map(|name| language.say(name));
+    let [guide, about, quit] = menu.add_end(&guide, &about, &quit);
     Lines {
         open,
         tracks: choices,
