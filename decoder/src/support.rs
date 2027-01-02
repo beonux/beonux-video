@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! What the unit tests share.
 
 use std::fs::File;
@@ -49,18 +49,27 @@ pub fn sample(caps: &gst::Caps, bytes: Vec<u8>, time: Option<u64>) -> gst::Sampl
     sample.segment(&part).build()
 }
 
-/// The next piece that comes, and its time.
-pub fn next_piece(window: &mut Window) -> (Held, u64) {
-    match window.hear().unwrap() {
-        Event::Piece(held, time) => (held, time),
-        _ => panic!("something else came"),
-    }
+/// Wait until the first turn is over for this reader: the window has begun another, or is gone.
+pub fn wait_for_the_end(reader: &Reader) {
+    std::iter::from_fn(|| reader.room(0, 0).ok().flatten()).for_each(drop);
 }
 
-/// The next note that comes: what it is about, and its value.
+/// The next piece that comes, and its time. What comes before is left out.
+pub fn next_piece(window: &mut Window) -> (Held, u64) {
+    let events = std::iter::from_fn(|| window.hear().ok());
+    let mut pieces = events.filter_map(|event| match event {
+        Event::Piece(held, time) => Some((held, time)),
+        _ => None,
+    });
+    pieces.next().expect("no piece came")
+}
+
+/// The next note that comes: what it is about, and its value. What comes before is left out.
 pub fn next_note(window: &mut Window) -> (u8, u64) {
-    match window.hear().unwrap() {
-        Event::Note { about, value } => (about, value),
-        _ => panic!("something else came"),
-    }
+    let events = std::iter::from_fn(|| window.hear().ok());
+    let mut notes = events.filter_map(|event| match event {
+        Event::Note { about, value } => Some((about, value)),
+        _ => None,
+    });
+    notes.next().expect("no note came")
 }

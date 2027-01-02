@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The picture of a film on the start page, and the shelf on which the films stand.
 
 use std::cell::{Cell, RefCell};
@@ -62,7 +62,8 @@ mod imp {
             let all = graphene::Rect::new(0.0, 0.0, width, height);
             if let Some(picture) = self.picture.borrow().as_ref() {
                 snapshot.push_rounded_clip(&gsk::RoundedRect::from_rect(all, ROUND));
-                snapshot.append_texture(picture, &all);
+                // It is larger than here in a small window, and stays sharp when the window grows.
+                snapshot.append_scaled_texture(picture, gsk::ScalingFilter::Trilinear, &all);
                 snapshot.pop();
             }
             let part = self.part.get();
@@ -157,8 +158,14 @@ fn columns(room: i32, most: i32) -> (i32, i32) {
     (columns, width(columns))
 }
 
-/// This picture of a film, as small as the room and as large as it must be to fill it. A film of
-/// 4K takes 12 megabytes in the memory, and this one less than two.
+/// The widest that a film stands in any window up to this wide.
+fn widest(room: i32, most: i32) -> i32 {
+    let widths = (LEAST..=room.max(LEAST)).map(|room| columns(room, most).1);
+    widths.max().unwrap_or(LEAST)
+}
+
+/// This picture of a film, as small as the room and as large as it must be to fill it, and never
+/// larger than the film. A film of 4K takes 12 megabytes in the memory, and this one a few.
 pub fn shrunk(
     picture: &gdk::Texture,
     (size, turned): ((u32, u32), u8),
@@ -167,6 +174,9 @@ pub fn shrunk(
 ) -> Option<gdk::Texture> {
     let size = (size.0.max(1) as f32, size.1.max(1) as f32);
     let factor = (room.0 / size.0).max(room.1 / size.1);
+    // More points than the film has would make nothing sharper.
+    let room = (room.0 / factor.max(1.0), room.1 / factor.max(1.0));
+    let factor = factor.min(1.0);
     let (width, height) = (size.0 * factor, size.1 * factor);
     let (width, height) = if turned.is_multiple_of(2) {
         (width, height)
@@ -179,8 +189,8 @@ pub fn shrunk(
     let place = graphene::Rect::new(-width / 2.0, -height / 2.0, width, height);
     snapshot.append_scaled_texture(picture, gsk::ScalingFilter::Trilinear, &place);
     let seen = graphene::Rect::new(0.0, 0.0, room.0, room.1);
-    let node = snapshot.to_node()?;
-    Some(renderer.render_texture(node, Some(&seen)))
+    let node = snapshot.to_node();
+    node.map(|node| renderer.render_texture(node, Some(&seen)))
 }
 
 impl Default for Poster {
@@ -194,6 +204,28 @@ impl Poster {
     pub fn show_picture(&self, picture: gdk::Texture) {
         self.imp().picture.replace(Some(picture));
         self.queue_draw();
+    }
+
+    /// How many points the picture has across.
+    #[must_use]
+    pub fn points(&self) -> i32 {
+        let picture = self.imp().picture.borrow();
+        picture.as_ref().map_or(0, TextureExt::width)
+    }
+
+    /// How many points a picture needs to be sharp in every size of the window, on each screen.
+    #[must_use]
+    pub fn finest(&self) -> (f32, f32) {
+        let shelf = self.ancestor(Shelf::static_type());
+        let most = shelf
+            .and_downcast::<Shelf>()
+            .map_or(1, |shelf| shelf.imp().most.get());
+        let screens = self.display().monitors();
+        let screens = screens.iter::<gdk::Monitor>().flatten();
+        let width = screens
+            .map(|screen| f64::from(widest(screen.geometry().width(), most)) * screen.scale())
+            .fold(f64::from(LEAST), f64::max) as f32;
+        (width, width * 1_000.0 / GOLDEN as f32)
     }
 
     /// Whether a picture is shown.
@@ -259,5 +291,14 @@ mod tests {
         assert_eq!(columns(728, 4), (2, 353));
         assert_eq!(columns(358, 3), (1, 358));
         assert_eq!(columns(358, 4), (2, 168));
+    }
+
+    #[test]
+    fn a_film_is_widest_alone_or_on_a_wide_screen() {
+        // Just before three stand side by side, one stands alone.
+        assert_eq!(widest(602, 3), 602);
+        assert_eq!(widest(1_280, 3), 602);
+        assert_eq!(widest(2_560, 3), 839);
+        assert_eq!(widest(100, 3), LEAST);
     }
 }

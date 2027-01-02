@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The conversation with the window.
 
 use std::io::{Error, Result};
@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 
 use beonux_common::handover::words::Order;
-use beonux_common::handover::{received, Orders, Reader};
+use beonux_common::handover::{received, Cards, Orders, Reader};
 use beonux_common::lock::{lock, Rules};
 use beonux_video::ask::{Trouble, Wish, TROUBLE};
 
@@ -19,8 +19,8 @@ use crate::pipeline::{Choice, Out};
 /// The window has at most so many pictures of the graphics card. The decoder needs the others.
 const PICTURES: u8 = 5;
 
-/// What GStreamer reads. No file of a person is there.
-const SYSTEM: &str = "/usr/lib";
+/// What GStreamer reads. No file of a person is there. Fedora keeps its libraries in `lib64`.
+const SYSTEM: [&str; 2] = ["/usr/lib", "/usr/lib64"];
 /// What the drivers of the graphics chips read beside it.
 const GRAPHICS: &[&str] = &[
     "/usr/share/libdrm",
@@ -51,12 +51,12 @@ pub fn run(kind: Kind) -> Result<()> {
     };
     // GStreamer looks for its parts now, as it may start a program for that. Nothing of the
     // film was read until the lock is closed.
-    gst::init().map_err(Error::other)?;
+    let begun = gst::init().map_err(Error::other);
+    let count = begun.and_then(|()| u8::try_from(count).map_err(Error::other))?;
     let locked = close(kind, &[&film, &memory, &pieces, &orders, &cards]);
-    let count = u8::try_from(count).map_err(Error::other)?;
-    let (reader, orders) = Reader::new([memory, pieces, orders], count, size)?;
-    let reader = locked_in(reader, locked)?;
-    let cards = Arc::new(Mutex::new(reader.cards(cards, PICTURES)?));
+    let files = [memory, pieces, orders];
+    let (reader, cards, orders) = ways(files, cards, (count, size), locked)?;
+    let cards = Arc::new(Mutex::new(cards));
     let (tell, calls) = channel();
     let heard = tell.clone();
     thread::spawn(move || listen(orders, &heard));
@@ -104,7 +104,7 @@ pub fn close(kind: Kind, files: &[&OwnedFd]) -> Result<()> {
     if kind == Kind::Film {
         read.extend(GRAPHICS.iter().map(PathBuf::from));
     }
-    read.push(SYSTEM.into());
+    read.extend(SYSTEM.map(PathBuf::from));
     let read: Vec<&Path> = read.iter().map(PathBuf::as_path).collect();
     let devices: Vec<&Path> = devices.iter().map(PathBuf::as_path).collect();
     lock(&Rules {
@@ -125,11 +125,27 @@ fn chips(devices: &Path, about: &Path) -> (Vec<PathBuf>, Vec<PathBuf>) {
     (devices, about.flat_map(std::fs::canonicalize).collect())
 }
 
+/// The way to the window, the one for pictures on a graphics card, and what the window asks for.
+fn ways(
+    files: [OwnedFd; 3],
+    cards: OwnedFd,
+    (count, size): (u8, usize),
+    locked: Result<()>,
+) -> Result<(Reader, Cards, Orders)> {
+    let opened = Reader::new(files, count, size);
+    opened.and_then(|(reader, orders)| {
+        let reader = locked_in(reader, locked);
+        let both = reader.map(|reader| (reader.cards(cards, PICTURES), reader));
+        both.and_then(|(cards, reader)| cards.map(|cards| (reader, cards, orders)))
+    })
+}
+
 /// The way to the window, for a process that is locked in. When it is not, the window hears so,
 /// and without the way no film is opened.
 fn locked_in(reader: Reader, locked: Result<()>) -> Result<Reader> {
     if locked.is_err() {
-        reader.note(0, TROUBLE, Trouble::Unlocked.number())?;
+        // When the window is gone too, why the lock does not close is still the first trouble.
+        let _ = reader.note(0, TROUBLE, Trouble::Unlocked.number());
     }
     locked.map(|()| reader)
 }

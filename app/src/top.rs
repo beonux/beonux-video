@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The top edge: the menu on the left, what the window can do on the right, and nothing between
 //! them, as there the desktop shows its own controls.
 
@@ -15,10 +15,12 @@ use crate::small;
 
 /// The controls of the desktop are so wide.
 const FREE: i32 = 310;
+/// So much of a name is good to have, and so much stays free for the handle in any window.
+const NAME: i32 = 89;
 /// A button of 44 so far from the edge has its middle 29 from it.
-const SPACE: i32 = 7;
+pub(crate) const SPACE: i32 = 7;
 /// A button takes so much for a finger.
-const BUTTON: i32 = 44;
+pub(crate) const BUTTON: i32 = 44;
 
 /// The top edge of the window.
 #[derive(Debug)]
@@ -32,6 +34,8 @@ pub struct Top {
     /// The small player, or back from it. It is there with a film.
     pub small: gtk::Button,
     is_small: Cell<bool>,
+    /// A name has no room.
+    is_tight: Cell<bool>,
     middle: gtk::Box,
     right: gtk::Box,
     name: gtk::Label,
@@ -78,6 +82,7 @@ impl Top {
             full,
             small,
             is_small: Cell::default(),
+            is_tight: Cell::default(),
             middle,
             right,
             name,
@@ -114,8 +119,19 @@ impl Top {
     pub fn make_room(&self, width: i32) {
         // A button and the beginning of a name on the left, two buttons on the right.
         let others = 3 * BUTTON + 6 * SPACE;
-        self.middle
-            .set_width_request(FREE.min(width - others).max(0));
+        let middle = FREE.min(width - others - 2 * NAME).max(NAME);
+        self.middle.set_width_request(middle);
+        // A name of which nobody can read a word is only dots.
+        let rest = (width - middle) / 2 - 3 * SPACE - BUTTON;
+        self.is_tight.set(rest < 55);
+        if self.small.is_visible() {
+            self.show_film_name(true);
+        }
+    }
+
+    fn show_film_name(&self, is_film: bool) {
+        self.name
+            .set_visible(is_film && !self.is_small.get() && !self.is_tight.get());
     }
 
     /// The name of the film, as it is read here.
@@ -126,7 +142,7 @@ impl Top {
 
     /// Lie over a film, which gets darker behind it, or on the colour of the window.
     pub fn lie_over(&self, is_film: bool) {
-        self.name.set_visible(is_film && !self.is_small.get());
+        self.show_film_name(is_film);
         self.name.remove_css_class("page");
         self.small.set_visible(is_film);
         let parts: [(&gtk::Widget, &str); 2] = [
@@ -146,9 +162,9 @@ impl Top {
     /// room.
     pub fn show_small(&self, is_small: bool) {
         self.is_small.set(is_small);
+        self.show_film_name(true);
         for part in [
-            self.name.upcast_ref::<gtk::Widget>(),
-            self.middle.upcast_ref(),
+            self.middle.upcast_ref::<gtk::Widget>(),
             self.full.upcast_ref(),
         ] {
             part.set_visible(!is_small);
@@ -181,11 +197,19 @@ mod tests {
     /// The numbers in a rule of our style that follow this word.
     fn numbers(rule: &str, word: &str) -> Vec<f64> {
         let rest = rule.split(word).skip(1);
-        let number = |rest: &str| rest.split([')', '%', 'p']).next()?.trim().parse().ok();
+        let number = |rest: &str| {
+            let mut words = rest.split([')', '%', 'p']);
+            words.next().and_then(|word| word.trim().parse().ok())
+        };
         rest.filter_map(number).collect()
     }
 
     /// White stands on black that lets a part of the film through, so a white film is the worst.
+    #[test]
+    fn small_headings_have_the_font_of_text() {
+        assert!(!crate::window::STYLE.contains("Beonux Display"));
+    }
+
     #[test]
     fn white_can_be_read_above_any_film() {
         let rule = crate::CONTROLS.split(".top.shade {").nth(1);

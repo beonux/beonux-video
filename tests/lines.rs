@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Subtitles as plain text.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use beonux_video::ask::Line;
 use beonux_video::lines::{read_lines, read_text, without_marks, words_at};
 

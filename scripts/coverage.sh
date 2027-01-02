@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT OR Apache-2.0
-# Which lines of the decoder or of the window no test reaches: coverage.sh decoder|app. Linux
-# only, and the window needs a screen, such as that of xvfb-run.
+# Which lines and regions of the decoder or of the window no test reaches: coverage.sh
+# decoder|app. Linux only, and the window needs a screen, such as that of xvfb-run.
 #
 # A locked process cannot write its report when it ends. Its counters are therefore kept in
 # a mapped file from the start (%c), which the lock leaves alone.
@@ -27,3 +27,4 @@ common=("${programs[@]:1}" --instr-profile "$reports/all.profdata" --ignore-file
 "$tools/llvm-cov" report "${common[@]}" "$PWD/$part/src"
 "$tools/llvm-cov" show "${common[@]}" --show-line-counts-or-regions=false "$PWD/$part/src" |
   awk '/^\/.*:$/ { file = $0 } /^ *[0-9]+\| *0\|/ { print file, $0; missed = 1 } END { exit missed }'
+"$tools/llvm-cov" export "${common[@]}" | python3 -I scripts/regions.py "$PWD/$part/src/"

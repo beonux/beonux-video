@@ -1,7 +1,9 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Pictures of a film as GTK draws them.
 
+#[cfg(target_os = "linux")]
 use std::os::fd::AsRawFd;
+#[cfg(target_os = "linux")]
 use std::sync::{Arc, Mutex, PoisonError};
 
 use beonux_common::handover::words::{self, Part, Points};
@@ -38,17 +40,26 @@ pub fn colours([primaries, transfer, matrix, full]: [u8; 4], height: u32) -> gdk
     });
     // GTK knows all that the hand-over lets through, and a test asks it.
     let known = numbers.build_color_state();
-    known.unwrap_or_else(|_| gdk::ColorState::srgb())
+    known.unwrap_or(gdk::ColorState::srgb())
+}
+
+/// Only Linux shares such a buffer. Elsewhere the window asks for copies.
+#[cfg(not(target_os = "linux"))]
+fn on_card(_: HeldCard, _: &gdk::Display) -> Option<gdk::Texture> {
+    None
 }
 
 /// Draw from the buffer of the decoder. It gets the buffer back when GTK is done with it.
+#[cfg(target_os = "linux")]
 fn on_card(held: HeldCard, display: &gdk::Display) -> Option<gdk::Texture> {
     let card = held.card();
+    // The hand-over lets no card through whose form has no name, and GTK refuses 0.
+    let form = card.fourcc().unwrap_or_default();
     let mut builder = gdk::DmabufTextureBuilder::new()
         .set_display(display)
         .set_width(card.width)
         .set_height(card.height)
-        .set_fourcc(card.fourcc()?)
+        .set_fourcc(form)
         .set_modifier(card.order)
         .set_n_planes(card.count.into())
         .set_color_state(Some(&colours(card.colours, card.height)));
@@ -65,10 +76,12 @@ fn on_card(held: HeldCard, display: &gdk::Display) -> Option<gdk::Texture> {
     built.inspect_err(|_| give_back(&kept)).ok()
 }
 
+#[cfg(target_os = "linux")]
 fn give_back(kept: &Mutex<Option<HeldCard>>) {
     drop(kept.lock().unwrap_or_else(PoisonError::into_inner).take());
 }
 
+#[cfg(target_os = "linux")]
 #[allow(unsafe_code)]
 fn with_file(
     builder: gdk::DmabufTextureBuilder,
@@ -80,6 +93,7 @@ fn with_file(
     unsafe { builder.set_fd(plane, held.file().as_raw_fd()) }
 }
 
+#[cfg(target_os = "linux")]
 #[allow(unsafe_code)]
 fn build(
     builder: gdk::DmabufTextureBuilder,
@@ -94,19 +108,20 @@ fn build(
 /// Copy a picture out of the memory, which the decoder may change at any time.
 fn copied(held: &Held, picture: words::Picture) -> Option<gdk::Texture> {
     let format = match picture.points {
-        Points::Nv12 => gdk::MemoryFormat::G8B8r8420,
-        Points::I420 => gdk::MemoryFormat::G8B8R8420,
-        Points::P010 => gdk::MemoryFormat::G10x6B10x6r10x6420,
-        Points::Bgra => return None,
+        Points::Nv12 => Some(gdk::MemoryFormat::G8B8r8420),
+        Points::I420 => Some(gdk::MemoryFormat::G8B8R8420),
+        Points::P010 => Some(gdk::MemoryFormat::G10x6B10x6r10x6420),
+        Points::Bgra => None,
     };
-    let parts = picture.parts()?;
+    // A picture with parts is never larger than the hand-over allows, which is far less than GTK.
+    let (format, parts) = format.zip(picture.parts())?;
     let mut bytes = vec![0; held.bytes()];
     held.copy(&mut bytes);
     let mut builder = gdk::MemoryTextureBuilder::new()
         .set_bytes(Some(&glib::Bytes::from_owned(bytes)))
         .set_format(format)
-        .set_width(i32::try_from(picture.width).ok()?)
-        .set_height(i32::try_from(picture.height).ok()?)
+        .set_width(picture.width as i32)
+        .set_height(picture.height as i32)
         .set_color_state(&colours(picture.colours, picture.height));
     let filled = |(_, part): &(u32, Part)| part.rows > 0;
     for (number, part) in (0..).zip(parts).filter(filled) {

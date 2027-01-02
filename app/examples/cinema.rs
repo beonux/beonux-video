@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Watches a whole film in the window, and says how it went.
 //!
 //! `cargo run --release -p beonux-video-app --example cinema -- FILM [EVERY] [JUMPS]`
@@ -7,7 +7,9 @@
 //! were shown, and the memory of the window and of its decoder. With JUMPS it does not watch
 //! the film but goes to so many places in it, and says how long a person waits for the picture.
 //! With `SHOTS=FOLDER` it saves what the window looks like each time.
-#![allow(missing_docs)]
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};

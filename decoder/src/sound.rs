@@ -1,11 +1,11 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The sound of a film.
 
 use beonux_common::handover::words::{Piece, Samples, Sound};
 use beonux_common::handover::Reader;
 
 use crate::picture::SPARE;
-use crate::sink::Sink;
+use crate::sink::{part, Sink};
 
 /// The bytes of one value.
 const VALUE: usize = 4;
@@ -43,14 +43,20 @@ fn heard(count: usize, rate: u32, begin: u64, length: Option<u64>, stop: Option<
     stop.map_or(count, |stop| frames(stop.saturating_sub(begin)).min(count))
 }
 
-/// The same for what GStreamer gives. At another speed it has put the sound together anew.
-fn heard_of(sample: &gst::Sample, count: usize, rate: u32) -> Option<usize> {
-    let segment = sample.segment()?.downcast_ref::<gst::ClockTime>()?;
-    let buffer = sample.buffer()?;
+/// The same for what GStreamer gives, and how fast it plays. At another speed it has put the
+/// sound together anew.
+fn heard_of(
+    sample: &gst::Sample,
+    buffer: &gst::BufferRef,
+    count: usize,
+    rate: u32,
+) -> Option<(usize, f64)> {
+    let segment = part(sample)?;
     let stop = segment.stop().filter(|_| segment.applied_rate() == 1.0);
     let [length, stop] = [buffer.duration(), stop].map(|time| time.map(gst::ClockTime::nseconds));
     let begin = buffer.pts().map(gst::ClockTime::nseconds);
-    Some(begin.map_or(count, |begin| heard(count, rate, begin, length, stop)))
+    let count = begin.map_or(count, |begin| heard(count, rate, begin, length, stop));
+    Some((count, segment.applied_rate()))
 }
 
 impl Sounds {
@@ -62,11 +68,15 @@ impl Sounds {
         };
         let form = form(sample.caps()?)?;
         let frame = usize::from(form.channels) * VALUE;
-        let bytes = sample.buffer()?.map_readable().ok()?;
-        let count = heard_of(sample, bytes.len() / frame, form.rate)?;
         let most = self.size.checked_div(frame).filter(|&frames| frames > 0)?;
+        let (bytes, (count, speed)) = sample.buffer().and_then(|buffer| {
+            buffer.map_readable().ok().and_then(|bytes| {
+                let heard = heard_of(sample, buffer, bytes.len() / frame, form.rate);
+                heard.map(|heard| (bytes, heard))
+            })
+        })?;
         // At double speed one second of sound holds two seconds of the film.
-        let second = 1e9 * sample.segment()?.applied_rate();
+        let second = 1e9 * speed;
         let mut parts = bytes[..count * frame].chunks(most * frame).enumerate();
         parts.try_for_each(|(number, bytes)| {
             let before = (number * most) as f64 * second / f64::from(form.rate);
@@ -81,29 +91,33 @@ impl Sounds {
         let Some(mut room) = self.reader.room_for_sound(turn, SPARE).ok()? else {
             return Some(());
         };
-        room.write(0, bytes).ok()?;
-        room.send(Piece::Sound(sound), time).ok()
+        let written = room.write(0, bytes);
+        let sent = written.and_then(|()| room.send(Piece::Sound(sound), time));
+        sent.ok()
     }
 }
 
 /// The form of a piece without a length.
 fn form(caps: &gst::CapsRef) -> Option<Sound> {
     let form = caps.structure(0)?;
+    let number = |name| u32::try_from(form.get::<i32>(name).ok()?).ok();
     Some(Sound {
         samples: Samples::F32,
-        channels: u8::try_from(form.get::<i32>("channels").ok()?).ok()?,
-        rate: u32::try_from(form.get::<i32>("rate").ok()?).ok()?,
+        channels: u8::try_from(number("channels")?).ok()?,
+        rate: number("rate")?,
         frames: 0,
     })
 }
 
 #[cfg(test)]
 mod tests {
+    use std::str::FromStr;
+
     use beonux_common::handover::{Event, Window};
 
     use super::*;
     use crate::sink::Turns;
-    use crate::support::{next_piece, pair, sample};
+    use crate::support::{next_piece, pair, sample, wait_for_the_end};
 
     fn sounds() -> (Window, Sounds) {
         let (window, out) = pair();
@@ -197,9 +211,41 @@ mod tests {
     fn sound_of_an_old_turn_is_left_out() {
         let (window, mut sounds) = sounds();
         window.remote().new_turn(1, 0).unwrap();
-        while sounds.reader.room(0, 0).unwrap().is_some() {}
+        wait_for_the_end(&sounds.reader);
         let given = sample(&form(2), vec![0; 192], Some(200));
         assert_eq!(sounds.hand(&given), Some(()));
+    }
+
+    #[test]
+    fn sound_of_no_known_form_is_not_handed_over() {
+        let (_window, mut sounds) = sounds();
+        let of = |text: &str| gst::Caps::from_str(text).unwrap();
+        for caps in [
+            gst::Caps::new_empty(),
+            of("audio/x-raw, rate=8000"),
+            of("audio/x-raw, rate=8000, channels=300"),
+            of("audio/x-raw, channels=2"),
+        ] {
+            let given = sample(&caps, vec![0; 16], None);
+            assert_eq!(sounds.hand(&given), None, "{caps}");
+        }
+        let buffer = gst::Buffer::from_slice([0; 16]);
+        let bytes = gst::FormattedSegment::<gst::format::Bytes>::new();
+        let given = gst::Sample::builder().buffer(&buffer);
+        assert_eq!(sounds.hand(&given.build()), None, "it has no form");
+        let form = form(2);
+        let given = gst::Sample::builder().buffer(&buffer).caps(&form);
+        let given = given.segment(&bytes).build();
+        assert_eq!(sounds.hand(&given), None, "its part has no time");
+    }
+
+    #[test]
+    fn sound_for_a_window_that_is_gone_is_an_end() {
+        let (window, mut sounds) = sounds();
+        drop(window);
+        wait_for_the_end(&sounds.reader);
+        let given = sample(&form(2), vec![0; 16], Some(200));
+        assert_eq!(sounds.hand(&given), None);
     }
 
     #[test]

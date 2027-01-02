@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The way from the desktop to the film: dialogs, events of GTK and the command line.
 
 use std::process::{Child, Command};

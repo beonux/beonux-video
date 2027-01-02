@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! One film that plays: the decoder, the sound and the state together, without a widget.
 
 use std::fs::File;
@@ -222,6 +222,9 @@ impl Player {
         let speed = self.playing.speed();
         let sent = self.line.begin(self.reader.remote(), place, speed);
         self.trouble = sent.err().map(|_| Trouble::Broken);
+        // Nobody took the wish, so nobody will send a picture any more.
+        self.is_gone = self.trouble.is_some();
+        self.is_wanted &= !self.is_gone;
         self.sound.restart();
     }
 

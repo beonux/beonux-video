@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
 # beonux-video · benchmarks
 
@@ -58,4 +58,4 @@ These were measured while other work kept the computer very busy.
 
 With six real films, two of them in 4K, all pictures of the start page were there after 1.0 and 1.4 seconds in two runs, and the window took 85 MB of memory with them.
 
-What a whole film costs is measured in [the design](DESIGN.md#measurements), with GStreamer alone.
+What a whole film costs is measured in [the architecture](ARCHITECTURE.md#measurements), with GStreamer alone.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Whether a film still moves.
 //!
 //! The parts of GStreamer wait for each other, and a damaged film can make them wait for

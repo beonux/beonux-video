@@ -1,9 +1,11 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The window with real films, on a screen that nobody sees.
 //!
 //! With `SHOTS=FOLDER` some steps also save what the window looks like, and `FILM=FILE` plays
 //! another film.
-#![allow(missing_docs)]
+
+#![deny(unsafe_code)]
+#![warn(missing_docs)]
 
 #[path = "support/buffer.rs"]
 mod buffer;
@@ -39,7 +41,7 @@ mod words;
 /// What is tried, and how.
 use gtk::glib;
 
-const TRIES: [(&str, fn()); 69] = [
+const TRIES: [(&str, fn()); 80] = [
     ("an empty window asks for a film", looks::empty),
     (
         "every control has room for a finger",
@@ -47,13 +49,20 @@ const TRIES: [(&str, fn()); 69] = [
     ),
     ("play stays round on the Beonux desktop", looks::round_play),
     ("a narrow window has room for every control", looks::narrow),
+    ("the largest letters have room too", looks::large),
     ("the windows wear another set of colours", looks::dressed),
     ("a person opens a film from the menu", menu::film),
+    ("the menu tells about the app", menu::tells),
+    ("the guide opens once, and Quit ends all", menu::guides),
     ("the menu has the sounds and subtitles too", menu::tracks),
     ("a person chooses the colours in the menu", menu::colours),
     ("the next start has the same colours", menu::remembered),
     ("the colours of a cover follow the desktop", menu::covered),
     ("one press makes the player small", small::shrinks),
+    (
+        "a small player learns the shape of its film",
+        small::learns_its_shape,
+    ),
     ("the small player stays dark over a film", small::stays_dark),
     ("the small player has names for a song", small::names),
     ("every way out of the small player", small::leaves),
@@ -63,6 +72,7 @@ const TRIES: [(&str, fn()); 69] = [
     ("the places are forgotten", start::forgets),
     ("a file that is no film says so", start::unreadable),
     ("a film without a length has a picture", start::endless),
+    ("a film that was too slow is looked at again", start::late),
     ("the first page asks for a film", start::without_films),
     ("a slow disk leaves no window empty", start::slow),
     ("the place of a film on a key is forgotten", start::away),
@@ -72,9 +82,15 @@ const TRIES: [(&str, fn()); 69] = [
         places::too_early,
     ),
     ("a film that is over begins again", places::over),
+    ("half of a list is thrown away", places::half_written),
+    ("only a whole film has a mark", places::unmarked),
     (
         "a place that cannot be written stops nothing",
         places::unwritten,
+    ),
+    (
+        "a list that cannot be read is not written over",
+        places::unread,
     ),
     ("a French person reads French", looks::french),
     ("the controls go away and come back", looks::calm),
@@ -109,6 +125,10 @@ const TRIES: [(&str, fn()); 69] = [
     (
         "a decoder that ends by itself is a damaged film",
         refuses::ended,
+    ),
+    (
+        "a jump after the decoder has ended says so at once",
+        refuses::ended_before_a_jump,
     ),
     ("a closed window ends its decoder", refuses::closed),
     ("a person chooses a film in the dialog", program::choose),
@@ -163,6 +183,14 @@ const TRIES: [(&str, fn()); 69] = [
         odd::still,
     ),
     (
+        "a decoder that never stops talking does not fill the memory",
+        odd::flooded,
+    ),
+    (
+        "a film that is told again and again is met once",
+        odd::told_again,
+    ),
+    (
         "without a decoder or a sound part no film is opened",
         odd::parts,
     ),
@@ -174,17 +202,30 @@ fn main() {
     }
     // The dialog of GTK itself, as that of a desktop belongs to another program.
     std::env::set_var("GDK_DEBUG", "no-portals");
-    // What GTK calls a wrong order of the program ends the tests.
+    // What GTK calls a wrong order of the program ends the tests. A program calls functions that
+    // begin with gtk_. GTK's own dialog speaks of another one, when it is closed while it reads.
     let level = glib::LogLevels::LEVEL_CRITICAL;
     glib::log_set_handler(Some("Gtk"), level, false, false, |_, _, said| {
-        assert!(!said.contains("assertion"), "{said}");
+        assert!(
+            !(said.starts_with("gtk_") && said.contains("assertion")),
+            "{said}"
+        );
         eprintln!("{said}");
     });
+    stage::forget_recent_files();
     gtk::init().expect("a screen, such as that of xvfb-run");
     beonux_look::style::install(beonux_video_app::window::STYLE);
     let wanted = std::env::args().nth(1).unwrap_or_default();
     for (name, attempt) in TRIES.into_iter().filter(|(name, _)| name.contains(&wanted)) {
         attempt();
         println!("ok    {name}");
+    }
+    if wanted.is_empty() {
+        stage::reach::assert_that_so_many_were_tried(100);
+    }
+    // Some films were closed before anything was written down.
+    let memory = stage::memory();
+    if memory.exists() {
+        std::fs::remove_dir_all(memory).expect("nothing is left behind");
     }
 }

@@ -8,6 +8,9 @@
 //! decoder say to each other, [`lines`] are subtitles, and [`places`] says where a person
 //! stopped.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 pub mod ask;
 pub mod film;
 pub mod follow;

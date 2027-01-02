@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! What a person reads.
 
 use beonux_texts::Language;
@@ -62,9 +62,10 @@ pub fn speed(speed: Speed, language: &Language) -> String {
     format!("{number}×")
 }
 
-/// So many minutes, and hours when there are some. A part of a minute counts as one.
+/// So many minutes, and hours when there are some. The nearest one, and at least one.
 fn time(length: Time, [minutes, hours, full]: [&str; 3], language: &Language) -> String {
-    let count = length.div_ceil(60 * SECOND).max(1);
+    let count = length.saturating_add(30 * SECOND) / (60 * SECOND);
+    let count = count.max(1);
     let (whole, rest) = (count / 60, count % 60);
     if whole == 0 {
         return language.say(minutes).replace("{}", &rest.to_string());
@@ -96,6 +97,8 @@ mod tests {
         let (english, french) = (Language::default(), Language::new("fr", FRENCH));
         assert_eq!(long(0, &english), "1 min");
         assert_eq!(long(52 * 60 * SECOND, &english), "52 min");
+        assert_eq!(long(25 * 60 * SECOND + SECOND / 5, &english), "25 min");
+        assert_eq!(long(25 * 60 * SECOND + 30 * SECOND, &english), "26 min");
         assert_eq!(long(98 * 60 * SECOND, &french), "1 h 38 min");
         assert_eq!(long(120 * 60 * SECOND, &english), "2 h");
         assert_eq!(left(60 * 60 * SECOND, &english), "1 h left");

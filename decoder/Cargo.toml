@@ -5,7 +5,7 @@ edition = "2021"
 # As the crates of GStreamer ask for it.
 rust-version = "1.92"
 description = "The locked process of Video Player that reads the film"
-license = "MIT OR Apache-2.0"
+license = "GPL-3.0-or-later"
 repository = "https://github.com/beonux/beonux-video"
 readme = "../README.md"
 keywords = ["beonux", "decoder", "gstreamer", "sandbox"]
@@ -13,7 +13,7 @@ categories = ["multimedia::video"]
 publish = false
 
 [dependencies]
-beonux-common = { git = "https://github.com/beonux/beonux-common", rev = "fe6f933" }
+beonux-common = { git = "https://github.com/beonux/beonux-common", rev = "278b563" }
 beonux-video = { path = ".." }
 gst = { package = "gstreamer", version = "0.25", features = ["v1_24"] }
 gst-allocators = { package = "gstreamer-allocators", version = "0.25", features = ["v1_24"] }

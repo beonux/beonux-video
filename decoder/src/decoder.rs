@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! What the decoder does when the window or GStreamer says something.
 
 use std::fs::File;
@@ -202,7 +202,9 @@ impl Decoder {
 
     /// The pictures came so late that the film was told without their size. Tell it again.
     fn complete(&mut self) {
-        let way = self.way.as_ref().filter(|_| self.told == Some(false));
+        // A song never has pictures, so there is nothing more to say of it.
+        let is_new = |way: &&Way| self.told == Some(false) && way.pictures().is_some();
+        let way = self.way.as_ref().filter(is_new);
         let told = way.and_then(|way| self.describe(way));
         self.told = told.or(self.told);
     }
@@ -222,7 +224,8 @@ impl Decoder {
     fn look(&mut self) {
         let Some(way) = &self.way else { return };
         let late = self.until.is_some_and(|until| until.elapsed() > HELD_UP);
-        let stuck = way.is_stuck(self.turn, &mut self.moved);
+        let stuck = way.is_stuck(self.turn, &mut self.moved)
+            && !way.turns().catch_up(self.turn, &self.out.reader);
         self.still = if stuck && !late { self.still + 1 } else { 0 };
         if self.still == LOOKS {
             eprintln!("Nothing moves any more.");
@@ -279,8 +282,10 @@ impl Decoder {
             way.length(),
         );
         let bytes = write_film(&film);
-        let is_told = tell(&self.out.reader, self.turn, FILM, &bytes, 0)?;
-        is_told.then_some(film.size.is_some())
+        let is_told = tell(&self.out.reader, way.turns(), self.turn, FILM, &bytes, 0);
+        is_told
+            .filter(|&is_told| is_told)
+            .map(|_| film.size.is_some())
     }
 
     /// The file was read, and there is nothing in it to see or to hear. A song is only heard.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The menu behind the Beonux symbol: one list, and pages that a line of it opens.
 
 use beonux_look::button;
@@ -29,7 +29,9 @@ fn line(symbol: &str, name: &str, end: Option<gtk::Widget>) -> gtk::Button {
 
 fn filled<B: IsA<gtk::Button>>(line: B, symbol: &str, name: &str, end: Option<gtk::Widget>) -> B {
     let row = gtk::Box::new(Orientation::Horizontal, 8);
-    row.append(&gtk::Image::from_icon_name(symbol));
+    row.append(&gtk::Image::from_icon_name(beonux_look::symbol::known(
+        symbol,
+    )));
     let label = gtk::Label::builder()
         .label(name)
         .xalign(0.0)
@@ -64,7 +66,7 @@ impl Menu {
             .child(&lines)
             .has_arrow(false)
             .halign(Align::Start)
-            .css_classes(["choices", "menu"])
+            .css_classes(["lines", "menu"])
             .build();
         // It begins with the first page each time.
         let own = pages.downgrade();
@@ -116,6 +118,17 @@ impl Menu {
         let rule = gtk::Separator::new(Orientation::Horizontal);
         self.first.append(&rule);
         rule
+    }
+
+    /// The last lines, as in every Beonux app: the user guide, the window on the app, and the way out. Each word
+    /// is in the language of the person.
+    pub fn add_end(&self, guide: &str, about: &str, quit: &str) -> [gtk::Button; 3] {
+        self.add_rule();
+        let guide = self.add_line("help-browser-symbolic", guide, "F1");
+        let about = self.add_line("help-about-symbolic", about, "");
+        self.add_rule();
+        let quit = self.add_line("application-exit-symbolic", quit, "Ctrl Q");
+        [guide, about, quit]
     }
 
     /// A line that opens a page with these choices. On the page a line with its name leads back.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The subtitles of a film: those that its decoder sends, or those of a file beside it.
 
 use std::fs::File;

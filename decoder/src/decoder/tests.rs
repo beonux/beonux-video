@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The decoder without its lock, step by step.
 
 use std::sync::mpsc::channel;
@@ -20,28 +20,28 @@ fn decoder(name: &str) -> (Window, Decoder, Receiver<Call>) {
 
 /// The same, and the film is ready.
 fn opened(name: &str) -> (Window, Decoder, Receiver<Call>) {
-    let (window, mut decoder, calls) = decoder(name);
+    let (mut window, mut decoder, calls) = decoder(name);
     decoder.open();
     while !decoder.ready {
         assert!(decoder.heed(&calls));
+        // Nothing more would come, and the test would wait for ever.
+        assert!(!decoder.failed, "{:?}", trouble_of(&mut window));
     }
     (window, decoder, calls)
 }
 
 /// The trouble that the window hears of.
 fn trouble_of(window: &mut Window) -> Trouble {
-    loop {
-        if let Event::Note { about, value } = window.hear().unwrap() {
-            assert_eq!(about, TROUBLE);
-            return Trouble::from_number(value);
-        }
-    }
+    let (about, value) = support::next_note(window);
+    assert_eq!(about, TROUBLE);
+    Trouble::from_number(value)
 }
 
 #[test]
 fn a_film_without_a_way_out_is_empty() {
     let (mut window, mut decoder, _calls) = decoder("silent-wide.mp4");
     decoder.settle();
+    decoder.look();
     assert!(!decoder.failed, "no film is open");
     decoder.open();
     decoder.begin();
@@ -54,6 +54,14 @@ fn a_film_without_a_way_out_is_empty() {
         matches!(window.hear().unwrap(), Event::End),
         "it says why once"
     );
+}
+
+#[test]
+fn a_folder_is_no_film() {
+    let (mut window, mut decoder, _calls) = decoder("");
+    decoder.open();
+    assert!(decoder.way.is_none());
+    assert_eq!(trouble_of(&mut window), Trouble::Broken);
 }
 
 #[test]
@@ -83,17 +91,21 @@ fn a_film_plays_with_the_way_out_that_it_has() {
 #[test]
 fn a_film_is_told_again_when_its_pictures_come_late() {
     let (mut window, mut decoder, _calls) = opened("h264.mp4");
+    let is_told = |held: &Held| matches!(held.piece(), Piece::Bytes(_));
+    // The window reads all the time. The decoder waits for a free place when it does not.
+    let told = std::thread::spawn(move || {
+        let all = std::iter::from_fn(|| match window.hear().unwrap() {
+            Event::End => None,
+            event => Some(matches!(event, Event::Piece(held, _) if is_told(&held))),
+        });
+        all.filter(|is_told| *is_told).count()
+    });
     // As if only the sound had been there at first.
     decoder.told = Some(false);
     for _ in 0..3 {
         decoder.hear(News::Begun);
     }
-    let is_told = |held: &Held| matches!(held.piece(), Piece::Bytes(_));
-    let all = std::iter::from_fn(|| match window.hear().unwrap() {
-        Event::End => None,
-        event => Some(matches!(event, Event::Piece(held, _) if is_told(&held))),
-    });
-    let told = all.filter(|is_told| *is_told).count();
+    let told = told.join().unwrap();
     assert_eq!(told, 2, "once at the start, and once with its size");
 }
 
@@ -121,7 +133,8 @@ fn a_ready_film_is_looked_after() {
     }
     // As `serve` does, without opening the film again.
     while decoder.heed(&calls) {}
-    assert!(decoder.until.is_some() || decoder.way.as_ref().unwrap().is_over(0));
+    let is_over = decoder.way.as_ref().unwrap().is_over(0);
+    assert!(is_over || decoder.until.is_some());
     // On a slow computer the film waits for a free place by now, and only this ends that.
     drop(window);
 }
@@ -136,6 +149,7 @@ fn a_film_begins_in_the_turn_of_a_jump_to_its_start() {
     decoder.follow(turn, Wish::Jump(0));
     while !decoder.ready {
         assert!(decoder.heed(&calls));
+        assert!(!decoder.failed, "{:?}", trouble_of(&mut window));
     }
     let ends = std::thread::spawn(move || while !matches!(window.hear().unwrap(), Event::End) {});
     let limit = Instant::now() + PATIENCE;
@@ -185,6 +199,32 @@ fn after_the_end_no_trouble_is_told() {
     decoder.out.reader.end(0).unwrap();
     assert!(matches!(window.hear().unwrap(), Event::End));
     assert!(decoder.failed, "a jump opens the film again");
+}
+
+/// GStreamer tells the end of a stream once. Here it does so while the film still waits for a
+/// second stream, which then never comes.
+#[test]
+fn an_end_that_nobody_heard_is_told_later() {
+    let (mut window, mut decoder, _calls) = opened("silent-wide.mp4");
+    decoder.way.as_ref().unwrap().turns().expect(2);
+    // The window takes what comes, and says when it is the end.
+    let told = std::thread::spawn(
+        move || {
+            while !matches!(window.hear().unwrap(), Event::End) {}
+        },
+    );
+    while !decoder
+        .way
+        .as_ref()
+        .unwrap()
+        .is_stuck(0, &mut decoder.moved)
+    {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    decoder.way.as_ref().unwrap().turns().expect(1);
+    decoder.look();
+    assert_eq!((decoder.until, decoder.failed), (None, false));
+    told.join().unwrap();
 }
 
 #[test]

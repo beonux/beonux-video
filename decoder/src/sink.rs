@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Which turn the pictures and the sound belong to, and when all of them are over.
 
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
@@ -6,7 +6,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use beonux_common::handover::Reader;
 use gst::prelude::*;
+use gst_app::AppSink;
 
+use crate::asked::Asked;
 use crate::life::Life;
 
 /// What the sinks of a film share.
@@ -17,6 +19,7 @@ pub struct Turns {
     /// The time at which the film begins. For most films it is 0, for MPEG files it is not.
     start: AtomicU64,
     ends: Mutex<Ends>,
+    outs: Mutex<Vec<Asked>>,
     /// What the sinks do.
     pub life: Life,
 }
@@ -30,8 +33,12 @@ struct Ends {
     begun: Vec<bool>,
     /// For each sink that is there, the turn that is over for it.
     over: Vec<Option<u32>>,
+    /// The turn whose end the window was told.
+    told_over: Option<u32>,
     /// The film failed before it was over.
     failed: bool,
+    /// The turn and the time of the last bytes, such as a line of the subtitles.
+    told: (u32, u64),
 }
 
 impl Ends {
@@ -40,6 +47,11 @@ impl Ends {
         // a film without any sink has nothing that could be over.
         let there = !self.over.is_empty() && self.over.len() >= self.count;
         there && !self.failed && self.over.iter().all(|&over| over == Some(turn))
+    }
+
+    /// Whether the window has to be told now that this turn is over. It is told once.
+    fn close(&mut self, turn: u32) -> bool {
+        self.are_over(turn) && self.told_over.replace(turn) != Some(turn)
     }
 }
 
@@ -53,8 +65,11 @@ impl Turns {
                 count: usize::MAX,
                 begun: Vec::new(),
                 over: Vec::new(),
+                told_over: None,
                 failed: false,
+                told: (0, 0),
             }),
+            outs: Mutex::default(),
             life: Life::default(),
         })
     }
@@ -99,20 +114,50 @@ impl Turns {
         // Both under one lock, so that only one of two sinks is the last.
         let mut ends = self.ends();
         (ends.begun[sink], ends.over[sink]) = (true, Some(turn));
-        ends.are_over(turn)
+        ends.close(turn)
+    }
+
+    /// Ask the sinks whether they are at their end, and tell the window when all of them are.
+    /// GStreamer says it once for each, and says nothing to a sink that just changes its
+    /// state. And how many sinks a film has may be known only after the last of them has
+    /// ended. True when the window was told now.
+    pub fn catch_up(&self, turn: u32, reader: &Reader) -> bool {
+        let outs = self.outs.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut ends = self.ends();
+        for one in outs.iter().filter(|one| one.is_over()) {
+            ends.over[one.number] = Some(one.turn());
+        }
+        let is_last = ends.close(turn);
+        drop(ends);
+        // When the window is gone, the orders say so.
+        is_last && reader.end(turn).is_ok()
     }
 
     /// The film does not go on. False when the window was told already that this turn is over:
     /// it hears of the end or of the trouble, and never of both.
     pub fn fail(&self) -> bool {
         let mut ends = self.ends();
-        ends.failed = !ends.are_over(self.wanted.load(Ordering::SeqCst));
+        ends.failed = ends.told_over != Some(self.wanted.load(Ordering::SeqCst));
         ends.failed
     }
 
-    /// Whether every sink has come to the end of this turn.
+    /// Whether the window was told that this turn is over.
     pub fn is_over(&self, turn: u32) -> bool {
-        self.ends().are_over(turn)
+        self.ends().told_over == Some(turn)
+    }
+
+    /// Send bytes that are due at `time`, or at the time of the last ones when that is later.
+    /// Nothing when this turn is over. The window hears nobody any more who speaks after the
+    /// end, or goes back in time.
+    pub fn in_order<T>(&self, turn: u32, time: u64, send: impl FnOnce(u64) -> T) -> Option<T> {
+        // The end is told only after this lock is open again.
+        let mut ends = self.ends();
+        if ends.told_over == Some(turn) {
+            return None;
+        }
+        let last = if ends.told.0 == turn { ends.told.1 } else { 0 };
+        ends.told = (turn, time.max(last));
+        Some(send(ends.told.1))
     }
 }
 
@@ -155,6 +200,11 @@ impl Sink {
         self.turns.start()
     }
 
+    /// What all sinks of the film share.
+    pub fn turns(&self) -> &Turns {
+        &self.turns
+    }
+
     /// Follow the jumps that come through this pad. A jump empties the film first, and only
     /// what comes after that belongs to it.
     pub fn follow(&self, pad: &gst::Pad) {
@@ -168,6 +218,13 @@ impl Sink {
             }
             gst::PadProbeReturn::Ok
         });
+    }
+
+    /// This is the part of GStreamer that can be asked whether this way is at its end.
+    pub fn ask(&self, sink: &AppSink) {
+        let outs = self.turns.outs.lock();
+        let mut outs = outs.unwrap_or_else(PoisonError::into_inner);
+        outs.push(Asked::new(sink, self.number, &self.now));
     }
 
     /// What all sinks of the film do.
@@ -215,9 +272,15 @@ impl Sink {
 /// The time of a sample, as the film counts it. Nothing when it has none, or when it lies
 /// outside the part that was asked for.
 fn time(sample: &gst::Sample) -> Option<u64> {
-    let segment = sample.segment()?.downcast_ref::<gst::ClockTime>()?;
+    let segment = part(sample)?;
     let time = segment.to_stream_time(sample.buffer()?.pts()?)?;
     Some(time.nseconds())
+}
+
+/// The part of the film that this belongs to, when it is told in time.
+pub fn part(sample: &gst::Sample) -> Option<&gst::FormattedSegment<gst::ClockTime>> {
+    let part = sample.segment();
+    part.and_then(|part| part.downcast_ref())
 }
 
 #[cfg(test)]
@@ -262,6 +325,36 @@ mod tests {
             None,
             "it lies before the part that was asked for"
         );
+    }
+
+    #[test]
+    fn bytes_come_before_the_end_and_in_order() {
+        let turns = Turns::new(0, Some(0));
+        let sink = Sink::new(&turns);
+        turns.expect(1);
+        let send = |turn, time| turns.in_order(turn, time, |time| time);
+        // A film may say its subtitles in any order, and what it is comes at 0.
+        let times = [5, 9, 7, 0].map(|time| send(0, time));
+        assert_eq!(times, [Some(5), Some(9), Some(9), Some(9)]);
+        assert!(turns.end(sink.number, 0));
+        assert_eq!(send(0, 10), None, "the window has heard the end");
+        assert_eq!(send(1, 3), Some(3), "a jump begins anew");
+    }
+
+    #[test]
+    fn a_sample_without_a_piece_or_a_part_has_no_time() {
+        let caps = caps();
+        let mut sink = Sink::new(&Turns::new(0, None));
+        let whole = sample(&caps, vec![0], Some(500));
+        let buffer = whole.buffer_owned().unwrap();
+        let time = gst::FormattedSegment::<gst::ClockTime>::new();
+        let bytes = gst::FormattedSegment::<gst::format::Bytes>::new();
+        let of = gst::Sample::builder;
+        for given in [of().segment(&time), of().buffer(&buffer).segment(&bytes)] {
+            let given = given.build();
+            sink.begin(&given);
+            assert_eq!((sink.place(&given), sink.start()), (None, 0));
+        }
     }
 
     #[test]

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! What a person can do with a film, and the controls that come and go with it.
 
 use std::time::{Duration, Instant};
@@ -168,13 +168,17 @@ impl Window {
                 awake.set(Some(app.inhibit(Some(self), flags, Some(&reason))));
             }
             (Some(cookie), false) => {
-                // 0 says that this desktop has no such hold to give.
-                let held = (cookie > 0).then_some(cookie);
-                held.inspect(|cookie| app.uninhibit(*cookie));
+                self.let_sleep(cookie);
                 awake.set(None);
             }
             _ => (),
         }
+    }
+
+    /// Give this hold of the desktop back. 0 says that it had none to give.
+    pub fn let_sleep(&self, hold: u32) {
+        let app = self.application().filter(|_| hold > 0);
+        app.inspect(|app| app.uninhibit(hold));
     }
 
     /// Do what a person asks for with a key.
@@ -191,10 +195,20 @@ impl Window {
             }
             Deed::Open => self.choose(),
             Deed::Close => self.close(),
+            Deed::Quit => self.quit(),
+            Deed::Guide => {
+                crate::about::guide(self, &self.parts().language);
+            }
             _ => self.change(|player, now| obey(player, deed, now)),
         }
         // A person sees what it did, and then the controls go away.
         self.wake();
+    }
+
+    /// Close every window. Each of them keeps the place in its film.
+    fn quit(&self) {
+        let app = self.application().expect("a window of a program");
+        app.windows().iter().for_each(gtk::Window::close);
     }
 
     /// Let a person choose a film.

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! What goes between the window and the decoder comes back, and what cannot be is refused.
-#![allow(missing_docs)]
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 use beonux_common::fields::Writer;
 use beonux_video::ask::{read_film, read_line, write_film, write_line, Line, Trouble, Wish};

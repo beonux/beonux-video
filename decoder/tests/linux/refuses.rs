@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Files that do not play, and windows that go.
 
 use std::cell::Cell;
@@ -7,6 +7,7 @@ use std::os::fd::OwnedFd;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+use beonux_common::handover::hand;
 use beonux_video::ask::Trouble;
 
 use super::window::{command, open, open_bytes, open_file, path, PLACE};
@@ -112,15 +113,30 @@ pub fn jump_after() {
 
 /// The words are right, and one of the five open files is missing.
 pub fn too_few_files() {
-    let given: Vec<OwnedFd> = (0..4)
-        .map(|_| File::open("/dev/null").unwrap().into())
-        .collect();
-    let out = command(PLACE, given)
-        .stderr(Stdio::piped())
-        .output()
-        .unwrap();
-    assert_eq!(out.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&out.stderr).contains("five open files"));
+    refused(&mut command(PLACE, nothing(4)), "five open files");
+}
+
+/// So many open files with nothing in them.
+fn nothing(count: usize) -> Vec<OwnedFd> {
+    let open = || File::open("/dev/null").unwrap().into();
+    std::iter::repeat_with(open).take(count).collect()
+}
+
+/// The decoder ends at once, and says why.
+fn refused(command: &mut Command, why: &str) {
+    let out = command.stderr(Stdio::piped()).output().unwrap();
+    let said = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(1), "{said}");
+    assert!(said.contains(why), "{said}");
+}
+
+/// The files are there, and the numbers do not belong to them.
+pub fn wrong_numbers() {
+    refused(&mut command(PLACE, nothing(5)), "shorter");
+    let mut many = Command::new(env!("CARGO_BIN_EXE_beonux-video-decoder"));
+    many.args(["300", "4096"]);
+    hand(&mut many, nothing(5));
+    refused(&mut many, "too large");
 }
 
 pub fn alone() {

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The window of Video Player.
 //!
 //! [`player::Player`] ties the decoder, the sound and the state of the film together and needs
@@ -7,6 +7,10 @@
 //! Audio Player takes [`sound::Sound`], [`dress`], [`menu::Menu`], the line with a knob and
 //! [`CONTROLS`] from here.
 
+#![deny(unsafe_code)]
+#![warn(missing_docs)]
+
+pub mod about;
 pub mod bar;
 pub mod dress;
 pub mod keys;
@@ -14,11 +18,14 @@ pub mod line;
 pub mod list;
 pub mod menu;
 pub mod message;
+pub mod news;
 pub mod player;
 pub mod program;
 pub mod reader;
 pub mod remote;
 pub mod screen;
+#[cfg(test)]
+mod sizes;
 pub mod small;
 pub mod sound;
 pub mod start;

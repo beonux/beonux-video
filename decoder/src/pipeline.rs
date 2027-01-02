@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The way of a film through GStreamer: out of its file, decoded, and into the hand-over.
 
 use std::fs::File;
@@ -72,9 +72,8 @@ impl Way {
     ) -> Result<Self, glib::Error> {
         let turns = Turns::new(turn, start);
         let pipeline = parts::connected(film, choice, out, &turns).map_err(failed)?;
-        let bus = pipeline.bus().ok_or_else(|| failed("no bus"))?;
         let known = Arc::clone(&turns);
-        bus.set_sync_handler(move |_, message| {
+        let hears = move |_: &gst::Bus, message: &gst::Message| {
             let news = news(message);
             if let Some(News::Failed(_)) = news {
                 // Here, before the part that failed lets its sink come to the end.
@@ -82,9 +81,13 @@ impl Way {
             }
             news.into_iter().for_each(&tell);
             gst::BusSyncReply::Drop
+        };
+        let bus = pipeline.bus().ok_or(glib::bool_error!("no bus"));
+        let begun = bus.map_err(failed).and_then(|bus| {
+            bus.set_sync_handler(hears);
+            pipeline.set_state(gst::State::Paused).map_err(failed)
         });
-        pipeline.set_state(gst::State::Paused).map_err(failed)?;
-        Ok(Self {
+        begun.map(|_| Self {
             pipeline,
             turns,
             choice,
@@ -129,6 +132,11 @@ impl Way {
         self.turns.wanted()
     }
 
+    /// What the sinks share.
+    pub fn turns(&self) -> &Turns {
+        &self.turns
+    }
+
     /// The time at which the film begins.
     pub fn start(&self) -> u64 {
         self.turns.start()
@@ -141,10 +149,8 @@ impl Way {
 
     /// The form of the pictures, when there are some.
     pub fn pictures(&self) -> Option<gst::Caps> {
-        self.pipeline
-            .by_name("pictures")?
-            .static_pad("sink")?
-            .current_caps()
+        let pad = self.pipeline.by_name("pictures")?.static_pad("sink");
+        pad.and_then(|pad| pad.current_caps())
     }
 
     /// The film has these streams, so it is known how many sinks it will have. False when it

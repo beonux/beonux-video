@@ -3,10 +3,10 @@ name = "beonux-video-app"
 version = "0.0.1"
 edition = "2021"
 # As gtk4 and the crates of GStreamer ask for it. Debian Stable has 1.85, and the last gtk4 for
-# that, 0.10.3, crashes when a window asks for its room. See Dependencies in docs/DESIGN.md.
+# that, 0.10.3, crashes when a window asks for its room. See docs/adr/0001-two-oldest-rusts.md.
 rust-version = "1.92"
 description = "The window of Video Player"
-license = "MIT OR Apache-2.0"
+license = "GPL-3.0-or-later"
 repository = "https://github.com/beonux/beonux-video"
 readme = "../README.md"
 keywords = ["beonux", "gtk4", "player", "video"]
@@ -18,13 +18,22 @@ name = "beonux-video"
 path = "src/main.rs"
 
 [dependencies]
-beonux-common = { git = "https://github.com/beonux/beonux-common", rev = "fe6f933" }
-beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "fe6f933" }
-beonux-texts = { git = "https://github.com/beonux/beonux-common", rev = "fe6f933" }
+beonux-common = { git = "https://github.com/beonux/beonux-common", rev = "278b563" }
+beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "278b563" }
+beonux-texts = { git = "https://github.com/beonux/beonux-common", rev = "278b563" }
 beonux-video = { path = ".." }
 gst = { package = "gstreamer", version = "0.25", features = ["v1_24"] }
 gst-app = { package = "gstreamer-app", version = "0.25", features = ["v1_24"] }
 gtk = { package = "gtk4", version = "=0.11.5", features = ["v4_20"] }
+
+# The media keys and the control centre of macOS. See src/remote/mac.rs.
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6.2"
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSImage", "objc2-core-foundation"] }
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCGTypes"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "block2", "NSDictionary", "NSDistributedNotificationCenter", "NSNotification", "NSOperation", "NSString", "NSUserDefaults", "NSValue", "NSGeometry"] }
+objc2-media-player = { version = "0.3.2", default-features = false, features = ["std", "block2", "objc2-app-kit", "objc2-core-foundation", "MPMediaItem", "MPNowPlayingInfoCenter", "MPRemoteCommand", "MPRemoteCommandCenter", "MPRemoteCommandEvent"] }
 
 [lints.rust]
 unsafe_code = "deny"

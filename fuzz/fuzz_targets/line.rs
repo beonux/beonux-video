@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Whatever the locked decoder sends as a line of the subtitles, the window reads one that it
 //! can show, or none.
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![no_main]
 
 use beonux_video::ask::{read_line, write_line};

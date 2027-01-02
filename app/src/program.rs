@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The program: one window for each film.
 
 use std::cell::OnceCell;
@@ -30,8 +30,7 @@ impl Program {
         offer
             .into_iter()
             .for_each(|offer| self.colours.set(offer).unwrap_or_default());
-        let bus = app.dbus_connection();
-        let remote = bus.and_then(|bus| Remote::new(&bus, about(&self.setup.locale)).ok());
+        let remote = Remote::find(app, about(&self.setup.locale));
         remote
             .into_iter()
             .for_each(|remote| self.remote.set(remote).unwrap_or_default());
@@ -57,6 +56,10 @@ pub fn about(locale: &str) -> About {
 
 /// Start the program. The words of the command line are films.
 pub fn run(setup: Setup) -> glib::ExitCode {
+    beonux_look::portal::run(|| app(setup.clone()))
+}
+
+fn app(setup: Setup) -> gtk::Application {
     let app = gtk::Application::builder()
         .application_id("org.beonux.Video")
         .flags(gio::ApplicationFlags::HANDLES_OPEN)
@@ -77,5 +80,5 @@ pub fn run(setup: Setup) -> glib::ExitCode {
             window.appear();
         }
     });
-    app.run()
+    app
 }

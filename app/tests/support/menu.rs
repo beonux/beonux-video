@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The menu behind the Beonux symbol.
 
 use std::path::PathBuf;
@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use beonux_video::Set;
 use beonux_video_app::dress::{offer, Offer};
+use beonux_video_app::keys::Deed;
 use beonux_video_app::tracks::Choice;
 use beonux_video_app::window::{Window, SETS};
 use gtk::prelude::*;
@@ -39,6 +40,38 @@ pub fn film() {
     assert!(!menu.is_open());
     dialog(&window).unwrap().close();
     until("it is closed", || dialog(&window).is_none());
+}
+
+/// The last line opens a window on the app, in the language of the person.
+pub fn tells() {
+    let window = empty("fr_FR.UTF-8", (800, 500));
+    open(&window);
+    window.lines().about.emit_clicked();
+    until("the window on the app", || dialog(&window).is_some());
+    assert!(!window.top().menu.is_open());
+    let about = dialog(&window).unwrap();
+    assert_eq!(about.title().as_deref(), Some("À propos du Lecteur vidéo"));
+    about.close();
+    until("it is closed", || dialog(&window).is_none());
+}
+
+/// The guide is the manual itself. F1 and the menu open the same one, and Quit closes every window.
+pub fn guides() {
+    let (window, other) = (empty("fr_FR.UTF-8", (800, 500)), empty("C", (800, 500)));
+    open(&window);
+    shoot_list(&window.top().menu.opener, "menu-fr");
+    window.lines().guide.emit_clicked();
+    until("the guide", || dialog(&window).is_some());
+    let guide = dialog(&window).unwrap();
+    assert_eq!(guide.title().as_deref(), Some("Guide du Lecteur vidéo"));
+    window.act(Deed::Guide);
+    assert_eq!(dialog(&window).as_ref(), Some(&guide), "there is only one");
+    guide.close();
+    until("it is closed", || dialog(&window).is_none());
+    window.lines().quit.emit_clicked();
+    until("both are closed", || {
+        !window.is_visible() && !other.is_visible()
+    });
 }
 
 /// The sounds and subtitles are one list, which the bar and the menu both show.

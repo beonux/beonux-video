@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The open film as a source of GStreamer.
 //!
 //! GStreamer's own source for files opens them by their name, which a locked process cannot
@@ -6,6 +6,7 @@
 //! table of contents is at their end would start slowly.
 
 use std::fs::File;
+use std::io::ErrorKind;
 use std::os::unix::fs::FileExt;
 use std::sync::OnceLock;
 
@@ -91,12 +92,12 @@ impl BaseSrcImpl for Inner {
         buffer: &mut gst::BufferRef,
     ) -> Result<gst::FlowSuccess, gst::FlowError> {
         let open = self.film.get().ok_or(gst::FlowError::Error)?;
-        let read = {
-            let mut into = buffer.map_writable().map_err(|_| gst::FlowError::Error)?;
+        let read = buffer.map_writable().ok().and_then(|mut into| {
             let read = open.life.wait_for(|| open.film.read_at(&mut into, offset));
             marks::rename(open.name, offset, &mut into);
-            read.map_err(|_| gst::FlowError::Error)?
-        };
+            read.ok()
+        });
+        let read = read.ok_or(gst::FlowError::Error)?;
         if read == 0 {
             return Err(gst::FlowError::Eos);
         }
@@ -119,17 +120,24 @@ impl Source {
     ///
     /// # Errors
     ///
-    /// When Linux tells nothing about the open file.
+    /// When it is a folder, or when Linux tells nothing about the open file.
     pub fn new(film: &File, life: &Life) -> std::io::Result<Self> {
-        let source: Self = glib::Object::new();
-        let size = film.metadata()?.len();
-        let _ = source.imp().film.set(Open {
-            film: film.try_clone()?,
-            size,
-            name: marks::other_name(film),
-            life: life.clone(),
+        let open = film.metadata().and_then(|about| {
+            if about.is_dir() {
+                return Err(ErrorKind::IsADirectory.into());
+            }
+            film.try_clone().map(|copy| Open {
+                film: copy,
+                size: about.len(),
+                name: marks::other_name(film),
+                life: life.clone(),
+            })
         });
-        Ok(source)
+        open.map(|open| {
+            let source: Self = glib::Object::new();
+            let _ = source.imp().film.set(open);
+            source
+        })
     }
 }
 
@@ -160,10 +168,18 @@ mod tests {
     #[test]
     fn what_cannot_be_read_is_an_error() {
         gst::init().unwrap();
+        let life = Life::default();
         let folder = File::open("/").unwrap();
-        let source = Source::new(&folder, &Life::default()).unwrap();
-        let mut buffer = gst::Buffer::with_size(4).unwrap();
-        let done = source.imp().fill(0, 4, buffer.get_mut().unwrap());
-        assert_eq!(done.unwrap_err(), gst::FlowError::Error);
+        assert!(Source::new(&folder, &life).is_err(), "a folder is no film");
+        let closed = File::options().write(true).open("/dev/null").unwrap();
+        for source in [
+            Source::new(&closed, &life).unwrap(),
+            // GStreamer can make one by its name, and that has no film.
+            glib::Object::new(),
+        ] {
+            let mut buffer = gst::Buffer::with_size(4).unwrap();
+            let done = source.imp().fill(0, 4, buffer.get_mut().unwrap());
+            assert_eq!(done.unwrap_err(), gst::FlowError::Error);
+        }
     }
 }

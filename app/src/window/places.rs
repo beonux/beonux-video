@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Goes on with a film where a person stopped.
 
 use std::fs::{self, File};
@@ -24,20 +24,28 @@ pub(super) const STEP: Time = 60 * SECOND;
 ///
 /// When the file cannot be read.
 pub fn mark(path: &Path) -> io::Result<Mark> {
-    let film = File::open(path)?;
-    let size = film.metadata()?.len();
-    let part = size.min(PART as u64);
-    let mut parts = [vec![0; part as usize], vec![0; part as usize]];
-    film.read_exact_at(&mut parts[0], 0)?;
-    film.read_exact_at(&mut parts[1], size - part)?;
-    Ok(Mark::new(size, &parts[0], &parts[1]))
+    let opened = File::open(path);
+    let opened = opened.and_then(|film| film.metadata().map(|about| (film, about.len())));
+    opened.and_then(|(film, size)| {
+        let part = size.min(PART as u64);
+        let mut parts = [vec![0; part as usize], vec![0; part as usize]];
+        let mut from = [0, size - part].into_iter().zip(&mut parts);
+        let read = from.try_for_each(|(from, part)| film.read_exact_at(part, from));
+        read.map(|()| Mark::new(size, &parts[0], &parts[1]))
+    })
 }
 
 /// The list in this file. Without one it is empty.
-#[must_use]
-pub fn read(file: &Path) -> Places {
-    let text = fs::read(file).unwrap_or_default();
-    Places::read(&String::from_utf8_lossy(&text))
+///
+/// # Errors
+///
+/// When there is a list and it cannot be read.
+pub fn read(file: &Path) -> io::Result<Places> {
+    let text = fs::read(file).or_else(|error| match error.kind() {
+        io::ErrorKind::NotFound => Ok(Vec::new()),
+        _ => Err(error),
+    });
+    text.map(|text| Places::read(&String::from_utf8_lossy(&text)))
 }
 
 /// Write the list, which nobody but the person can read. It is there whole or not at all.
@@ -54,8 +62,13 @@ fn write(file: &Path, places: &Places) -> io::Result<()> {
     let mut options = File::options();
     let new = options.write(true).create_new(true).mode(0o600);
     let text = places.to_text();
-    new.open(&next)?.write_all_at(text.as_bytes(), 0)?;
-    fs::rename(next, file)
+    let opened = new.open(&next);
+    let written = opened.and_then(|new| {
+        // On the disk before it takes the place of the old one, in case the computer goes off.
+        new.write_all_at(text.as_bytes(), 0)
+            .and_then(|()| new.sync_all())
+    });
+    written.and_then(|()| fs::rename(next, file))
 }
 
 impl Window {
@@ -67,8 +80,9 @@ impl Window {
     pub(super) fn recognize(&self, path: &Path) {
         let (path, list) = (path.to_owned(), self.list());
         let known = gio::spawn_blocking(move || {
-            let mark = mark(&path).ok()?;
-            Some((mark, read(&list).place(mark)))
+            let mark = mark(&path).ok();
+            // Without its list a film begins at the beginning, and is known all the same.
+            mark.map(|mark| (mark, read(&list).unwrap_or_default().place(mark)))
         });
         let (window, film) = (self.downgrade(), self.imp().film.get());
         glib::spawn_future_local(async move {
@@ -124,17 +138,23 @@ impl Window {
         let known = self.imp().mark.get().zip(film).into_iter();
         known.for_each(|(mark, (place, length))| {
             self.imp().noted.set(place);
-            let mut places = read(&self.list());
-            places.note(mark, place, length);
-            self.write(&places);
+            let places = read(&self.list()).map(|mut places| {
+                places.note(mark, place, length);
+                places
+            });
+            // One new place is not worth all others: a list that cannot be read stays.
+            self.tell(places.and_then(|places| write(&self.list(), &places)));
         });
     }
 
-    /// Write the list. A film plays all the same when the disk refuses it.
-    pub(super) fn write(&self, places: &Places) {
+    /// Write an empty list.
+    pub(super) fn forget_places(&self) {
+        self.tell(write(&self.list(), &Places::default()));
+    }
+
+    /// A film plays all the same when the disk refuses the list.
+    fn tell(&self, written: io::Result<()>) {
         let list = self.list();
-        if let Err(error) = write(&list, places) {
-            eprintln!("beonux-video: {}: {error}", list.display());
-        }
+        written.unwrap_or_else(|error| eprintln!("beonux-video: {}: {error}", list.display()));
     }
 }

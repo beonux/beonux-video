@@ -1,10 +1,10 @@
-<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# Design of beonux-video
+# Architecture of beonux-video
 
 Video Player plays one film in one window. It opens a file from Files, from another app or from its own button, and it starts to play at once.
 
-This page says what will be built. Steps 1 to 4 exist: the state of playing, the messages between the window and the decoder, the decoder, and the window. The measurements at the end were made with GStreamer alone, before any code; those of the decoder are in [the benchmarks](BENCHMARKS.md).
+This page says how it is built and what must hold. What is done and what is left stands in [the plan](IMPLEMENTATION-PLAN.md), what the locks are for in [the threat model](THREAT_MODEL.md). The measurements at the end were made with GStreamer alone, before any code; those of the decoder are in [the benchmarks](BENCHMARKS.md).
 
 ## What must hold
 
@@ -75,7 +75,7 @@ The sound server can also record, so the decoder never reaches it. The window pl
 
 ### Pictures and sound
 
-The decoder sends pictures and sound through the hand-over of [beonux-common](https://github.com/beonux/beonux-common), not through GStreamer's own `unixfdsink`. That one lets a process that was taken over change a picture while the window reads it. In the hand-over the window checks each size and each place before it uses them, and it never waits for the other process without a limit.
+The decoder sends pictures and sound through the hand-over of [beonux-common](https://github.com/beonux/beonux-common), not through GStreamer's own `unixfdsink`; [ADR 0002](adr/0002-hand-over.md) says why. The window checks each size and each place before it uses them, and it never waits for the other process without a limit.
 
 A picture takes one of two ways:
 
@@ -105,7 +105,7 @@ The window reads a message completely or not at all. A size of 0 or above 16,384
 
 The window takes the shape of its film, so nothing black is beside it: the film in its own size, at least as wide as the controls, and at most 78.6 % of each side of the room that the desktop gives a window on that screen. A desktop that puts windows in tiles keeps the size that a window comes with, so the window comes when its film is known, or after two seconds without one. On a screen with a scale such as 1.5 it is a little smaller, so that each side is a whole number of pixels; otherwise a dark line shows at its edge. Carried to another screen, it takes the size for that one, unless a person has chosen a size that fits there. The list of speeds and the list of sounds and subtitles open above their buttons, as high as there is room on that screen, and scroll when they are longer. While a film plays, the window asks the desktop to keep the screen on; a pause, the end or closing the window gives that back. The approved drawing holds, with one frame for both players: the film fills the window, the Beonux symbol stands at the top left with the name of the film beside it, full screen stands at the top right, and one bar below has back, play, forward, the time, the place, the length, subtitles, volume and speed. The middle of the top edge stays free, as there the desktop shows its own controls for the window. The symbol opens the menu, and so does F10: another film, the sounds and subtitles, and the colours. It always stands bare, so the film gets darker behind it. White is read there with at least 7 to 1 over any film; a test reckons that from the style. Everything goes away while the film plays and comes back with a movement, a touch or a key. It stays while the film stands still, while a list or the menu is open and while the pointer rests on something to press. Without a film the menu is always there. Many quick jumps are one for the decoder: it gets the last one when it is done with the one before.
 
-Without a film the window shows the start page: up to three films to go on with, the one that was seen last first, and the four newest ones in the folder Videos and the folders in it, four deep and 100,000 files at most. The near folders come first, so a folder full of photos hides no film above it. What a person has hidden in the file manager stays hidden, and a home folder in the place of Videos is not searched. A film to go on with is found by its size and its checksum, so the list still holds no name. Each film has one picture, from the place where a person stopped, or from a little behind the beginning. The locked decoder reads it, one film after the other, without a sound, and ends at once; a film that needs more than three seconds shows a symbol. The pictures are drawn small, are never written to the disk, and are given back when a film opens. The search runs beside the window. Nothing is said until it is over, or for a second, so a slow disk leaves no window empty. With no film in the folder the window asks for one, as before. The page has three columns and four, in a narrower window one and two.
+Without a film the window shows the start page: up to three films to go on with, the one that was seen last first, and the four newest ones in the folder Videos and the folders in it, four deep and 100,000 files at most. The near folders come first, so a folder full of photos hides no film above it. What a person has hidden in the file manager stays hidden, and a home folder in the place of Videos is not searched. A film to go on with is found by its size and its checksum, so the list still holds no name. Each film has one picture, from the place where a person stopped, or from a little behind the beginning. The locked decoder reads it, one film after the other, without a sound, and ends at once; a film that needs more than three seconds shows a symbol, and after the others it is looked at again, twice at most. The pictures are drawn small, are never written to the disk, and are given back when a film opens. The search runs beside the window. Nothing is said until it is over, or for a second, so a slow disk leaves no window empty. With no film in the folder the window asks for one, as before. The page has three columns and four, in a narrower window one and two.
 
 The small player is the same window with the film alone, 377 pixels on its longer side. A film that is very wide or very high gets 144 by 187 pixels at least, so its controls have room, and then something black is beside it. The menu, the way back and three controls lie over the film, with the line of the place at the bottom, and go when nobody moves for three seconds. They lie on dark in both themes, because a light ground looks like fog on a film. The way back gives the window the size that it had. The full screen, Escape and I lead out of it as well, and so does a film that cannot be played, because the words about it need room. Whether the small window stays above the others is for the desktop to decide: an app cannot ask for it.
 
@@ -115,7 +115,7 @@ Subtitles inside the film and `.srt` or `.vtt` files beside it are drawn by the 
 
 The style that all Beonux apps share gives its ten colours names. A set of colours (`src/tint.rs`) gives the same names other values, and `Dress` in the window lays it over every window of the program, so the layout never changes. Three sets are always the same: Amber, Paper and Meadow. One comes from the cover of an album: only its hue, the strongest of 24, while how light each colour is stands fixed in OKLCH. So text has a contrast of at least 7 to 1 with every cover; a test measures 3,600 hues in dark and light. The menu of Video Player offers our own colours and the three, and that of Audio Player the cover as well; the choice is one word in `~/.local/share/beonux-video/colours`, and all windows wear it at once. A cover without colours gives none, and the window keeps our own. Audio Player takes both parts from here.
 
-The computer does not dim its screen or go to sleep while a film plays. The media keys and the lock screen reach the app through MPRIS 2.2. The bus knows programs and not windows, so with several films the window that was used last answers. Only files of this computer are opened that way, and a value outside its range is brought into it. Files, sleep and the rest of the desktop are asked through portals, so the app runs on other Linux desktops too.
+The computer does not dim its screen or go to sleep while a film plays. The media keys and the lock screen reach the app through MPRIS 2.2. The bus knows programs and not windows, so with several films the window that was used last answers. Only files of this computer are opened that way, and a value outside its range is brought into it. On a Mac, where Audio Player uses this part, the same orders come from the Media Player framework; `app/src/remote/mac.rs` is the only file that calls it. Files, sleep and the rest of the desktop are asked through portals, so the app runs on other Linux desktops too.
 
 ## What it does not do
 
@@ -144,26 +144,15 @@ Approved by name on 29 December 2026: the crates `gtk4`, `gstreamer` and `gstrea
 
 Approved later on the same day: `gstreamer-app`, `gstreamer-video` and `gstreamer-allocators`, through which finished pictures and sound come out of GStreamer. They bring seven small helper packages with them. `gstreamer-play` is not used, as it plays the sound itself. `libfuzzer-sys` is approved for the tests.
 
+Approved by name on 31 December 2026, for macOS only: `objc2-media-player`, `objc2`, `objc2-foundation`, `objc2-encode`, `block2`, `objc2-app-kit` and `objc2-core-foundation`, and `unsafe` in the one file that calls them.
+
 Shared parts, such as the lock, the hand-over, the bar, the look and the words, come from [beonux-common](https://github.com/beonux/beonux-common).
 
-The oldest Rust that we promise is that of Debian Stable, now 1.85. The library keeps to it. The window and the decoder need 1.92, by a decision of the owner on 30 December 2026, until Debian Stable has that. `gtk4` 0.11 and the crates of GStreamer 0.25 ask for it. Please do not go back to `gtk4` 0.10.3, the last one for 1.85: its `connect_compute_size` hands over a wrong pointer. The window asks there how much room it has, and with 0.10.3 the tests of the window ended with a segmentation fault. Debian Stable could not build the window anyway, as it has GTK 4.18 and the window needs 4.20.
+The library keeps to the Rust of Debian Stable, now 1.85. The window and the decoder need 1.92; [ADR 0001](adr/0001-two-oldest-rusts.md) says why, and why `gtk4` must not go back to 0.10.3.
 
 ## Test files
 
-All films for the tests are made for this repository, with a moving pattern and a tone, so nobody else holds a right in them. They are under `CC0-1.0`, two seconds long, 160 by 90 pixels, and under 40 KB each. `decoder/tests/films/make.sh` makes them. The light of each picture says its number, and each sound has its own tone, so a test sees which picture and which sound came. The list has one file for each kind of picture that plays in the table below, one with two sounds, two without sound, one with sound alone, one that is turned, and one whose points are not square. Films with subtitles follow in step 5. Damaged films are made by the tests themselves, by cutting a good one at each kilobyte and by changing bytes, and `make damage` makes thousands by chance.
-
-## Steps
-
-Each step ends with tests of every line, benchmarks and the proofs that belong to it. The next one starts when it is green.
-
-1. The state of playing, without a window: place, speed, volume, choice. Lean: the place stays inside the film, and a jump lands where it was asked or at an end.
-2. The words between window and decoder that the hand-over does not have yet, such as the list of sounds. The reader for them is shared, in beonux-common: fuzzed there, and Anneal shows that it never goes past what it was given. Here `make fuzz` sends it damaged films, lines and wishes.
-3. The decoder, locked in, with a test for each row of "It may not".
-4. The window with its bar, in light and dark, in English and French.
-5. Subtitles and other sounds (done), and the list of places (done).
-6. MPRIS and sleep (done), and portals.
-7. The image: open each test film from Files.
-8. Real computers: AMD, Intel, NVIDIA and an Intel Mac.
+All films for the tests are made for this repository, with a moving pattern and a tone, so nobody else holds a right in them. They are under `CC0-1.0`, two seconds long, 160 by 90 pixels, and under 40 KB each. `decoder/tests/films/make.sh` makes them. The light of each picture says its number, and each sound has its own tone, so a test sees which picture and which sound came. The list has one file for each kind of picture that plays in the table below, one with two sounds, two without sound, one with sound alone, one that is turned, and one whose points are not square. Damaged films are made by the tests themselves, by cutting a good one at each kilobyte and by changing bytes, and `make damage` makes thousands by chance.
 
 ## Measurements
 

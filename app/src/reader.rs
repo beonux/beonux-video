@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The decoder, as the window sees it: a process that reads one film, and a thread that
 //! listens to it.
 
@@ -61,14 +61,20 @@ impl Reader {
         line: Arc<Line>,
         tell: impl Fn(News) + Send + 'static,
     ) -> Result<Self> {
-        let Handover { mut window, files } = Handover::new(PLACES, PLACE)?;
-        let all = [film.into()].into_iter().chain(files);
-        let all = all.chain([window.open_cards()?]).collect();
-        let mut command = Command::new(program);
-        command.args([PLACES.to_string(), PLACE.to_string()]);
-        command.stdin(Stdio::null()).stdout(Stdio::null());
-        hand(&mut command, all);
-        let child = command.spawn()?;
+        let started = Handover::new(PLACES, PLACE).and_then(|made| {
+            let Handover { mut window, files } = made;
+            let cards = window.open_cards();
+            let all = cards.map(|cards| [film.into()].into_iter().chain(files).chain([cards]));
+            let mut command = Command::new(program);
+            command.args([PLACES.to_string(), PLACE.to_string()]);
+            command.stdin(Stdio::null()).stdout(Stdio::null());
+            let child = all.and_then(|all| {
+                hand(&mut command, all.collect());
+                command.spawn()
+            });
+            child.map(|child| (child, window))
+        });
+        let (child, mut window) = started?;
         let remote = window.remote();
         std::thread::spawn(move || {
             while let Ok(event) = window.hear() {
@@ -108,9 +114,9 @@ impl Drop for Reader {
 fn hear(window: &Window, event: Event, line: &Line, tell: &impl Fn(News)) {
     let turn = window.turn();
     match event {
-        // The graphics library would wait for it without an end.
-        Event::Card(held, _) if !held.is_ready(PAINTING) => (),
-        Event::Card(held, time) => show(line, turn, time, Picture::Card(held), tell),
+        Event::Card(held, time) if held.is_ready(PAINTING) => {
+            show(line, turn, time, Picture::Card(held), tell);
+        }
         Event::Piece(held, time) => piece(held, time, turn, line, tell),
         Event::End if line.end(turn) => tell(News::End),
         Event::Note {
@@ -118,8 +124,9 @@ fn hear(window: &Window, event: Event, line: &Line, tell: &impl Fn(News)) {
             value,
         } => tell(News::Trouble(turn, Trouble::from_number(value))),
         Event::Note { about: COPY, .. } => tell(News::Copies),
-        // The end of an old turn, or something that only a newer decoder says.
-        Event::End | Event::Note { .. } => (),
+        // The graphics library would wait without an end for a picture that is not finished. The
+        // others are the end of an old turn, and what only a newer decoder says.
+        Event::Card(..) | Event::End | Event::Note { .. } => (),
     }
 }
 

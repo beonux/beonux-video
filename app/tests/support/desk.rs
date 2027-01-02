@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! What the media keys, the control centre and the lock screen do to a film.
 
 use std::cell::RefCell;

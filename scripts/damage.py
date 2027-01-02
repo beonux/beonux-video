@@ -68,34 +68,42 @@ def outcome(film: Path, jumps: list[str], software: bool) -> str:
     return "says why" if "note 1" in done.stdout else "plays"
 
 
-def main() -> int:
-    seconds = float(sys.argv[1]) if len(sys.argv) > 1 else 60
-    seed = int(sys.argv[2]) if len(sys.argv) > 2 else random.SystemRandom().randrange(10**6)
-    end = time.monotonic() + seconds
-    folder = Path(tempfile.mkdtemp(prefix="beonux-damage-"))
+def attempt(folder: Path, seed: int, number: int, end: float) -> str | None:
+    """Damage one film and play it. It stays when the program hangs or panics."""
+    if time.monotonic() > end:
+        return None
+    by = random.Random(f"{seed}-{number}")  # noqa: S311
+    name = by.choice(sorted(FILMS))
+    film = folder / f"{number}-{name}"
+    film.write_bytes(damaged(FILMS[name], by))
+    jumps = [str(by.choice([0, 1, 2, 5])) for _ in range(by.randrange(3))]
+    software = number % 2 == 1
+    how = outcome(film, jumps, software)
+    if how in {"hangs", "panics"}:
+        print(f"{how}: {film} {' '.join(jumps)} software={software}", flush=True)
+    else:
+        film.unlink()
+    return how
 
-    def attempt(number: int) -> str | None:
-        if time.monotonic() > end:
-            return None
-        by = random.Random(f"{seed}-{number}")  # noqa: S311
-        name = by.choice(sorted(FILMS))
-        film = folder / f"{number}-{name}"
-        film.write_bytes(damaged(FILMS[name], by))
-        jumps = [str(by.choice([0, 1, 2, 5])) for _ in range(by.randrange(3))]
-        software = number % 2 == 1
-        how = outcome(film, jumps, software)
-        if how in {"hangs", "panics"}:
-            print(f"{how}: {film} {' '.join(jumps)} software={software}", flush=True)
-        else:
-            film.unlink()
-        return how
 
+def count(folder: Path, seed: int, end: float) -> Counter[str]:
+    """How many films ended in each way until this time."""
     counts: Counter[str] = Counter()
     number = 0
     with ThreadPoolExecutor(min(16, os.cpu_count() or 2)) as pool:
         while time.monotonic() < end:
-            counts.update(filter(None, pool.map(attempt, range(number, number + 200))))
+            numbers = range(number, number + 200)
+            counts.update(filter(None, pool.map(lambda one: attempt(folder, seed, one, end), numbers)))
             number += 200
+    return counts
+
+
+def main() -> int:
+    """Play damaged films for some seconds, and fail when one of them stops the program."""
+    seconds = float(sys.argv[1]) if len(sys.argv) > 1 else 60
+    seed = int(sys.argv[2]) if len(sys.argv) > 2 else random.SystemRandom().randrange(10**6)
+    folder = Path(tempfile.mkdtemp(prefix="beonux-damage-"))
+    counts = count(folder, seed, time.monotonic() + seconds)
     print(f"seed {seed}:", ", ".join(f"{count} {how}" for how, count in counts.most_common()))
     if counts["hangs"] or counts["panics"]:
         return 1

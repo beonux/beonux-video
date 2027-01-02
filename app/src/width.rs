@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! A place that is as wide as it should be when there is room, and narrower when there is not.
 
 use gtk::glib;

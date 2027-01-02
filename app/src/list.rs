@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! A list that opens above or below its button, and scrolls when there is little room.
 
 use gtk::graphene::Point;
@@ -28,7 +28,7 @@ pub fn opener(list: &gtk::Box, classes: &[&str]) -> gtk::MenuButton {
         .build();
     gtk::MenuButton::builder()
         .popover(&popover)
-        .css_classes(["speed"])
+        .css_classes(["opens"])
         .valign(gtk::Align::Center)
         .build()
 }

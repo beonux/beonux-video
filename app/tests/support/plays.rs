@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! A person watches a film.
 
 use std::time::{Duration, Instant};
@@ -229,6 +229,9 @@ pub fn awake() {
     window.act(Deed::Toggle);
     assert!(window.is_keeping_awake());
     until("the end lets it sleep", || !window.is_keeping_awake());
+    // A hold that the desktop has lost meanwhile harms nobody.
+    window.let_sleep(7);
+    assert!(!window.is_keeping_awake());
 }
 
 /// Nothing black is above or beside a film, also when another one has another shape.

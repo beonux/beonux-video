@@ -3,6 +3,9 @@
 //!
 //! `cargo run --example watch`
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use beonux_video::film::{Time, SECOND};
 use beonux_video::{Film, Playing, Speed, Track};
 

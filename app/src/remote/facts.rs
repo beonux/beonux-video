@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! What the desktop reads about a player.
 
 use beonux_video::film::Time;
@@ -8,7 +8,7 @@ use gtk::glib::{Variant, VariantDict};
 
 use super::{Again, Item, Now, Shared, Status};
 
-type Fact = (&'static str, Variant);
+pub(super) type Fact = (&'static str, Variant);
 
 /// A time as the desktop counts it, in millionths of a second.
 pub(super) fn short(time: Time) -> i64 {

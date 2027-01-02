@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! What a person sees, and whether a finger finds it.
 
 use std::time::Duration;
@@ -12,7 +12,8 @@ use gtk::prelude::*;
 use gtk::{Orientation, Widget};
 
 use crate::stage::{
-    empty as window, film, for_a_while, is_wanted, playing, shoot, shoot_list, until, CALM,
+    assert_that_the_handle_has_room, empty as window, film, for_a_while, is_wanted, playing, shoot,
+    shoot_list, until, CALM,
 };
 
 pub fn empty() {
@@ -101,6 +102,7 @@ pub fn room_for_a_finger() {
     assert_eq!(bar.width(), 610.0, "all that a small window has");
     let open = &window.message().open;
     assert!(open.measure(Orientation::Vertical, -1).0 >= 44);
+    assert_that_the_handle_has_room(&window);
     shoot(&window, "plays");
 }
 
@@ -123,13 +125,49 @@ pub fn narrow() {
     shoot(&window, "narrow-empty");
     window.open(&film("turned.mp4"));
     until("a picture", || window.screen().is_filled());
-    // A person makes the window narrow again. It had taken the shape of the film.
-    window.set_default_size(520, 841);
-    until("a narrow window", || window.width() == 520);
+    // A person makes the window narrow again. It had taken the shape of the film. A quarter of a
+    // screen of 1280 points is 304 wide, and once the bar was cut there.
+    for width in [520, 400, 302] {
+        window.set_default_size(width, 680);
+        until("a narrow window", || window.width() == width);
+        assert_that_nothing_is_cut(&window);
+        shoot(&window, &format!("narrow-{width}"));
+    }
+    // The most that the bar can have: a choice of tracks, and the longest speed.
+    let bar = window.bar();
+    bar.tracks.opener.set_visible(true);
+    bar.speed.set_label("1,25×");
+    bar.fit();
+    assert_that_nothing_is_cut(&window);
+    shoot(&window, "narrow-302-all");
+}
+
+/// Run this with the largest letters that System Settings offers.
+fn with_large_letters(attempt: impl FnOnce()) {
+    let settings = gtk::Settings::default().unwrap();
+    let usual = settings.gtk_xft_dpi();
+    settings.set_gtk_xft_dpi(usual * 3 / 2);
+    attempt();
+    settings.set_gtk_xft_dpi(usual);
+}
+
+pub fn large() {
+    with_large_letters(narrow);
+}
+
+fn assert_that_nothing_is_cut(window: &Window) {
+    let end = std::time::Instant::now() + std::time::Duration::from_millis(100);
+    until("the parts have their places", || {
+        std::time::Instant::now() > end
+    });
     let whole = Rect::new(0.0, 0.0, window.width() as f32, window.height() as f32);
-    let places = places(&window);
+    let places = places(window);
     for (number, (name, place)) in places.iter().enumerate() {
-        assert!(whole.contains_rect(place), "{name} is outside: {place:?}");
+        assert!(
+            whole.contains_rect(place),
+            "{name} is outside {}: {place:?}",
+            window.width()
+        );
         for (other, beside) in &places[..number] {
             assert!(
                 place.intersection(beside).is_none(),
@@ -137,7 +175,12 @@ pub fn narrow() {
             );
         }
     }
-    shoot(&window, "narrow");
+    assert!(
+        window.bar().place.width() >= 55,
+        "the line has a length, and not {}",
+        window.bar().place.width()
+    );
+    assert_that_the_handle_has_room(window);
 }
 
 /// Every text and every name that a screen reader says.
@@ -240,11 +283,8 @@ pub fn used() {
     for_a_while(CALM + Duration::from_millis(100));
     window.act(Deed::Begin);
     window.act(Deed::Toggle);
-    for_a_while(CALM + Duration::from_millis(300));
-    assert!(
-        is_wanted(&window) && !window.is_revealed(),
-        "their time began"
-    );
+    until("their time began", || !window.is_revealed());
+    assert!(is_wanted(&window));
     let menu = &window.top().menu.opener;
     for opener in window.bar().openers().into_iter().chain([menu]) {
         opener.set_visible(true);

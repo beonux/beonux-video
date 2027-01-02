@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! A person watches a film.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use beonux_video::film::{Time, SECOND};
 use beonux_video::play::LOUDEST;
 use beonux_video::{Film, Playing, Speed, Track};

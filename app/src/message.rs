@@ -1,6 +1,7 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! What stands in the place of a film: that there is none yet, or why it does not play.
 
+use beonux_look::button::{self, Weight};
 use beonux_texts::Language;
 use gtk::prelude::*;
 
@@ -35,12 +36,11 @@ impl Message {
                 .build()
         };
         let (title, more) = (line("title"), line("line"));
-        let open = gtk::Button::builder()
-            .label(language.say("Open a film"))
-            .css_classes(["main"])
-            .halign(gtk::Align::Center)
-            .margin_top(13)
-            .build();
+        // A long sentence takes two lines in the middle, and not one from edge to edge.
+        more.set_max_width_chars(44);
+        let open = button::words(&language.say("Open a film"), Weight::Main);
+        open.set_halign(gtk::Align::Center);
+        open.set_margin_top(8);
         all.append(&title);
         all.append(&more);
         all.append(&open);

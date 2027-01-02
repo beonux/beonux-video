@@ -1,0 +1,65 @@
+.\" SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.TH BEONUX-VIDEO 1 2026-12-30 "beonux-video 0.0.1" "User Commands"
+.SH NAME
+beonux-video \- play films from this computer
+.SH SYNOPSIS
+.B beonux-video
+.RI [ OPTION ]
+.RI [ FILM ...]
+.SH DESCRIPTION
+Video Player opens one window for each
+.I FILM
+and starts to play.
+Without a film it opens a window with the films to go on with and the newest ones in the folder Videos.
+.PP
+A process of its own reads the film.
+It gives up the files of the person, the network and other programs before it reads the first byte.
+.PP
+When Video Player is already running, the running one opens the films.
+.SH OPTIONS
+.TP
+.BR \-h ", " \-\-help
+Show the options.
+.TP
+.B \-\-help\-all
+Show all options.
+.TP
+.B \-\-help\-gapplication
+Show the options that GTK adds.
+.TP
+.B \-\-gapplication\-service
+Wait for films without a window.
+This is for the session bus.
+.SH KEYS
+Space plays and pauses, Left and Right go 10 seconds back and forward, Up and Down change the volume.
+F is for the full screen, I for the small player, Escape leaves both, and F10 opens the menu.
+F1 opens the user guide.
+Control and W closes the window, Control and Q closes every window.
+.SH FILES
+.TP
+.I ~/.local/share/beonux-video/places
+Where the last 100 films were stopped, without their names.
+.TP
+.I ~/.local/share/beonux-video/colours
+The chosen colours.
+.TP
+.I /usr/lib/beonux-video/beonux-video-decoder
+The process that reads films.
+.PP
+.B XDG_DATA_HOME
+names another folder in the place of
+.IR ~/.local/share .
+.SH ENVIRONMENT
+.TP
+.BR LC_ALL ", " LC_MESSAGES ", " LANG
+The first one that is set chooses English or French.
+.SH EXIT STATUS
+0 after the last window was closed, 1 when an option is not known.
+.SH NOTES
+It needs Linux 6.2 or later.
+Windows Media files and films from the internet are not played.
+.SH REPORTING BUGS
+https://github.com/beonux/beonux-video/issues
+.SH SEE ALSO
+.BR beonux-music (1)

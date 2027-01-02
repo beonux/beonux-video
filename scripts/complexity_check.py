@@ -1,24 +1,23 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
 # SPDX-License-Identifier: MIT OR Apache-2.0
-"""Per-function complexity gate, measured with rust-code-analysis.
+"""How hard each function is to read, measured with rust-code-analysis.
 
-Ceilings come from the repository standard (~/Code/AGENTS.md section 0):
+The limits come from the repository standard:
 
     cyclomatic (McCabe)      <= 10 per function
     cognitive (SonarSource)  <= 15 per function
     Halstead difficulty      <= 30 per function
     lines of code            <= 60 per function, <= 500 per file
 
-`complexity-baseline.txt` lists the offenders that predate the gate, one
-per line as `path::function metric=value ...`. A function in the baseline
-may not get worse; any other breach fails the run. `--update` rewrites
-the baseline from the current measurements and refuses to let it grow,
-so the baseline only ever records an improvement.
+Every Rust and Python file that git knows is measured, so a new folder
+cannot be forgotten. `complexity-baseline.txt` lists the functions that
+were over a limit before, one per line as `path::function metric=value`.
+They may not get worse, and any other one fails the run.
 
 Usage:
-    scripts/complexity_check.py            # gate against the baseline
-    scripts/complexity_check.py --update   # record a shrunken baseline
+    scripts/complexity_check.py            # compare with the baseline
+    scripts/complexity_check.py --update   # write a baseline that is no longer
 """
 
 from __future__ import annotations
@@ -30,135 +29,115 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "complexity-baseline.txt"
-SOURCE_DIRS = [
-    f"{part}{folder}"
-    for part in ("", "decoder/", "app/")
-    for folder in ("src", "benches", "examples", "fuzz/fuzz_targets", "tests")
-]
 CEILINGS = {"cyclomatic": 10, "cognitive": 15, "halstead": 30, "sloc": 60}
 FILE_LINE_CEILING = 500
+# Values are written with six digits.
+ROUNDED = 0.001
+
+Over = dict[str, dict[str, float]]
 
 
-def measure() -> list[dict]:
-    """Run rust-code-analysis-cli and return one record per function."""
-    cmd = ["rust-code-analysis-cli", "-m", "-O", "json"]
-    for d in SOURCE_DIRS:
-        cmd += ["-p", str(ROOT / d)]
+def said_by(*call: str) -> str:
+    """What this program writes. It ends the run when it fails or is not there."""
     try:
-        out = subprocess.run(cmd, capture_output=True, text=True, check=True)
+        return subprocess.run(call, capture_output=True, text=True, check=True, cwd=ROOT).stdout  # noqa: S603
     except FileNotFoundError:
-        sys.exit(
-            "rust-code-analysis-cli not found: "
-            "cargo install --locked rust-code-analysis-cli"
-        )
-    records: list[dict] = []
-    for line in out.stdout.splitlines():
-        if line.strip():
-            doc = json.loads(line)
-            rel = Path(doc["name"]).resolve().relative_to(ROOT)
-            _walk(doc, str(rel), records)
-    return records
+        sys.exit(f"{call[0]} not found. For the tool: cargo install --locked rust-code-analysis-cli")
 
 
-def _walk(space: dict, path: str, records: list[dict]) -> None:
-    for sp in space.get("spaces", []):
-        if sp["kind"] == "function":
-            m = sp["metrics"]
-            records.append(
-                {
-                    "key": f"{path}::{sp['name']}",
-                    "cyclomatic": m["cyclomatic"]["sum"],
-                    "cognitive": m["cognitive"]["sum"],
-                    "halstead": m["halstead"].get("difficulty") or 0.0,
-                    "sloc": m["loc"]["sloc"],
-                }
-            )
-        _walk(sp, path, records)
+def sources() -> list[str]:
+    """Every Rust and Python file that git knows and that is still there."""
+    names = said_by("git", "ls-files", "-z", "*.rs", "*.py").split("\0")
+    return [name for name in names if name and (ROOT / name).is_file()]
 
 
-def breaches(records: list[dict]) -> dict[str, dict[str, float]]:
-    """Map each offending function to the metrics it breaches."""
-    found: dict[str, dict[str, float]] = {}
-    for r in records:
-        over = {k: r[k] for k, cap in CEILINGS.items() if r[k] > cap}
-        if over:
-            found[r["key"]] = over
+def over_in(space: dict, path: str) -> Over:
+    """The functions in this part of a file that are over a limit, with what is."""
+    found: Over = {}
+    for part in space.get("spaces", []):
+        if part["kind"] == "function":
+            metrics = part["metrics"]
+            values = {
+                "cyclomatic": metrics["cyclomatic"]["sum"],
+                "cognitive": metrics["cognitive"]["sum"],
+                "halstead": metrics["halstead"].get("difficulty") or 0.0,
+                "sloc": metrics["loc"]["sloc"],
+            }
+            over = {name: value for name, value in values.items() if value > CEILINGS[name]}
+            found |= {f"{path}::{part['name']}": over} if over else {}
+        found |= over_in(part, path)
     return found
 
 
-def oversized_files() -> list[tuple[str, int]]:
-    """Source files longer than the per-file ceiling."""
-    found = []
-    for d in SOURCE_DIRS:
-        for f in sorted((ROOT / d).rglob("*.rs")):
-            n = sum(1 for _ in f.open(encoding="utf-8"))
-            if n > FILE_LINE_CEILING:
-                found.append((str(f.relative_to(ROOT)), n))
+def measure(files: list[str]) -> Over:
+    """Every function that is over a limit. A file that was not measured ends the run."""
+    chosen = [word for name in files for word in ("-p", name)]
+    lines = said_by("rust-code-analysis-cli", "-m", "-O", "json", *chosen).splitlines()
+    pages = [json.loads(line) for line in lines if line.strip()]
+    missing = set(files) - {page["name"] for page in pages}
+    # A file without a line of code has no numbers.
+    missing = {name for name in missing if (ROOT / name).read_text(encoding="utf-8").strip()}
+    if missing:
+        sys.exit(f"not measured: {', '.join(sorted(missing))}")
+    found: Over = {}
+    for page in pages:
+        found |= over_in(page, page["name"])
     return found
 
 
-def load_baseline() -> dict[str, dict[str, float]]:
-    base: dict[str, dict[str, float]] = {}
-    if not BASELINE.exists():
-        return base
-    for line in BASELINE.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        key, *metrics = line.split()
-        base[key] = {
-            m.split("=")[0]: float(m.split("=")[1]) for m in metrics
-        }
+def known_lines() -> list[str]:
+    """The baseline, line by line."""
+    return BASELINE.read_text(encoding="utf-8").splitlines() if BASELINE.exists() else []
+
+
+def known() -> Over:
+    """The functions that were over a limit before."""
+    base: Over = {}
+    for line in known_lines():
+        if line.strip() and not line.startswith("#"):
+            key, *metrics = line.split()
+            base[key] = {name: float(value) for name, value in (metric.split("=") for metric in metrics)}
     return base
 
 
-def write_baseline(found: dict[str, dict[str, float]]) -> None:
-    lines = [
-        # Split so REUSE's scanner reads the file's own header, not these.
-        "# SPDX-FileCopyrightText" + ": 2026 Sebastien Rousseau and Beonux contributors",
-        "# SPDX-License-Identifier" + ": MIT OR Apache-2.0",
-        "#",
-        "# Functions over the complexity ceilings when the gate was added.",
-        "# Regenerated only by scripts/complexity_check.py --update, and",
-        "# only when the list shrinks. Empty means every function complies.",
-    ]
-    for key in sorted(found):
-        metrics = " ".join(f"{k}={v:g}" for k, v in sorted(found[key].items()))
-        lines.append(f"{key} {metrics}")
+def write(found: Over) -> None:
+    """Write the baseline again, below the words that it begins with."""
+    lines = [line for line in known_lines() if line.startswith("#")]
+    for key, over in sorted(found.items()):
+        lines.append(f"{key} {' '.join(f'{name}={value:g}' for name, value in sorted(over.items()))}")
     BASELINE.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def main(argv: list[str]) -> int:
-    update = "--update" in argv
-    found = breaches(measure())
-    base = load_baseline()
-    files = oversized_files()
-    failures = []
-    for key, over in sorted(found.items()):
-        known = base.get(key)
-        for metric, value in over.items():
-            if known is None or value > known.get(metric, 0) + 0.001:
-                failures.append(f"{key}: {metric}={value:g} (ceiling {CEILINGS[metric]})")
-    for path, n in files:
-        failures.append(f"{path}: {n} lines (ceiling {FILE_LINE_CEILING})")
-    if update:
-        if len(found) > len(base) and base:
-            print("refusing to grow the baseline", file=sys.stderr)
-            return 1
-        write_baseline(found)
-        print(f"baseline written: {len(found)} offender(s)")
+def worse(found: Over, base: Over) -> list[str]:
+    """Each value that is over its limit and over what was known."""
+    return [
+        f"{key}: {name}={value:g} (limit {CEILINGS[name]})"
+        for key, over in sorted(found.items())
+        for name, value in over.items()
+        if value > base.get(key, {}).get(name, 0) + ROUNDED
+    ]
+
+
+def long_files(files: list[str]) -> list[str]:
+    """Each file with too many lines."""
+    counts = {name: len((ROOT / name).read_text(encoding="utf-8").splitlines()) for name in files}
+    return [f"{name}: {n} lines (limit {FILE_LINE_CEILING})" for name, n in counts.items() if n > FILE_LINE_CEILING]
+
+
+def main() -> int:
+    """Measure, compare, and say what is over."""
+    files = sources()
+    found, base = measure(files), known()
+    if "--update" in sys.argv[1:]:
+        if base and len(found) > len(base):
+            sys.exit("the baseline may not grow")
+        write(found)
+        print(f"baseline: {len(found)} functions")
         return 0
-    if failures:
-        print("complexity gate failed:")
-        for f in failures:
-            print(f"  {f}")
-        return 1
-    print(
-        f"complexity gate passed: {len(found)} baselined offender(s), "
-        f"no file over {FILE_LINE_CEILING} lines"
-    )
-    return 0
+    faults = worse(found, base) + long_files(files)
+    print("\n".join(faults) or f"complexity: {len(files)} files, {len(found)} known functions over a limit")
+    return 1 if faults else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(main())

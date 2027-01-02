@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! A buffer like one of a graphics card, made by Linux out of ordinary memory. As in the
 //! tests of beonux-common.
 #![allow(unsafe_code)]

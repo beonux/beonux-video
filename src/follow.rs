@@ -5,6 +5,8 @@
 //! and a sound starts later than it was asked to. A person notices when lips and words are
 //! apart, so the film is where the sound is.
 
+mod alone;
+
 use crate::film::Time;
 use crate::play::Playing;
 
@@ -66,7 +68,7 @@ impl Follow {
         }
         let comes = moves || heard < there;
         let is_late = now.saturating_sub(self.moved) > PATIENCE;
-        self.is_alone = !moves && (self.is_alone || comes && is_late);
+        self.is_alone = alone::alone(moves, self.is_alone, comes, is_late);
         if comes && !self.is_alone {
             playing.follow(self.start, self.heard, now);
         }

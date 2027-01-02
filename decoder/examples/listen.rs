@@ -1,8 +1,10 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Opens a film as the window does, takes what the decoder sends and says how much it was.
 //!
 //! `cargo run --release -p beonux-video-decoder --example listen -- FILM [SECONDS...]`
-#![allow(missing_docs)]
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 use std::fs::File;
 use std::io::Result;

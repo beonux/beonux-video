@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Finds the films of a person: those that go on from somewhere, and the new ones.
 
 use std::cell::OnceCell;
@@ -22,6 +22,8 @@ pub const NEW: usize = 4;
 /// Folders lie so deep in each other at most, and hold so many files that are looked at.
 const DEEP: usize = 4;
 const MANY: usize = 100_000;
+/// So many of the newest files are asked for a film, as each one must be opened for that.
+const ASKED: usize = 1_000;
 /// File managers read in this file what a person has hidden in a folder.
 const HIDDEN: &str = ".hidden";
 /// So much of it is read.
@@ -30,6 +32,14 @@ const LONG: u64 = 65_536;
 const KINDS: [&str; 12] = [
     "avi", "m2ts", "m4v", "mkv", "mov", "mp4", "mpeg", "mpg", "mts", "ogv", "ts", "webm",
 ];
+
+/// The folder for films, which has another name in each language. When it was deleted, the
+/// desktop names the home folder, whose films are nobody's business.
+#[must_use]
+pub fn folder(named: Option<PathBuf>, home: &Path) -> PathBuf {
+    let named = named.filter(|folder| folder != home);
+    named.unwrap_or_else(|| home.join("Videos"))
+}
 
 /// A film on the disk.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -141,8 +151,8 @@ fn is_hidden(name: &OsStr, hidden: &HashSet<String>) -> bool {
 }
 
 fn seen(path: PathBuf) -> Option<Seen> {
-    let about = fs::metadata(&path).ok().filter(fs::Metadata::is_file)?;
-    Some(Seen {
+    let about = fs::metadata(&path).ok().filter(fs::Metadata::is_file);
+    about.map(|about| Seen {
         path,
         size: about.len(),
         since: about.modified().unwrap_or(SystemTime::UNIX_EPOCH),
@@ -153,8 +163,8 @@ fn seen(path: PathBuf) -> Option<Seen> {
 /// The film with this mark. Only a file of the same size is read.
 fn known(films: &[Seen], wanted: Mark) -> Option<PathBuf> {
     let mut same = films.iter().filter(|film| film.size == wanted.size());
-    let film = same.find(|film| film.mark() == Some(wanted))?;
-    Some(film.path.clone())
+    let film = same.find(|film| film.mark() == Some(wanted));
+    film.map(|film| film.path.clone())
 }
 
 /// Look into the folder with films. The list of places knows a film by its size and its sum.
@@ -169,7 +179,7 @@ pub fn find(folder: &Path, places: &Places) -> Found {
     let continued: Vec<_> = continued.take(CONTINUED).collect();
     let is_new = |film: &&Seen| continued.iter().all(|other| other.path != film.path);
     let new = films.iter().filter(is_new);
-    let new = new.filter(|film| film.has_packets()).take(NEW);
+    let new = new.take(ASKED).filter(|film| film.has_packets()).take(NEW);
     let new = new.map(|film| Film {
         path: film.path.clone(),
         stopped: None,
@@ -274,6 +284,28 @@ mod tests {
         found.sort();
         assert_eq!(found, films);
         fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn the_search_ends_among_many_programs() {
+        let programs: Vec<_> = (0..ASKED).map(|number| format!("{number}.ts")).collect();
+        let files: Vec<_> = programs.iter().map(String::as_str).collect();
+        let folder = folder("programs", &[&files[..], &["old.mp4"]].concat());
+        assert!(find(&folder, &Places::default()).is_empty());
+        fs::remove_file(folder.join("0.ts")).unwrap();
+        let found = find(&folder, &Places::default());
+        assert_eq!(names(&found.new), ["old.mp4"]);
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn films_in_the_home_folder_are_left_alone() {
+        let home = Path::new("/home/me");
+        let own = PathBuf::from("/home/me/Vidéos");
+        assert_eq!(super::folder(Some(own.clone()), home), own);
+        for named in [Some(home.to_owned()), None] {
+            assert_eq!(super::folder(named, home), home.join("Videos"));
+        }
     }
 
     #[test]

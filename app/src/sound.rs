@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The sound on its way to the sound server. Audio Player uses it too.
 
 use std::sync::{Arc, Weak};
@@ -28,6 +28,26 @@ pub struct Sound<W> {
     is_open: bool,
 }
 
+/// What stands between a source and what plays it. The volume is the last one.
+const BEHIND: [&str; 4] = [
+    "queue max-size-time=100000000",
+    "audioconvert",
+    "audioresample",
+    "volume",
+];
+
+/// One part from its name and its settings, such as `queue max-size-time=100000000`. GStreamer
+/// can read that by itself, but not the one that Audio Player brings along on a Mac.
+fn made(text: &str) -> Result<gst::Element, gst::glib::Error> {
+    let mut words = text.split_whitespace();
+    let part = gst::ElementFactory::make(words.next().unwrap_or_default());
+    let settings = words.filter_map(|word| word.split_once('='));
+    let part = settings.fold(part, |part, (name, value)| {
+        part.property_from_str(name, value)
+    });
+    part.build().map_err(broken)
+}
+
 /// A source of sound, and the parts behind it. `sink` is what plays it, as `gst-launch-1.0`
 /// writes it, such as `pulsesink`.
 fn parts(sink: &str) -> Result<(gst::Pipeline, AppSrc, gst::Element), gst::glib::Error> {
@@ -35,16 +55,10 @@ fn parts(sink: &str) -> Result<(gst::Pipeline, AppSrc, gst::Element), gst::glib:
         .format(gst::Format::Time)
         .stream_type(AppStreamType::Seekable)
         .build();
-    let make = |name| gst::parse::launch(name);
-    let volume = make("volume")?;
-    let ways = [
-        source.clone().upcast(),
-        make("queue max-size-time=100000000")?,
-        make("audioconvert")?,
-        make("audioresample")?,
-        volume.clone(),
-        gst::parse::bin_from_description(sink, true)?.upcast(),
-    ];
+    let behind = BEHIND.into_iter().chain(sink.split(" ! ")).map(made);
+    let ways = [Ok(source.clone().upcast())].into_iter().chain(behind);
+    let ways = ways.collect::<Result<Vec<_>, _>>()?;
+    let volume = ways[BEHIND.len()].clone();
     let all = gst::Pipeline::new();
     let whole = all
         .add_many(&ways)
@@ -65,8 +79,7 @@ impl<W: Waits> Sound<W> {
     ///
     /// When a part of GStreamer is not there.
     pub fn new(sink: &str, line: impl FnOnce(AppSrc) -> W) -> Result<Self, gst::glib::Error> {
-        gst::init()?;
-        let (all, source, volume) = parts(sink)?;
+        let (all, source, volume) = gst::init().and_then(|()| parts(sink))?;
         let line = Arc::new(line(source.clone()));
         source.set_callbacks(callbacks(&line));
         let deaf = Arc::downgrade(&line);

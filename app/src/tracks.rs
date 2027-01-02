@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The list of sounds and subtitles that a person can choose from.
 
 use std::cell::RefCell;
@@ -100,7 +100,7 @@ impl Tracks {
     pub fn new(language: Rc<Language>) -> Self {
         let list = gtk::Box::new(Orientation::Vertical, 0);
         let place = gtk::Box::new(Orientation::Vertical, 0);
-        let opener = opener(&place, &["choices", "tracks"]);
+        let opener = opener(&place, &["lines", "tracks"]);
         let own = list.clone();
         opener.connect_active_notify(move |opener| {
             if opener.is_active() {

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The start page: the films to go on with, the new ones, and a button for any other.
 
 pub mod find;
@@ -9,6 +9,7 @@ use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use beonux_look::button::{self, Weight};
 use beonux_texts::Language;
 use gtk::accessible::Property;
 use gtk::prelude::*;
@@ -17,15 +18,15 @@ use gtk::{gio, glib, Align, Orientation};
 use crate::texts::{left, long};
 use crate::texture::texture;
 use find::{Film, Found, CONTINUED, NEW};
-use peek::{peek, Peek};
+use peek::{peek, Missed, Peek};
 use poster::{shrunk, Poster, Shelf};
 
 /// What the page says above the films that go on.
 pub const CONTINUE: &str = "Continue";
 /// What it says above the new ones.
 pub const NEWEST: &str = "New in Videos";
-/// A picture has so many points for each one of the page, for screens with small ones.
-const FINE: f32 = 2.0;
+/// So often is a film looked at that takes too long.
+const LOOKS: usize = 3;
 
 /// A film on the page.
 #[derive(Clone, Debug)]
@@ -67,19 +68,6 @@ fn label(class: &str) -> gtk::Label {
         .css_classes([class])
         .xalign(0.0)
         .ellipsize(gtk::pango::EllipsizeMode::End)
-        .build()
-}
-
-fn opener(language: &Language) -> gtk::Button {
-    let row = gtk::Box::new(Orientation::Horizontal, 8);
-    row.append(&gtk::Image::from_icon_name("document-open-symbolic"));
-    row.append(&gtk::Label::new(Some(&language.say("Open a film"))));
-    gtk::Button::builder()
-        .child(&row)
-        .css_classes(["main", "opener"])
-        .halign(Align::Center)
-        .valign(Align::End)
-        .margin_bottom(13)
         .build()
 }
 
@@ -146,21 +134,29 @@ impl Tile {
     }
 
     /// Look into the film. A graphics card that cannot share its picture is asked for a copy.
-    async fn look(&self, decoder: &Path, language: &Language, is_wanted: impl Fn() -> bool) {
+    /// True when it took too long, so that another look may help.
+    async fn look(
+        &self,
+        decoder: &Path,
+        language: &Language,
+        is_wanted: impl Fn() -> bool,
+    ) -> bool {
         for has_copies in [false, true] {
             let (path, decoder) = (self.film.path.clone(), decoder.to_owned());
             let stopped = self.film.stopped;
             let look = move || peek(&path, &decoder, stopped, has_copies);
-            let seen = gio::spawn_blocking(look).await.ok().flatten();
+            let seen = gio::spawn_blocking(look).await;
             // The page may be gone by now.
-            let Some(seen) = seen.filter(|_| is_wanted()) else {
-                return;
+            let seen = match seen.unwrap_or(Err(Missed::Unreadable)) {
+                Ok(seen) if is_wanted() => seen,
+                missed => return matches!(missed, Err(Missed::Late)),
             };
             self.tell(seen.film.length, language);
             if self.show(seen) {
-                return;
+                break;
             }
         }
+        false
     }
 
     /// Show the picture. False when the window cannot read it.
@@ -170,9 +166,8 @@ impl Tile {
         let (Some(picture), Some(renderer), Some(size)) = (picture, renderer, film.size) else {
             return false;
         };
-        let room = [self.poster.width(), self.poster.height()];
-        let [width, height] = room.map(|side| side.max(1) as f32 * FINE);
-        let picture = shrunk(&picture, (size, film.turned), (width, height), &renderer);
+        let room = self.poster.finest();
+        let picture = shrunk(&picture, (size, film.turned), room, &renderer);
         picture
             .into_iter()
             .for_each(|picture| self.poster.show_picture(picture));
@@ -205,7 +200,10 @@ impl Start {
             .child(&page)
             .hscrollbar_policy(gtk::PolicyType::Never)
             .build();
-        let open = opener(&language);
+        let open = button::words(&language.say("Open a film"), Weight::Main);
+        open.set_halign(Align::Center);
+        open.set_valign(Align::End);
+        open.set_margin_bottom(8);
         let all = gtk::Overlay::builder()
             .child(&scrolled)
             .css_classes(["start"])
@@ -246,14 +244,20 @@ impl Start {
         }
         self.all.set_visible(true);
         let (start, mine) = (Rc::clone(self), self.count.get());
-        let tiles = self.tiles();
+        let mut tiles = self.tiles();
         glib::spawn_future_local(async move {
-            for tile in tiles {
-                let is_wanted = || start.count.get() == mine;
-                if !is_wanted() {
-                    return;
+            let is_wanted = || start.count.get() == mine;
+            for _ in 0..LOOKS {
+                let mut late = Vec::new();
+                for tile in tiles {
+                    if !is_wanted() {
+                        return;
+                    }
+                    if tile.look(&decoder, &start.language, is_wanted).await {
+                        late.push(tile);
+                    }
                 }
-                tile.look(&decoder, &start.language, is_wanted).await;
+                tiles = late;
             }
         });
     }

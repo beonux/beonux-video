@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Pictures wait, and each is shown when it is due.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use beonux_video::Queue;
 
 /// Pictures at 0, 40, 80, 120 and 160, named after their times.

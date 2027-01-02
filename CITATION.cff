@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+cff-version: 1.2.0
+title: beonux-video
+message: >-
+  If you refer to beonux-video in research or writing, please cite it
+  with these details.
+type: software
+authors:
+  - given-names: Sebastien
+    family-names: Rousseau
+    email: sebastienrousseau@users.noreply.github.com
+repository-code: https://github.com/beonux/beonux-video
+url: https://github.com/beonux/beonux-video
+abstract: >-
+  Video Player, an app that plays films from the computer. A locked process
+  of its own reads the file.
+keywords:
+  - video-player
+  - gtk4
+  - gstreamer
+  - rust
+  - beonux
+license: GPL-3.0-or-later
+version: 0.0.1

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The small player, which is only the film.
 
 use std::rc::Rc;
@@ -12,7 +12,9 @@ use beonux_video_app::small::Small;
 use beonux_video_app::window::Window;
 use gtk::prelude::*;
 
-use crate::stage::{empty, film, is_wanted, place, playing, shoot, until};
+use crate::stage::{
+    assert_that_the_handle_has_room, empty, film, is_wanted, place, playing, shoot, until,
+};
 
 /// The window has this size, on a desktop that lets it choose.
 fn until_as_large(window: &Window, size: (i32, i32)) {
@@ -20,6 +22,18 @@ fn until_as_large(window: &Window, size: (i32, i32)) {
     if WidgetExt::display(window).backend().is_wayland() {
         until("its size", || (window.width(), window.height()) == size);
     }
+}
+
+/// A film that is made small before its size is known is a square for a moment, and then takes its shape.
+pub fn learns_its_shape() {
+    let window = empty("en_GB.UTF-8", (1165, 720));
+    window.open(&film("long.mp4"));
+    window.set_small(true);
+    assert_eq!(window.default_size(), (300, 300));
+    until("the shape of the film", || {
+        window.default_size() == (377, 212)
+    });
+    assert!(window.is_small());
 }
 
 /// One press makes it small, every control works there, and one press brings the old size back.
@@ -35,11 +49,15 @@ pub fn shrinks() {
         small.play.is_mapped() && small.play.width() > 0
     });
     assert!(!window.bar().all.is_mapped() && !window.top().full.is_visible());
+    assert_that_the_handle_has_room(&window);
     shoot(&window, "small");
     for part in [&small.back, &small.play, &small.on, opener] {
         let place = part.compute_bounds(&window.0).unwrap();
         assert!(place.width() >= 44.0 && place.height() >= 44.0, "{place:?}");
     }
+    // Play is what the small player is there for.
+    let play = small.play.compute_bounds(&window.0).unwrap();
+    assert_eq!([play.width(), play.height()], [55.0, 55.0]);
     small.on.emit_clicked();
     small.on.emit_clicked();
     assert!(place(&window) >= 20 * SECOND);

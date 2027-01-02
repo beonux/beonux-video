@@ -1,7 +1,10 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The decoder as the window uses it: a process of its own, with the films of `films/`.
 //!
 //! This program has no test harness: it starts itself again for what a locked process may.
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![cfg_attr(not(target_os = "linux"), allow(missing_docs))]
 
 #[cfg(not(target_os = "linux"))]
@@ -29,7 +32,7 @@ mod linux {
         }
     }
 
-    const TRIES: [(&str, fn()); 25] = [
+    const TRIES: [(&str, fn()); 26] = [
         ("every kind of film plays to its end", plays::every_kind),
         ("pictures go on when the sound is over", plays::short_sound),
         (
@@ -90,6 +93,10 @@ mod linux {
         (
             "a decoder with too few files says why",
             refuses::too_few_files,
+        ),
+        (
+            "a decoder with wrong numbers says why",
+            refuses::wrong_numbers,
         ),
         ("a decoder without a window says why", refuses::alone),
         ("a decoder ends when its window is gone", refuses::gone),

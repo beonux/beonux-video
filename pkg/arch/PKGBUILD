@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Maintainer: Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+pkgname=beonux-video
+pkgver=0.0.1
+pkgrel=1
+pkgdesc='Play films in a window, read by a locked process'
+arch=('x86_64' 'aarch64')
+url='https://github.com/beonux/beonux-video'
+license=('GPL-3.0-or-later' 'MIT OR Apache-2.0')
+depends=('gcc-libs' 'glib2' 'glibc' 'gst-libav' 'gst-plugins-bad-libs' 'gst-plugins-base' 'gst-plugins-good' 'gstreamer' 'gtk4>=1:4.20')
+makedepends=('cargo' 'python')
+optdepends=('gst-plugin-va: read films with the graphics chip'
+            'pipewire-pulse: sound')
+# Cargo strips the programs.
+options=('!debug' '!lto')
+source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz"
+        "$url/releases/download/v$pkgver/$pkgname-$pkgver-crates.tar.gz")
+# scripts/release.sh writes the checksums of a release into its own copy of this file.
+sha256sums=('SKIP' 'SKIP')
+
+export CARGO_NET_OFFLINE=true
+
+# No folder of the computer that builds stays in the program.
+_enter() {
+    cd "$srcdir/$pkgname-$pkgver"
+    export RUSTFLAGS="--remap-path-prefix=$srcdir=/usr/src"
+}
+
+build() {
+    _enter
+    make build
+}
+
+check() {
+    _enter
+    cargo test --frozen
+}
+
+package() {
+    _enter
+    make install PREFIX=/usr DESTDIR="$pkgdir"
+    # Most crates ask that their licence goes along with the program.
+    python3 -I scripts/crate_licences.py > "$pkgdir/usr/share/licenses/$pkgname/crates.txt"
+}

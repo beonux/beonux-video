@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "compilation": {"source_root": "../../src/follow", "crate_root": "alone.rs", "crate_name": "alone", "edition": "2021", "source_files": ["alone.rs"]},
+  "scope": {"kind": "selected_unit", "roots": ["alone"]},
+  "proof": {"source_root": "alone", "sources": [
+    {"module": "Spec", "path": "Spec.lean", "role": "specification"},
+    {"module": "Proof", "path": "Proof.lean", "role": "proof"}]}
+}

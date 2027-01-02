@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! What the menu of Video Player holds: another film, the sounds and subtitles, the colours.
 
 use beonux_texts::Language;
@@ -22,6 +22,12 @@ pub struct Lines {
     pub tracks: gtk::Button,
     /// Empties the list of places. It is there on the start page, when that shows some.
     pub forget: gtk::Button,
+    /// Opens the user guide.
+    pub guide: gtk::Button,
+    /// Opens the window on the app itself.
+    pub about: gtk::Button,
+    /// Ends the app.
+    pub quit: gtk::Button,
     /// Opens the page with the colours.
     pub colours: gtk::Button,
     /// One for each of [`SETS`].
@@ -54,10 +60,20 @@ pub(super) fn fill(top: &Top, tracks: &Tracks, language: &Language) -> Lines {
     let name = language.say("Forget where I stopped");
     let forget = menu.add_line("user-trash-symbolic", &name, "");
     forget.set_visible(false);
+    let [guide, about, quit] = [
+        "Video Player User Guide",
+        "About Video Player",
+        "Quit Video Player",
+    ]
+    .map(|name| language.say(name));
+    let [guide, about, quit] = menu.add_end(&guide, &about, &quit);
     Lines {
         open,
         tracks: choices,
         forget,
+        guide,
+        about,
+        quit,
         colours,
         sets: sets.into(),
     }
