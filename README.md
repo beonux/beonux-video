@@ -206,7 +206,7 @@ Each picture has its time on the clock, at every speed. That time is exact to a 
 
 ### Messages that trust nobody
 
-A damaged film may take over the process that reads it. So the window takes a list of sounds, a subtitle or a size only when it can be, cuts what is too long, and removes signs that no eye can see. Everything else is refused.
+A damaged film may take over the process that reads it. So the window takes a list of sounds, a subtitle or a size only when it can be. It cuts what is too long and removes signs that no eye can see. Everything else is refused.
 
 ### A decoder that reaches nothing else
 
@@ -265,7 +265,7 @@ make coverage
 
 ## Security
 
-The library refuses `unsafe`, opens no file and uses no network. The decoder is locked in with Landlock and seccomp; [the architecture](docs/ARCHITECTURE.md#the-decoder) lists what it may, and a test tries each row of what it may not. [The threat model](docs/THREAT_MODEL.md) says what is stopped and what is not. Report a weakness [privately](SECURITY.md).
+The library refuses `unsafe`, opens no file and uses no network. The decoder is locked in with Landlock and seccomp. [The architecture](docs/ARCHITECTURE.md#the-decoder) lists what it may reach, and a test tries each row of what it may not. [The threat model](docs/THREAT_MODEL.md) says what is stopped and what is not. Report a weakness [privately](SECURITY.md).
 
 ---
 

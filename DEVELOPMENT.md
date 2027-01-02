@@ -30,7 +30,7 @@ An editor that knows containers opens `.devcontainer`, which has all that these 
 
 ## Why 100 percent
 
-The decoder opens files that strangers made. So the limit of `make coverage` is every line and every region, and not a number below it. With 95 percent, each change would need somebody to decide which lines may stay out, and those are the ones for a broken file or a full disk.
+The decoder opens files that strangers made. So the limit of `make coverage` is every line and every region, and not a number below it. With 95 percent, each change would need somebody to decide which lines may stay out. Those are often the lines for a broken file or a full disk.
 
 A line that no test can reach is written in another way or taken out. The number says only that each line ran. Whether the answer was right is for the tests themselves, the fuzzer and the proofs.
 
