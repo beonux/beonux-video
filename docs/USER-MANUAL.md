@@ -6,9 +6,9 @@
 
 - Press a film in Files, or drop it on the window.
 - Or start Video Player and choose one. The start page shows up to three films to go on with, and the four newest ones in your folder Videos.
-- Or press Control + O. The menu has the same line.
+- Or press Ctrl+O. The menu has the same line.
 
-On Beonux you can use Super in place of Control everywhere.
+On Beonux you can use Super in place of Ctrl everywhere.
 
 ## While it plays
 
@@ -22,13 +22,13 @@ Move the mouse, touch the film or press a key, and the controls come. They go ag
 | Up, Down | Louder or quieter |
 | M | Sound off or on |
 | > and < | Faster or slower, from half to double speed |
-| F, F11 or Control + F | Full screen |
+| F, F11 or Ctrl+F | Full screen |
 | I | Small player |
 | Escape | Leave the full screen or the small player |
 | F10 | Menu |
-| Control + O | Open a film |
-| Control + W | Close the window |
-| Control + Q | Close every window |
+| Ctrl+O | Open a film |
+| Ctrl+W | Close the window |
+| Ctrl+Q | Close every window |
 | F1 | This guide |
 
 The media keys of your keyboard work too, and so do the controls on the lock screen.

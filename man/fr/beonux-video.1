@@ -1,0 +1,66 @@
+.\" SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.TH BEONUX-VIDEO 1 2027-01-02 "beonux-video 0.0.1" "Commandes utilisateur"
+.SH NOM
+beonux-video \- lire les films de cet ordinateur
+.SH SYNOPSIS
+.B beonux-video
+.RI [ OPTION ]
+.RI [ FILM ...]
+.SH DESCRIPTION
+Lecteur vidéo ouvre une fenêtre pour chaque
+.I FILM
+et commence la lecture.
+Sans film, il ouvre une fenêtre avec les films à reprendre et les plus récents du dossier Vidéos.
+.PP
+Un processus à part lit le film.
+Il renonce aux fichiers de la personne, au réseau et aux autres programmes avant de lire le premier octet.
+.PP
+Si Lecteur vidéo est déjà lancé, c’est lui qui ouvre les films.
+.SH OPTIONS
+.TP
+.BR \-h ", " \-\-help
+Affiche les options.
+.TP
+.B \-\-help\-all
+Affiche toutes les options.
+.TP
+.B \-\-help\-gapplication
+Affiche les options ajoutées par GTK.
+.TP
+.B \-\-gapplication\-service
+Attend des films sans fenêtre.
+Cette option sert au bus de session.
+.SH TOUCHES
+Espace lit et met en pause, Gauche et Droite reculent et avancent de 10 secondes, Haut et Bas changent le volume.
+F passe en plein écran, I au petit lecteur, Échap quitte les deux, et F10 ouvre le menu.
+F1 ouvre le guide.
+Ctrl et W ferme la fenêtre, Ctrl et Q ferme toutes les fenêtres.
+.SH FICHIERS
+.TP
+.I ~/.local/share/beonux-video/places
+Où les 100 derniers films ont été arrêtés, sans leurs noms.
+.TP
+.I ~/.local/share/beonux-video/colours
+Les couleurs choisies.
+.TP
+.I /usr/lib/beonux-video/beonux-video-decoder
+Le processus qui lit les films.
+.PP
+.B XDG_DATA_HOME
+indique un autre dossier à la place de
+.IR ~/.local/share .
+.SH ENVIRONNEMENT
+.TP
+.BR LC_ALL ", " LC_MESSAGES ", " LANG
+La première de ces variables qui est définie choisit l’anglais ou le français.
+.SH CODE DE RETOUR
+0 après la fermeture de la dernière fenêtre, 1 quand une option est inconnue.
+.SH NOTES
+Il faut Linux 6.2 ou plus récent.
+Les fichiers Windows Media et les films d’Internet ne sont pas lus.
+.SH SIGNALER UN DÉFAUT
+https://github.com/beonux/beonux-video/issues
+.SH VOIR AUSSI
+.BR beonux-music (1).
+Le guide\~: https://github.com/beonux/beonux-video/blob/main/docs/USER-MANUAL.fr.md

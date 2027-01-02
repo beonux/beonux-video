@@ -35,7 +35,7 @@ def complaints_about(page: Path) -> list[str]:
     if not shutil.which("groff"):
         print(f"{page}: the layout was not checked, as there is no groff here")
         return []
-    call = ["groff", "-man", "-Tutf8", "-ww", "-z", str(page)]
+    call = ["groff", "-k", "-man", "-Tutf8", "-ww", "-z", str(page)]
     return subprocess.run(call, capture_output=True, text=True).stderr.splitlines()
 
 

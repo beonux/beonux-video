@@ -271,7 +271,7 @@ The library refuses `unsafe`, opens no file and uses no network. The decoder is 
 
 ## Documentation
 
-- [User manual](docs/USER-MANUAL.md). Also in [the Beonux handbook](https://docs.beonux.com/manuals/video/)
+- [User manual](docs/USER-MANUAL.md), also [in French](docs/USER-MANUAL.fr.md). Also in [the Beonux handbook](https://docs.beonux.com/manuals/video/)
 - [Architecture](docs/ARCHITECTURE.md), and why [two versions of Rust](docs/adr/0001-two-oldest-rusts.md) and [a hand-over of our own](docs/adr/0002-hand-over.md)
 - [Threat model](docs/THREAT_MODEL.md)
 - [Dependencies](docs/DEPENDENCIES.md): what comes from elsewhere, and why

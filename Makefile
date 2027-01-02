@@ -39,8 +39,9 @@ install: app
 	@install -Dm0755 target/release/beonux-video-decoder "$(DESTDIR)$(PREFIX)/lib/beonux-video/beonux-video-decoder"
 	@install -Dm0644 app/data/org.beonux.Video.desktop "$(DESTDIR)$(PREFIX)/share/applications/org.beonux.Video.desktop"
 	@install -Dm0644 man/beonux-video.1 "$(DESTDIR)$(PREFIX)/share/man/man1/beonux-video.1"
+	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/man/fr/man1" man/fr/beonux-video.1
 	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/licenses/beonux-video" LICENSES/GPL-3.0-or-later.txt LICENSES/MIT.txt LICENSES/Apache-2.0.txt
-	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/doc/beonux-video" docs/USER-MANUAL.md
+	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/doc/beonux-video" docs/USER-MANUAL.md docs/USER-MANUAL.fr.md
 	@install -Dm0644 completions/beonux-video.bash "$(DESTDIR)$(PREFIX)/share/bash-completion/completions/beonux-video"
 	@install -Dm0644 completions/beonux-video.fish "$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/beonux-video.fish"
 	@install -Dm0644 completions/_beonux-video "$(DESTDIR)$(PREFIX)/share/zsh/site-functions/_beonux-video"
@@ -51,8 +52,10 @@ uninstall:
 		"$(DESTDIR)$(PREFIX)/share/bash-completion/completions/beonux-video" \
 		"$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/beonux-video.fish" \
 		"$(DESTDIR)$(PREFIX)/share/man/man1/beonux-video.1" \
+		"$(DESTDIR)$(PREFIX)/share/man/fr/man1/beonux-video.1" \
 		"$(DESTDIR)$(PREFIX)/share/zsh/site-functions/_beonux-video"
 	@rm -f "$(DESTDIR)$(PREFIX)/share/doc/beonux-video/USER-MANUAL.md"
+	@rm -f "$(DESTDIR)$(PREFIX)/share/doc/beonux-video/USER-MANUAL.fr.md"
 	@rmdir "$(DESTDIR)$(PREFIX)/share/doc/beonux-video" 2>/dev/null || true
 	@rm -f "$(DESTDIR)$(PREFIX)/share/licenses/beonux-video/GPL-3.0-or-later.txt" \
 		"$(DESTDIR)$(PREFIX)/share/licenses/beonux-video/MIT.txt" \
@@ -66,6 +69,7 @@ verify-install:
 	@$(MAKE) --no-print-directory install PREFIX=/usr DESTDIR="$(CURDIR)/target/stage"
 	@python3 -I scripts/check_install.py target/stage
 	@python3 -I scripts/check_manual.py man/beonux-video.1 target/stage/usr/bin/beonux-video --help-all
+	@python3 -I scripts/check_manual.py man/fr/beonux-video.1 target/stage/usr/bin/beonux-video --help-all
 	@python3 -I scripts/check_completions.py target/stage/usr/bin/beonux-video
 	@touch target/stage/usr/share/licenses/beonux-video/of-somebody-else
 	@$(MAKE) --no-print-directory uninstall PREFIX=/usr DESTDIR="$(CURDIR)/target/stage"

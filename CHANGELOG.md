@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The user guide and the manual pages are there in French too. F1 opens the guide in the language of the person.
 - The app is under GPL 3.0 or later, like the other apps of Beonux. Its library stays under MIT or Apache 2.0.
 - The menu behind the b ends like that of every Beonux app: the user guide, which F1 opens too, "About Video Player" with the version, the licence and the website, and "Quit Video Player".
 - The words of a button stay in one line where there is room.

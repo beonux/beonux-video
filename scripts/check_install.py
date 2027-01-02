@@ -15,10 +15,12 @@ WANTED = {
     "usr/share/bash-completion/completions/beonux-video",
     "usr/share/fish/vendor_completions.d/beonux-video.fish",
     "usr/share/doc/beonux-video/USER-MANUAL.md",
+    "usr/share/doc/beonux-video/USER-MANUAL.fr.md",
     "usr/share/licenses/beonux-video/Apache-2.0.txt",
     "usr/share/licenses/beonux-video/GPL-3.0-or-later.txt",
     "usr/share/licenses/beonux-video/MIT.txt",
     "usr/share/man/man1/beonux-video.1",
+    "usr/share/man/fr/man1/beonux-video.1",
     "usr/share/zsh/site-functions/_beonux-video",
 }
 wanted = set() if "--gone" in sys.argv else WANTED
