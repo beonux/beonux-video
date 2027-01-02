@@ -71,3 +71,13 @@ fn a_french_sign_stays_with_its_word() {
         assert!(!is_loose, "line {}: {line}", at + 1);
     }
 }
+
+#[test]
+fn every_font_size_is_a_golden_step() {
+    const GOLDEN: [&str; 7] = ["11px", "13px", "18px", "21px", "29px", "34px", "55px"];
+    let style = include_str!("../src/style.css");
+    for piece in style.split("font-size:").skip(1) {
+        let value = piece.split(';').next().unwrap_or("").trim();
+        assert!(GOLDEN.contains(&value), "off-scale font-size: {value}");
+    }
+}

@@ -174,13 +174,20 @@ pub fn covered() {
     let desktop = gio::Settings::new("org.gnome.desktop.interface");
     desktop.set_string("color-scheme", "prefer-dark").unwrap();
     let ours = ink(&window);
-    offer.show_cover(vec![[0xC0, 0x30, 0x30]; 64]);
+    let cover = vec![[0xC0, 0x30, 0x30]; 64];
+    let want = |is_dark| {
+        let [r, g, b] = beonux_video::tint::from_picture(cover.iter().copied(), is_dark)
+            .unwrap()
+            .ink;
+        format!("rgb({r},{g},{b})")
+    };
+    let (dark, light) = (want(true), want(false));
+    offer.show_cover(cover);
     assert_eq!(ink(&window), ours, "nobody has chosen it");
     program(&window).activate_action("colours", Some(&Set::Cover.name().to_variant()));
-    until("the colours of the cover", || ink(&window) != ours);
-    let dark = ink(&window);
+    until("the colours of the cover", || ink(&window) == dark);
     desktop.set_string("color-scheme", "default").unwrap();
-    until("the light ones", || ink(&window) != dark);
+    until("the light ones", || ink(&window) == light);
     desktop.set_string("color-scheme", "prefer-dark").unwrap();
     until("the dark ones", || ink(&window) == dark);
     offer.show_cover(Vec::new());
