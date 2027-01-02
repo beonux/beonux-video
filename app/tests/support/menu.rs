@@ -50,7 +50,7 @@ pub fn tells() {
     until("the window on the app", || dialog(&window).is_some());
     assert!(!window.top().menu.is_open());
     let about = dialog(&window).unwrap();
-    assert_eq!(about.title().as_deref(), Some("À propos du Lecteur vidéo"));
+    assert_eq!(about.title().as_deref(), Some("À propos de Lecteur vidéo"));
     about.close();
     until("it is closed", || dialog(&window).is_none());
 }
@@ -63,7 +63,7 @@ pub fn guides() {
     window.lines().guide.emit_clicked();
     until("the guide", || dialog(&window).is_some());
     let guide = dialog(&window).unwrap();
-    assert_eq!(guide.title().as_deref(), Some("Guide du Lecteur vidéo"));
+    assert_eq!(guide.title().as_deref(), Some("Guide de Lecteur vidéo"));
     window.act(Deed::Guide);
     assert_eq!(dialog(&window).as_ref(), Some(&guide), "there is only one");
     guide.close();
