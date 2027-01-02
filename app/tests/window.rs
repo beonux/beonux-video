@@ -41,7 +41,7 @@ mod words;
 /// What is tried, and how.
 use gtk::glib;
 
-const TRIES: [(&str, fn()); 79] = [
+const TRIES: [(&str, fn()); 80] = [
     ("an empty window asks for a film", looks::empty),
     (
         "every control has room for a finger",
@@ -53,6 +53,7 @@ const TRIES: [(&str, fn()); 79] = [
     ("the windows wear another set of colours", looks::dressed),
     ("a person opens a film from the menu", menu::film),
     ("the menu tells about the app", menu::tells),
+    ("the guide opens once, and Quit ends all", menu::guides),
     ("the menu has the sounds and subtitles too", menu::tracks),
     ("a person chooses the colours in the menu", menu::colours),
     ("the next start has the same colours", menu::remembered),

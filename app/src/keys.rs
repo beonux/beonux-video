@@ -28,6 +28,10 @@ pub enum Deed {
     Open,
     /// Close the window.
     Close,
+    /// Close every window.
+    Quit,
+    /// Open the user guide.
+    Guide,
 }
 
 /// The control that has the keys now, as some need a few for themselves.
@@ -53,7 +57,8 @@ pub fn deed(key: Key, held: ModifierType, focus: Focus) -> Option<Deed> {
     if held.intersects(command) {
         return match key.to_lower() {
             Key::o => Some(Deed::Open),
-            Key::w | Key::q => Some(Deed::Close),
+            Key::w => Some(Deed::Close),
+            Key::q => Some(Deed::Quit),
             Key::f => Some(Deed::Full),
             _ => None,
         };
@@ -87,12 +92,13 @@ fn presses(key: Key, focus: Focus) -> Option<Deed> {
     }
 }
 
-/// The keys that change the size of the window.
+/// The keys that change the size of the window, and the one for help.
 fn sizes(key: Key) -> Option<Deed> {
     match key {
         Key::f | Key::F11 => Some(Deed::Full),
         Key::i => Some(Deed::Small),
         Key::Escape => Some(Deed::Leave),
+        Key::F1 => Some(Deed::Guide),
         _ => None,
     }
 }
@@ -118,6 +124,7 @@ mod tests {
             (Key::F11, Deed::Full),
             (Key::i, Deed::Small),
             (Key::Escape, Deed::Leave),
+            (Key::F1, Deed::Guide),
             (Key::greater, Deed::Faster(true)),
             (Key::less, Deed::Faster(false)),
         ];
@@ -137,7 +144,7 @@ mod tests {
             for (key, wanted) in [
                 (Key::o, Some(Deed::Open)),
                 (Key::W, Some(Deed::Close)),
-                (Key::q, Some(Deed::Close)),
+                (Key::q, Some(Deed::Quit)),
                 (Key::f, Some(Deed::Full)),
                 (Key::space, None),
             ] {

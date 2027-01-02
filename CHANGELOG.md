@@ -13,7 +13,7 @@ All notable changes to this project will be documented in this file.
 ### Changes
 
 - The app is under GPL 3.0 or later, like the other apps of Beonux. Its library stays under MIT or Apache 2.0.
-- The menu behind the b has a last line, "About Video Player", with the version, the licence and the website.
+- The menu behind the b ends like that of every Beonux app: the user guide, which F1 opens too, "About Video Player" with the version, the licence and the website, and "Quit Video Player".
 - The words of a button stay in one line where there is room.
 - A long sentence on the first page takes two lines in the middle, and no longer one from edge to edge.
 - The window comes also when you open the app at the moment in which it ends. Nothing came then.

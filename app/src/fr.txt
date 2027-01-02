@@ -1,7 +1,9 @@
 # English = French
 Video Player = Lecteur vidéo
 Menu = Menu
+Video Player User Guide = Guide du Lecteur vidéo
 About Video Player = À propos du Lecteur vidéo
+Quit Video Player = Quitter le Lecteur vidéo
 Version {} = Version {}
 Watch a film from this computer = Regarder un film de cet ordinateur
 © 2026 Sebastien Rousseau and Beonux contributors = © 2026 Sebastien Rousseau et les contributeurs de Beonux

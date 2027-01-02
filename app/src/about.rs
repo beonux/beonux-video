@@ -1,9 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The window on Video Player itself, behind the last line of its menu.
+//! The windows behind the last lines of the menu: the guide, and the one on Video Player itself.
 
 use beonux_look::about::{self, About};
 use beonux_texts::Language;
 use gtk::prelude::*;
+
+/// The manual, which is a part of the program.
+const MANUAL: &str = include_str!("USER-MANUAL.md");
+
+/// Open the user guide beside the window of the app.
+pub fn guide(over: &impl IsA<gtk::Window>, language: &Language) -> gtk::Window {
+    beonux_look::guide::open(over, &language.say("Video Player User Guide"), MANUAL)
+}
 
 /// Open it over the window of the app.
 pub fn open(over: &impl IsA<gtk::Window>, language: &Language) -> gtk::Window {

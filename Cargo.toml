@@ -20,7 +20,7 @@ publish = false
 name = "beonux_video"
 
 [dependencies]
-beonux-common = { git = "https://github.com/beonux/beonux-common", rev = "fb6a4b6" }
+beonux-common = { git = "https://github.com/beonux/beonux-common", rev = "278b563" }
 
 [lints.rust]
 unsafe_code = "forbid"

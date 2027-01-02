@@ -22,8 +22,12 @@ pub struct Lines {
     pub tracks: gtk::Button,
     /// Empties the list of places. It is there on the start page, when that shows some.
     pub forget: gtk::Button,
+    /// Opens the user guide.
+    pub guide: gtk::Button,
     /// Opens the window on the app itself.
     pub about: gtk::Button,
+    /// Ends the app.
+    pub quit: gtk::Button,
     /// Opens the page with the colours.
     pub colours: gtk::Button,
     /// One for each of [`SETS`].
@@ -56,13 +60,19 @@ pub(super) fn fill(top: &Top, tracks: &Tracks, language: &Language) -> Lines {
     let name = language.say("Forget where I stopped");
     let forget = menu.add_line("user-trash-symbolic", &name, "");
     forget.set_visible(false);
-    let name = language.say("About Video Player");
-    let about = menu.add_line("help-about-symbolic", &name, "");
+    let line = |symbol, name, keys| menu.add_line(symbol, &language.say(name), keys);
+    menu.add_rule();
+    let guide = line("help-browser-symbolic", "Video Player User Guide", "F1");
+    let about = line("help-about-symbolic", "About Video Player", "");
+    menu.add_rule();
+    let quit = line("application-exit-symbolic", "Quit Video Player", "Ctrl Q");
     Lines {
         open,
         tracks: choices,
         forget,
+        guide,
         about,
+        quit,
         colours,
         sets: sets.into(),
     }

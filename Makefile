@@ -40,6 +40,7 @@ install: app
 	@install -Dm0644 app/data/org.beonux.Video.desktop "$(DESTDIR)$(PREFIX)/share/applications/org.beonux.Video.desktop"
 	@install -Dm0644 man/beonux-video.1 "$(DESTDIR)$(PREFIX)/share/man/man1/beonux-video.1"
 	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/licenses/beonux-video" LICENSES/GPL-3.0-or-later.txt LICENSES/MIT.txt LICENSES/Apache-2.0.txt
+	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/doc/beonux-video" docs/USER-MANUAL.md
 	@install -Dm0644 completions/beonux-video.bash "$(DESTDIR)$(PREFIX)/share/bash-completion/completions/beonux-video"
 	@install -Dm0644 completions/beonux-video.fish "$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/beonux-video.fish"
 	@install -Dm0644 completions/_beonux-video "$(DESTDIR)$(PREFIX)/share/zsh/site-functions/_beonux-video"
@@ -51,6 +52,8 @@ uninstall:
 		"$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/beonux-video.fish" \
 		"$(DESTDIR)$(PREFIX)/share/man/man1/beonux-video.1" \
 		"$(DESTDIR)$(PREFIX)/share/zsh/site-functions/_beonux-video"
+	@rm -f "$(DESTDIR)$(PREFIX)/share/doc/beonux-video/USER-MANUAL.md"
+	@rmdir "$(DESTDIR)$(PREFIX)/share/doc/beonux-video" 2>/dev/null || true
 	@rm -f "$(DESTDIR)$(PREFIX)/share/licenses/beonux-video/GPL-3.0-or-later.txt" \
 		"$(DESTDIR)$(PREFIX)/share/licenses/beonux-video/MIT.txt" \
 		"$(DESTDIR)$(PREFIX)/share/licenses/beonux-video/Apache-2.0.txt" \

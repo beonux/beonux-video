@@ -27,7 +27,9 @@ Move the mouse, touch the film or press a key, and the controls come. They go ag
 | Escape | Leave the full screen or the small player |
 | F10 | Menu |
 | Control + O | Open a film |
-| Control + W or Control + Q | Close the window |
+| Control + W | Close the window |
+| Control + Q | Close every window |
+| F1 | This guide |
 
 The media keys of your keyboard work too, and so do the controls on the lock screen.
 

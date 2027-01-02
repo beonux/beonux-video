@@ -52,8 +52,11 @@ impl Window {
         self.lines().about.connect_clicked(move |_| {
             window.upgrade().inspect(Self::show_about);
         });
+        let lines = self.lines();
         let bar = self.bar();
         let buttons = [
+            (&lines.guide, Deed::Guide),
+            (&lines.quit, Deed::Quit),
             (&bar.play, Deed::Toggle),
             (&bar.back, Deed::Jump(-10)),
             (&bar.forward, Deed::Jump(10)),

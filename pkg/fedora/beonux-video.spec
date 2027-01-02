@@ -59,6 +59,8 @@ python3 -I scripts/crate_licences.py > %{buildroot}%{_datadir}/licenses/%{name}/
 %{_datadir}/applications/org.beonux.Video.desktop
 %{_datadir}/bash-completion/completions/beonux-video
 %{_datadir}/fish/vendor_completions.d/beonux-video.fish
+%dir %{_docdir}/%{name}
+%{_docdir}/%{name}/USER-MANUAL.md
 %{_mandir}/man1/beonux-video.1*
 %{_datadir}/zsh/site-functions/_beonux-video
 
